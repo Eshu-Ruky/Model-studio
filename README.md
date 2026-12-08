@@ -2,6 +2,9 @@
 
 Recolor and texture GLB/glTF models in the browser, set up colour and material choices for visitors, and export a 360° rotating viewer for your website.
 
+## Live editor
+https://eshu-ruky.github.io/Model-studio/ (deployed by GitHub Actions on every push to `main`).
+
 ## Files
 - `dist/index.html`: the editor (built file; open it from any web server).
 - `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
