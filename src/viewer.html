@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light dark;--bg:#ecebe8;--ink:#17181b;--card:rgba(255,255,255,.88);--line:rgba(0,0,0,.12);--acc:#2f5bff}
+@media(prefers-color-scheme:dark){:root{--bg:#141518;--ink:#eceae6;--card:rgba(30,31,36,.88);--line:rgba(255,255,255,.16)}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body.clear{background:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+#tools{position:fixed;top:12px;right:12px;display:flex;gap:6px}
+#tools button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}
+#tools button:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#tools svg{width:18px;height:18px}
+#panel{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(10px)}
+#panel:empty{display:none}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row b{font-weight:600;font-size:13px;min-width:64px}
+.sws{display:flex;gap:7px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;background-size:cover;background-position:center}
+.sw.on{box-shadow:0 0 0 2px var(--acc)}
+#msg{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;opacity:.7;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D model, drag to rotate, scroll to zoom"></canvas>
+<div id="msg">Loading model…</div>
+<div id="tools">
+  <button id="spin" title="Pause rotation" aria-label="Pause rotation"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+  <button id="shot" title="Save picture" aria-label="Save picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button id="dl" title="Download 3D model" aria-label="Download 3D model" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
+</div>
+<div id="panel"></div>
+<script type="application/json" id="studio-data">__DATA__</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const D = JSON.parse(document.getElementById('studio-data').textContent);
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+if (D.bg === 'transparent') document.body.classList.add('clear');
+else if (D.bg) document.body.style.background = D.bg;
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.autoRotate = D.autoRotate !== false;
+controls.autoRotateSpeed = D.speed ?? 2;
+controls.enablePan = false;
+
+// soft contact shadow
+const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+gr.addColorStop(0,'rgba(0,0,0,.35)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+g.fillStyle = gr; g.fillRect(0,0,128,128);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; scene.add(shadow);
+
+const texCache = new Map();
+function tex(src, rep){
+  let t = texCache.get(src);
+  if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => pend.forEach(x => x.needsUpdate = true)); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }
+  const b = t; t = new THREE.Texture(); t.source = b.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;
+}
+function applyLook(m, L){
+  m.color.set(L.color);
+  if ('roughness' in m) m.roughness = L.rough;
+  if ('metalness' in m) m.metalness = L.metal;
+  m.map = L.tex ? tex(L.tex, L.repeat || 1) : null;
+  m.needsUpdate = true;
+}
+
+let root;
+const bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
+new GLTFLoader().parse(bytes.buffer, '', gltf => {
+  root = gltf.scene;
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const s = 2 / Math.max(size.x, size.y, size.z);
+  const holder = new THREE.Group(); holder.scale.setScalar(s);
+  root.position.set(-ctr.x, -box.min.y, -ctr.z); holder.add(root); scene.add(holder);
+  const h = size.y * s, w = Math.max(size.x, size.z) * s;
+  shadow.scale.set(w * 1.6, w * 1.6, 1);
+  const withPanel = (D.parts || []).some(p => p.options?.length);
+  controls.target.set(0, h * (withPanel ? 0.36 : 0.5), 0);
+  camera.position.set(0, h * 0.7, withPanel ? 5.2 : 4.6);
+  $('msg').remove();
+  const mats = new Map();
+  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.set(m.name, m)); });
+  const panel = $('panel');
+  for (const p of D.parts || []){
+    const m = mats.get(p.mat); if (!m || !p.options?.length) continue;
+    const row = document.createElement('div'); row.className = 'row';
+    const b = document.createElement('b'); b.textContent = p.label; row.append(b);
+    const sws = document.createElement('div'); sws.className = 'sws';
+    p.options.forEach(L => {
+      const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);
+      sw.style.background = L.color;
+      if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
+      sw.onclick = () => { applyLook(m, L); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
+      sws.append(sw);
+    });
+    row.append(sws); panel.append(row);
+  }
+}, e => { $('msg').textContent = 'Could not load the model.'; console.error(e); });
+
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+const spin = $('spin');
+const icons = {pause: spin.innerHTML, play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>'};
+function setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation' : 'Rotate'; spin.setAttribute('aria-label', spin.title); }
+setSpin(controls.autoRotate);
+spin.onclick = () => setSpin(!controls.autoRotate);
+function save(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const fname = (D.title || 'model').replace(/[^\w-]+/g, '-').toLowerCase();
+$('shot').onclick = () => canvas.toBlob(b => save(b, fname + '.png'));
+if (D.allowDownload){
+  $('dl').hidden = false;
+  $('dl').onclick = () => root && new GLTFExporter().parse(root, r => save(new Blob([r], {type:'model/gltf-binary'}), fname + '.glb'), console.error, {binary:true});
+}
+</script>
+</body>
+</html>
