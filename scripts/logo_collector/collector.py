@@ -439,8 +439,6 @@ class Collector:
         # jersey/uniform images are dropped by default (owner decision)
         self.skip_types = set(DEFAULT_SKIP_TYPES) | set(args.skip_type or [])
         self.skip_types -= set(args.include_type or [])
-        self.max_dimension = args.max_dimension
-        self.webp_quality = args.webp_quality
         self.dedupe = args.dedupe
         self._load()
 
@@ -602,9 +600,8 @@ class Collector:
         self._event(lg.source_logo_id, "saved_shared_image" if canonical else "saved", path=image_path)
 
     def _prepare_image(self, data: bytes, info: dict):
-        """Return (bytes_to_store, format, width, height, dhash). With
-        --max-dimension, raster images larger than that are downscaled and
-        stored as WebP (lossless for GIF/PNG palettes is not guaranteed)."""
+        """Return (bytes_to_store, format, width, height, dhash). The bytes are
+        always the exact original download: no compression or resizing."""
         try:
             im = Image.open(io.BytesIO(data)); im.load()
         except (UnidentifiedImageError, OSError):
@@ -612,12 +609,6 @@ class Collector:
             return data, fmt, info["width"], info["height"], None
         fmt, (w, h) = im.format, im.size
         phash = dhash(im)
-        if self.max_dimension and max(w, h) > self.max_dimension:
-            im = im.convert("RGBA")
-            im.thumbnail((self.max_dimension, self.max_dimension), Image.LANCZOS)
-            buf = io.BytesIO()
-            im.save(buf, "WEBP", quality=self.webp_quality, method=6)
-            return buf.getvalue(), "WEBP", im.size[0], im.size[1], phash
         return data, fmt, w, h, phash
 
     # -- seeds (columns exactly as in migrations/001-003) -------------------- #
@@ -960,9 +951,6 @@ def main(argv=None):
                     help="collect a type that is skipped by default (jersey)")
     ap.add_argument("--skip-type", action="append", choices=sorted(set(CATEGORY_TYPES.values())),
                     help="do not collect this logos.type (repeatable), e.g. --skip-type event --skip-type anniversary")
-    ap.add_argument("--max-dimension", type=int, default=0,
-                    help="downscale raster images whose longest side exceeds N px and store them as WebP (0 = keep originals)")
-    ap.add_argument("--webp-quality", type=int, default=90)
     ap.add_argument("--dedupe", choices=["keep-one", "per-season"], default="keep-one",
                     help="keep-one (default): one logos row per unique image, season range widened "
                          "(fits UNIQUE image_hash). per-season: one row per site listing, rows share the file")

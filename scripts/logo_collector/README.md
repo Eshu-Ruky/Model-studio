@@ -36,8 +36,6 @@ python3 scripts/logo_collector/collector.py --league MLB
 | `--dedupe` | `keep-one` | `keep-one`: one `logos` row per unique image with its season range widened (fits `image_hash UNIQUE`). `per-season`: one row per site listing, rows share the file. Files are saved once either way |
 | `--include-type` | none | collect a type skipped by default (`jersey`) |
 | `--skip-type` | none | skip a `logos.type`, repeatable (e.g. `--skip-type event`) |
-| `--max-dimension` | 0 (keep originals) | downscale raster images whose longest side is over N px, stored as WebP |
-| `--webp-quality` | 90 | WebP quality for `--max-dimension` |
 | `--rebuild-seeds` | off | re-derive the seeds and rename files from the saved provenance, no network |
 | `--retry-failed` | off | retry logos recorded as failed (also drops their cached responses) |
 
@@ -84,3 +82,4 @@ See `CATEGORY_TYPES` in `collector.py`, `docs/scraper/site-structure.md` and `do
 - Only the current franchises listed on a league page are collected (no "Teams of the Past" clubs), plus every earlier name/identity shown on those franchise pages.
 - `jersey` (jersey logos and uniform drawings) is **skipped by default**: not downloaded, and removed from the seeds and image folder by `--rebuild-seeds`. Use `--include-type jersey` to collect it.
 - `--dedupe keep-one` (one seed row per unique image).
+- Full quality: images are saved as the exact original bytes (no compression, no resizing).

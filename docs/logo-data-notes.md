@@ -60,20 +60,19 @@ None of these are needed to load the current seed.
 | Variant | Size | How |
 |---|---|---|
 | Originals (default) | **12.3 MB** (cap 4.65, jersey/uniform 4.15, primary 2.14, other 1.4) | `--league MLB` |
-| Downscaled to 512 px, WebP | **3.4 MB** (about 28 %) | `--max-dimension 512` |
 | Originals without jersey/uniform, event, anniversary | **7.4 MB** (about 60 %) | `--skip-type jersey --skip-type event --skip-type anniversary` |
 
-Estimate for **all 30 MLB franchises** (not measured; franchises with longer histories, such as the oldest clubs, will be larger than the Angels): **about 300-600 MB with originals**, about 85-170 MB with `--max-dimension 512`, and about 180-360 MB without jersey/event/anniversary. All four leagues at originals would be roughly 1-2 GB.
+Estimate for **all 30 MLB franchises** (not measured; franchises with longer histories, such as the oldest clubs, will be larger than the Angels): **about 300-600 MB with originals**, and about 180-360 MB without jersey/event/anniversary. All four leagues at originals would be roughly 1-2 GB.
 
 Limits: GitHub Pages sites max 1 GB, GitHub recommends repos under 1 GB, and history keeps every version for good. `dist/` is committed and `build.mjs` copies `models/` into it. If the build is later changed to copy `assets/logos/` into `dist/` too, every image would be stored **twice** in the repo. Serving `assets/` from the Pages artifact without committing `dist/` avoids that. That is a build decision, not made here.
 
 Options, from least to most change:
 
-1. **Downscale** (`--max-dimension 512`, or 256 for a picker) and/or **skip types** a cap maker doesn't need (`--skip-type`).
+1. **Skip types** a cap maker doesn't need (`--skip-type`). Jersey is already skipped by default. Ruky's rule is full quality, so no compression or downsizing.
 2. **Git LFS** for `assets/logos/`: keeps the clone small. Pages does not serve LFS objects, though, so the app would need another image host.
 3. **Object storage + CDN (Cloudflare R2 recommended: no egress fees)**: upload the same `assets/logos/` tree and prefix `image_path` with a base URL in the app. Because `image_path` is a relative key, this needs no schema or data change.
 
-Recommendation: decide downscale/skip before the full MLB run. With originals, MLB alone could use half the Pages budget.
+Recommendation (at the time of the sample): decide which types to skip before the full MLB run. The full MLB run was later approved with original images and no jersey.
 
 ## Team-name identities (name + period)
 
