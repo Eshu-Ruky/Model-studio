@@ -49179,5 +49179,39 @@
     "image_hash": "a518115901a2accd9a18bc8bea034ecb2b1b69b81db5b90d468e5c8f8ef9d27d",
     "created_at": "2026-12-09 15:16:00",
     "placement": null
+  },
+  {
+    "id": 3047,
+    "team_id": 75,
+    "type": "alternate",
+    "season_start": 2011,
+    "season_end": 2011,
+    "image_path": "assets/logos/nba/memphis-grizzlies/alternate-2011-2011.png",
+    "width": 843,
+    "height": 547,
+    "file_format": "png",
+    "source_url": "https://www.sportslogos.net/logos/view/23158912012/Memphis-Grizzlies-Logo/2012/Throwback-Logo",
+    "attribution": "Chris Creamer's SportsLogos.Net",
+    "license_notes": "Trademark of the team/league. Image via SportsLogos.Net; site permits personal, non-commercial reference use only.",
+    "image_hash": "b2aab04ca45233b5c6ac9a7819780226fd19c50c5295afe3b2f4972cc710cd7f",
+    "created_at": "2026-12-09 16:02:09",
+    "placement": null
+  },
+  {
+    "id": 3048,
+    "team_id": 75,
+    "type": "alternate",
+    "season_start": 2015,
+    "season_end": 2015,
+    "image_path": "assets/logos/nba/memphis-grizzlies/alternate-2015-2015.png",
+    "width": 843,
+    "height": 547,
+    "file_format": "png",
+    "source_url": "https://www.sportslogos.net/logos/view/23165832016/Memphis-Grizzlies-Logo/2016/Throwback-Logo",
+    "attribution": "Chris Creamer's SportsLogos.Net",
+    "license_notes": "Trademark of the team/league. Image via SportsLogos.Net; site permits personal, non-commercial reference use only.",
+    "image_hash": "a3fc3848cc4c304d1151445bafac88a5301428cbc8c21914a30638017eb01fa2",
+    "created_at": "2026-12-09 16:02:14",
+    "placement": null
   }
 ]
