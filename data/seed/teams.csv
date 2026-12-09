@@ -1,5 +1,5 @@
 id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
-1,3,Angels,Los Angeles,1961,,,los-angeles-angels,2026-12-09 06:42:19
-2,3,Angels,California,1961,1996,1,california-angels,2026-12-09 06:42:19
-3,3,Angels,Anaheim,1997,2004,1,anaheim-angels,2026-12-09 06:42:19
-4,3,Angels of Anaheim,Los Angeles,2005,2015,1,los-angeles-angels-of-anaheim,2026-12-09 06:42:19
+1,3,Angels,Los Angeles,1961,,,los-angeles-angels,2026-12-09 06:45:21
+2,3,Angels,California,1961,1996,1,california-angels,2026-12-09 06:45:21
+3,3,Angels,Anaheim,1997,2004,1,anaheim-angels,2026-12-09 06:45:21
+4,3,Angels of Anaheim,Los Angeles,2005,2015,1,los-angeles-angels-of-anaheim,2026-12-09 06:45:21
