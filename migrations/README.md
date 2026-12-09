@@ -39,4 +39,6 @@ print(c.execute('select abbreviation from leagues order by id').fetchall())
 PY
 ```
 
+A second pass of this runner on the same database stops at `007`. That stop is by design. `001`–`006` apply again; `007` then refuses because `logos` already has a column the rebuild would drop, and `008` is not applied again.
+
 Do not run these against a real or shared database without the owner's OK.
