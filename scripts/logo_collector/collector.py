@@ -28,7 +28,7 @@ from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 BASE = "https://www.sportslogos.net"
 USER_AGENT = "CapStudioLogoCollector/1.0 (personal research)"
@@ -182,6 +182,11 @@ class Fetcher:
         d = self.cache_dir / "http" / key[:2]
         return d / f"{key}.body", d / f"{key}.json"
 
+    def forget(self, url: str):
+        """Drop a cached response (used by --retry-failed)."""
+        for p in self._paths(url):
+            p.unlink(missing_ok=True)
+
     def _wait(self):
         delay = random.uniform(self.min_delay, self.max_delay)
         elapsed = time.monotonic() - self.last_request
@@ -219,14 +224,21 @@ class Fetcher:
                 time.sleep(backoff); backoff *= 2
                 continue
             if r.status_code in (429, 500, 502, 503, 504):
-                wait = float(r.headers.get("Retry-After", backoff) or backoff)
+                try:
+                    wait = float(r.headers.get("Retry-After") or backoff)
+                except ValueError:  # HTTP-date form
+                    wait = backoff
                 self.log(f"  HTTP {r.status_code} on {url}; backing off {wait:.0f}s")
                 time.sleep(wait); backoff *= 2
                 continue
             meta = {"status": r.status_code, "url": r.url,
                     "content_type": r.headers.get("Content-Type", ""),
                     "fetched_at": now_iso()}
-            # Cache successes and hard client errors (404 etc.) so they are not re-fetched.
+            if r.status_code not in CACHEABLE_STATUSES:
+                # e.g. 403: do not cache, so a later run can try again.
+                self.log(f"  HTTP {r.status_code} on {url} (not cached)")
+                meta["body"] = r.content
+                return meta
             body_p.parent.mkdir(parents=True, exist_ok=True)
             body_p.write_bytes(r.content)
             meta_p.write_text(json.dumps(meta))
@@ -373,6 +385,8 @@ def dhash(img: Image.Image, size: int = 8) -> str:
 
 
 FORMAT_EXT = {"PNG": "png", "GIF": "gif", "JPEG": "jpg", "WEBP": "webp", "SVG": "svg"}
+ALLOWED_FORMATS = {"png", "svg", "gif", "jpg", "jpeg", "webp"}   # logos.file_format CHECK (003)
+CACHEABLE_STATUSES = (200, 404, 410)
 
 
 # --------------------------------------------------------------------------- #
@@ -398,6 +412,13 @@ class Collector:
         self.records: dict[str, dict] = {}       # source_logo_id -> provenance record
         self.teams: dict[str, dict] = {}         # "MLB:slug" -> team state
         self.done_events: dict[str, dict] = {}
+        self.by_hash: dict[str, dict] = {}       # image_hash -> first record with it
+        self.taken_paths: set[str] = set()
+        self.next_logo_id = 0
+        self.skip_types = set(args.skip_type or [])
+        self.max_dimension = args.max_dimension
+        self.webp_quality = args.webp_quality
+        self.dedupe = args.dedupe
         self._load()
 
     def log(self, msg: str):
@@ -409,7 +430,7 @@ class Collector:
         if self.records_path.exists():
             for line in self.records_path.read_text().splitlines():
                 if line.strip():
-                    r = json.loads(line); self.records[r["source_logo_id"]] = r
+                    self._index(json.loads(line))
         if self.teams_path.exists():
             for t in json.loads(self.teams_path.read_text()):
                 self.teams[f"{t['league']}:{t['slug']}"] = t
@@ -417,6 +438,12 @@ class Collector:
             for line in self.events_path.read_text().splitlines():
                 if line.strip():
                     e = json.loads(line); self.done_events[e["source_logo_id"]] = e
+
+    def _index(self, r: dict):
+        self.records[r["source_logo_id"]] = r
+        self.by_hash.setdefault(r["image_hash"], r)
+        self.taken_paths.add(r["image_path"])
+        self.next_logo_id = max(self.next_logo_id, r["id"])
 
     def _event(self, logo_id: str, status: str, **extra):
         e = {"source_logo_id": logo_id, "status": status, "at": now_iso(), **extra}
@@ -463,7 +490,11 @@ class Collector:
         self.log(f"== {league} {team.name} ({team.url})")
         franchise_slug = slugify(team.name)
         self._team_row(league, team.name, franchise_slug, team.site_team_id, team.years)
-        r = self.fetch.get(team.url)
+        try:
+            r = self.fetch.get(team.url)
+        except Exception as e:
+            self.log(f"  FAILED team page {team.url}: {e!r}")
+            return
         if not r or r["status"] != 200:
             self.log(f"  FAILED team page status={r and r['status']}")
             return
@@ -473,6 +504,8 @@ class Collector:
         self.log(f"  {len(logos)} logos in collected categories")
         for i, lg in enumerate(logos, 1):
             if lg.source_logo_id in self.records or lg.source_logo_id in self.done_events:
+                continue
+            if lg.type in self.skip_types:
                 continue
             try:
                 self.collect_logo(league, franchise_slug, lg)
@@ -499,53 +532,70 @@ class Collector:
         img_r = self.fetch.get(info["image_url"])
         if not img_r or img_r["status"] != 200 or not img_r["body"]:
             raise RuntimeError(f"image status {img_r and img_r['status']}")
-        data = img_r["body"]
+        data, fmt, w, h, phash = self._prepare_image(img_r["body"], info)
+        ext = FORMAT_EXT.get(fmt or "", Path(urlparse(info["image_url"]).path).suffix.lstrip(".").lower())
+        if ext not in ALLOWED_FORMATS:
+            raise RuntimeError(f"unsupported image format {fmt or ext!r} (logos.file_format CHECK)")
         sha = hashlib.sha256(data).hexdigest()
-        dup = next((x for x in self.records.values() if x["image_hash"] == sha), None)
-        if dup:
-            self.log(f"  duplicate of {dup['image_path']}: {lg.view_url}")
-            self._event(lg.source_logo_id, "duplicate", url=lg.view_url, duplicate_of=dup["source_logo_id"])
-            return
-        try:
-            im = Image.open(io.BytesIO(data)); im.load()
-            fmt, (w, h) = im.format, im.size
-            phash = dhash(im)
-        except Exception:
-            fmt, w, h, phash = None, info["width"], info["height"], None
-            if data.lstrip()[:5] in (b"<?xml", b"<svg "):
-                fmt = "SVG"
-        ext = FORMAT_EXT.get(fmt or "", Path(urlparse(info["image_url"]).path).suffix.lstrip(".").lower() or "bin")
-        start = str(lg.season_start) if lg.season_start else "unknown"
-        end = str(lg.season_end) if lg.season_end else "present"
-        rel_dir = f"{league.lower()}/{team['slug']}"
-        base = f"{lg.type}-{start}-{end}"
-        taken = {x["image_path"] for x in self.records.values()}
-        n, name = 1, f"{base}.{ext}"
-        while f"{self.path_prefix}/{rel_dir}/{name}" in taken:
-            n += 1; name = f"{base}-{n}.{ext}"
-        dest = self.out_root / rel_dir / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
+        canonical = self.by_hash.get(sha)
+        if canonical:
+            # Same bytes already on disk: never drop the logo record, point it at
+            # the existing file and mark it as sharing that image.
+            image_path = canonical["image_path"]
+            self.log(f"  reuses image {image_path}: {lg.view_url}")
+        else:
+            start = str(lg.season_start) if lg.season_start else "unknown"
+            end = str(lg.season_end) if lg.season_end else "present"
+            rel_dir = f"{league.lower()}/{team['slug']}"
+            base = f"{lg.type}-{start}-{end}"
+            n, name = 1, f"{base}.{ext}"
+            while f"{self.path_prefix}/{rel_dir}/{name}" in self.taken_paths:
+                n += 1; name = f"{base}-{n}.{ext}"
+            dest = self.out_root / rel_dir / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            image_path = f"{self.path_prefix}/{rel_dir}/{name}"
+        self.next_logo_id += 1
         rec = {
-            "id": max((x["id"] for x in self.records.values()), default=0) + 1,
+            "id": self.next_logo_id,
             "source_logo_id": lg.source_logo_id, "league": league,
             "team_slug": team["slug"], "team_display_name": primary_name,
             "card_team_name": lg.team_name, "franchise_slug": franchise_slug,
             "type": lg.type, "source_category": lg.category,
             "season_start": lg.season_start, "season_end": lg.season_end,
             "season_label": lg.season_label,
-            "image_path": f"{self.path_prefix}/{rel_dir}/{name}",
+            "image_path": image_path,
             "width": int(w) if w else None, "height": int(h) if h else None,
             "file_format": ext, "file_size": len(data),
             "image_hash": sha, "perceptual_hash": phash,
+            "shares_image_with": canonical["source_logo_id"] if canonical else None,
             "source_url": v["url"], "image_url": info["image_url"],
             "attribution": ATTRIBUTION, "license_notes": LICENSE_NOTES,
             "created_at": now_sqlite(),
         }
-        self.records[lg.source_logo_id] = rec
+        self._index(rec)
         with open(self.records_path, "a") as f:
             f.write(json.dumps(rec) + "\n")
-        self._event(lg.source_logo_id, "saved", path=rec["image_path"])
+        self._event(lg.source_logo_id, "saved_shared_image" if canonical else "saved", path=image_path)
+
+    def _prepare_image(self, data: bytes, info: dict):
+        """Return (bytes_to_store, format, width, height, dhash). With
+        --max-dimension, raster images larger than that are downscaled and
+        stored as WebP (lossless for GIF/PNG palettes is not guaranteed)."""
+        try:
+            im = Image.open(io.BytesIO(data)); im.load()
+        except (UnidentifiedImageError, OSError):
+            fmt = "SVG" if data.lstrip()[:5] in (b"<?xml", b"<svg ") else None
+            return data, fmt, info["width"], info["height"], None
+        fmt, (w, h) = im.format, im.size
+        phash = dhash(im)
+        if self.max_dimension and max(w, h) > self.max_dimension:
+            im = im.convert("RGBA")
+            im.thumbnail((self.max_dimension, self.max_dimension), Image.LANCZOS)
+            buf = io.BytesIO()
+            im.save(buf, "WEBP", quality=self.webp_quality, method=6)
+            return buf.getvalue(), "WEBP", im.size[0], im.size[1], phash
+        return data, fmt, w, h, phash
 
     # -- seeds (columns exactly as in migrations/001-003) -------------------- #
     def _rows(self):
@@ -590,6 +640,12 @@ class Collector:
 
     def write_seeds(self):
         leagues, teams, logos = self._rows()
+        # --dedupe per-season: one row per site listing; rows that reuse an image
+        #   share image_path/image_hash (needs logos.image_hash NOT unique).
+        # --dedupe keep-one (default): one row per image_hash, season range widened
+        #   to cover every listing of that image (fits image_hash UNIQUE as merged).
+        if self.dedupe == "keep-one":
+            logos = collapse_by_hash(logos)
         for name, rows, cols in (("leagues", leagues, LEAGUE_COLUMNS),
                                  ("teams", teams, TEAM_COLUMNS),
                                  ("logos", logos, LOGO_COLUMNS)):
@@ -597,23 +653,64 @@ class Collector:
             with open(self.seed_dir / f"{name}.csv", "w", newline="") as f:
                 w = csv.DictWriter(f, fieldnames=cols); w.writeheader()
                 w.writerows(rows)
+        # Report of records that share an image with an earlier record.
+        groups: dict[str, list] = {}
+        for r in self.records.values():
+            groups.setdefault(r["image_hash"], []).append(r)
+        with open(self.state_dir / "shared-images.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["logo_id", "canonical_logo_id", "group_size", "image_path", "team_slug",
+                        "type", "source_category", "season_start", "season_end", "source_url"])
+            for rs in groups.values():
+                if len(rs) < 2:
+                    continue
+                rs.sort(key=lambda r: r["id"])
+                for r in rs:
+                    w.writerow([r["id"], rs[0]["id"], len(rs), r["image_path"], r["team_slug"], r["type"],
+                                r["source_category"], r["season_start"], r["season_end"], r["source_url"]])
 
     def report(self):
         from collections import Counter
         c = Counter((r["league"], r["type"]) for r in self.records.values())
         st = Counter(e["status"] for e in self.done_events.values())
+        _, _, rows = self._rows()
+        for mode, rs in (("per-season", rows), ("keep-one", collapse_by_hash(rows))):
+            tc = Counter(r["type"] for r in rs)
+            self.log(f"Seed rows with --dedupe {mode}: {len(rs)} ({', '.join(f'{k}={v}' for k, v in sorted(tc.items()))})")
+        self.log(f"Seed written with --dedupe {self.dedupe}; image files on disk: {len(self.by_hash)}")
         self.log("Counts by league/type: " + ", ".join(f"{k[0]}/{k[1]}={v}" for k, v in sorted(c.items())))
         self.log(f"Event statuses: {dict(st)}; network requests this run: {self.fetch.network_requests}")
         recs = [r for r in self.records.values() if r.get("perceptual_hash")]
         near = []
         for i, a in enumerate(recs):
             for b in recs[i + 1:]:
-                if a["type"] != b["type"] or a["franchise_slug"] != b["franchise_slug"]:
+                if a["type"] != b["type"] or a["franchise_slug"] != b["franchise_slug"] \
+                        or a["image_hash"] == b["image_hash"]:
                     continue
                 if bin(int(a["perceptual_hash"], 16) ^ int(b["perceptual_hash"], 16)).count("1") <= 2:
                     near.append((a["image_path"], b["image_path"]))
         (self.state_dir / "near-duplicates.json").write_text(json.dumps(near, indent=2) + "\n")
         self.log(f"Near-duplicate pairs (same franchise and type, dHash distance <= 2; kept, see collector/near-duplicates.json): {len(near)}")
+
+
+def collapse_by_hash(rows: list[dict]) -> list[dict]:
+    """One row per image_hash: keep the first row (lowest id) and widen its
+    season range to the earliest start and latest end (NULL end = still in use)
+    of every row with that hash."""
+    out: dict[str, dict] = {}
+    for r in sorted(rows, key=lambda r: r["id"]):
+        h = r["image_hash"]
+        if h not in out:
+            out[h] = dict(r)
+            continue
+        k = out[h]
+        starts = [x for x in (k["season_start"], r["season_start"]) if x is not None]
+        k["season_start"] = min(starts) if starts else None
+        if k["season_end"] is None or r["season_end"] is None:
+            k["season_end"] = None
+        else:
+            k["season_end"] = max(k["season_end"], r["season_end"])
+    return list(out.values())
 
 
 def main(argv=None):
@@ -632,6 +729,14 @@ def main(argv=None):
                     help="prefix for image_path in the seed (repo-relative)")
     ap.add_argument("--min-delay", type=float, default=2.0)
     ap.add_argument("--max-delay", type=float, default=3.0)
+    ap.add_argument("--skip-type", action="append", choices=sorted(set(CATEGORY_TYPES.values())),
+                    help="do not collect this logos.type (repeatable), e.g. --skip-type event --skip-type anniversary")
+    ap.add_argument("--max-dimension", type=int, default=0,
+                    help="downscale raster images whose longest side exceeds N px and store them as WebP (0 = keep originals)")
+    ap.add_argument("--webp-quality", type=int, default=90)
+    ap.add_argument("--dedupe", choices=["keep-one", "per-season"], default="keep-one",
+                    help="keep-one (default): one logos row per unique image, season range widened "
+                         "(fits UNIQUE image_hash). per-season: one row per site listing, rows share the file")
     ap.add_argument("--retry-failed", action="store_true", help="retry logos recorded as failed")
     args = ap.parse_args(argv)
     if args.min_delay < 2.0 or args.max_delay < args.min_delay:
@@ -639,7 +744,10 @@ def main(argv=None):
 
     col = Collector(args)
     if args.retry_failed:
-        col.done_events = {k: v for k, v in col.done_events.items() if v["status"] != "failed"}
+        for k, v in list(col.done_events.items()):
+            if v["status"] == "failed":
+                col.fetch.forget(v["url"])   # its image is re-resolved from the page
+                del col.done_events[k]
     for league in args.league:
         teams = col.league_teams(league)
         if args.list_teams:

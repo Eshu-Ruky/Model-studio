@@ -33,7 +33,11 @@ python3 scripts/logo_collector/collector.py --league MLB
 | `--image-path-prefix` | `assets/logos` | prefix written into `image_path` (repo-relative) |
 | `--cache-dir` | `local-cache/logo-collector` (git-ignored) | HTTP cache + `collector.log` |
 | `--min-delay` / `--max-delay` | 2.0 / 3.0 s | random pause before every network request (min 2.0 enforced) |
-| `--retry-failed` | off | retry logos recorded as failed |
+| `--dedupe` | `keep-one` | `keep-one`: one `logos` row per unique image with its season range widened (fits `image_hash UNIQUE`). `per-season`: one row per site listing, rows share the file. Files are saved once either way |
+| `--skip-type` | none | skip a `logos.type`, repeatable (e.g. `--skip-type event`) |
+| `--max-dimension` | 0 (keep originals) | downscale raster images whose longest side is over N px, stored as WebP |
+| `--webp-quality` | 90 | WebP quality for `--max-dimension` |
+| `--retry-failed` | off | retry logos recorded as failed (also drops their cached responses) |
 
 ## Output
 
@@ -47,14 +51,15 @@ data/seed/logos.json|csv     columns exactly as migrations/003; image_path is re
 data/seed/collector/logos-provenance.jsonl  rich per-image record (site logo id, site category, season label,
                                             image URL, file size, dHash...). This is the resume source.
 data/seed/collector/teams-state.json        stable team ids, display names, site team ids
-data/seed/collector/events.jsonl            saved / duplicate / failed / robots_disallowed per site logo
+data/seed/collector/events.jsonl            saved / saved_shared_image / failed / robots_disallowed per site logo
+data/seed/collector/shared-images.csv       listings that reuse the same image file (group, canonical id)
 data/seed/collector/near-duplicates.json    same-franchise, same-type pairs with dHash distance <= 2 (kept; review only)
 ```
 
 Check the seed against the migrations (in-memory SQLite only, never a real DB):
 
 ```bash
-python3 scripts/logo_collector/verify_seed.py
+python3 scripts/logo_collector/verify_seed.py   # --seed-dir/--files-root for a seed written elsewhere
 ```
 
 Conventions (same as `docs/database.md`): seasons are **start years** (`1993/94` → 1993), `season_end = null` means still in use, and the file name says `present`. `teams.name` is the nickname and `teams.city` the place, split by a heuristic (`split_city_name`) that should be reviewed. Earlier identities of a franchise get their own `teams` row with `current_team_id` pointing at today's team.
@@ -64,7 +69,8 @@ Conventions (same as `docs/database.md`): seasons are **start years** (`1993/94`
 - **Politeness:** one request at a time, a random 2-3 s gap, User-Agent `CapStudioLogoCollector/1.0 (personal research)`. Backs off on 429/5xx and honours `Retry-After`. robots.txt is fetched, parsed (wildcards included) and enforced.
 - **Cache:** every response (pages and images) is stored under `--cache-dir/http/` keyed by URL, so nothing is fetched twice. Re-processing from cache costs no requests.
 - **Resumable:** a logo already in `collector/logos-provenance.jsonl` or `collector/events.jsonl` is skipped, so an interrupted run just continues when restarted.
-- **Dedupe:** exact duplicates are found by sha256 of the bytes and skipped (logged as `duplicate`). Near duplicates by 64-bit dHash are only reported.
+- **Dedupe:** files are deduplicated by sha256 of the bytes (saved once). Logo listings are never dropped; `--dedupe` decides how they become seed rows. Near duplicates by 64-bit dHash are only reported.
+- **Cache:** only 200/404/410 responses are cached. 403 and other errors are not, so a later run retries them. 429/5xx back off (and honour `Retry-After`).
 - **Coverage:** a franchise page includes all earlier names of the team, and NHL/NFL/NBA league pages also list "Teams of the Past". MLB's league page has no past-teams list (see `docs/scraper/site-structure.md`).
 
 ## Category → type mapping
