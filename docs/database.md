@@ -207,7 +207,7 @@ Resolve the file for a row: `os.path.join(repo_root, row["image_path"])`.
 ## 5. Migration files
 
 `001`–`006` are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
-`INSERT OR IGNORE`) and are safe to apply twice. `007` and `008` are one-shot.
+`INSERT OR IGNORE`) and are safe to apply twice. `007` re-runs safely until `008` lands (it copies the rows again); `008` is one-shot.
 `007_logos_team_delete_restrict.sql` is a table rebuild.
 SQLite cannot change `ON DELETE` or replace a CHECK in place, so `007` copies
 every listed column into a new `logos` table, then drops the old one, inside a
@@ -246,7 +246,7 @@ A second run fails with "duplicate column name".
 | `migrations/008_logos_placement.sql` | Adds nullable `logos.placement` (`front`, `side`, `back`). One-shot. |
 
 Apply them in order to a **local, throwaway** database. `001`–`006` may be
-applied twice. Apply `007` and `008` once.
+applied twice. Apply `007` then `008`; `007` may be re-run until `008` lands, `008` runs once.
 
 ```bash
 python3 - <<'PY'
@@ -268,8 +268,20 @@ PY
 ```
 
 The sqlite3 CLI opens a new connection for each file, and `foreign_keys` is
-per connection, so each file starts fresh:
-`for f in migrations/0*.sql; do sqlite3 /tmp/cap-studio-test.db < "$f"; done`.
+per connection, so each file starts fresh. Loop over the files like this:
+
+```bash
+(
+  for f in migrations/0*.sql; do
+    sqlite3 -bail /tmp/cap-studio-test.db < "$f" || { echo "failed: $f" >&2; exit 1; }
+  done
+)
+```
+
+`-bail` stops a file at its first error, and `exit 1` in the parentheses stops at
+the first file that fails, so a later migration never runs on top of a failed one
+and the whole block exits non-zero. The parentheses keep `exit` from closing the
+shell you typed it in.
 On a connection you keep open, use the `ROLLBACK`, the `_m007_pre` drop, and the `finally` above.
 
 **Do not run these against any real or shared database without asking first.**

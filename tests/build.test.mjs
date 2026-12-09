@@ -2,15 +2,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
-for (const name of ['icon.svg', 'icon-maskable.svg']) rmSync(p('dist/' + name), {force: true});
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
 const html = readFileSync(p('dist/index.html'), 'utf8');
+
+test('a rebuild removes stale files from dist/', () => {
+  writeFileSync(p('dist/stale-from-earlier-build.txt'), 'old');
+  execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
+  assert.equal(existsSync(p('dist/stale-from-earlier-build.txt')), false);
+  assert.ok(existsSync(p('dist/index.html')));
+});
 
 test('build output has no unresolved placeholders', () => {
   assert.ok(!html.includes('"__VIEWER_TEMPLATE__"'));
