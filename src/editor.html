@@ -627,12 +627,13 @@ function findCap(){
   const center = box.getCenter(new THREE.Vector3()), fwd = bb.getCenter(new THREE.Vector3()).sub(center).setY(0).normalize();
   return {crown, box, center, fwd, size:box.getSize(new THREE.Vector3())};
 }
-// where a slot sits on the crown: front = over the brim, side = the wearer's left (where caps carry side patches)
+// where a slot sits on the crown: front = over the brim, side = the side panel on the left as you look at the cap from the front
+const sideDir = fwd => fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); // forward × up: the viewer's left, facing the cap
 const SLOT = {front:{h:0.45, maxW:0.5, maxH:0.36}, side:{h:0.42, maxW:0.32, maxH:0.33}};
 const caster = new THREE.Raycaster();
 function slotSpot(slot){
   const {crown, box, center, fwd, size} = cap, S = SLOT[slot];
-  const dir = slot === 'front' ? fwd.clone() : new THREE.Vector3(0, 1, 0).cross(fwd).normalize();
+  const dir = slot === 'front' ? fwd.clone() : sideDir(fwd);
   const across = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), far = Math.max(size.x, size.z) * 2, y0 = box.min.y + size.y * S.h;
   // average the surface over a small grid so a bumpy scan does not tilt the logo
   let p = null; const n = new THREE.Vector3();
@@ -693,7 +694,7 @@ const years = l => l.open ? `from ${l.from}` : l.from == null && l.to == null ? 
 const kindLabel = l => catalog.kinds[l.kind]?.label ?? l.kind;
 const logoTeam = l => l.as || teamName(idx.teams.get(l.team)); // the name the team had when it used this logo
 const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ');
-const SLOT_TEXT = {front:{name:'Front logo', none:'Team logo over the brim'}, side:{name:'Side patch', none:'Patch on the wearer’s left side'}};
+const SLOT_TEXT = {front:{name:'Front logo', none:'Team logo over the brim'}, side:{name:'Side patch', none:'Patch on the left side, seen from the front'}};
 const scale = {front:1, side:1};
 function logosForModel(){
   cap = root ? findCap() : null;
@@ -730,8 +731,7 @@ $('logoBody').addEventListener('input', e => {
 let faceRun = 0;
 function faceSlot(slot){
   if (!cap) return;
-  const left = new THREE.Vector3(0, 1, 0).cross(cap.fwd).normalize();
-  const d = slot === 'front' ? cap.fwd : left.multiplyScalar(0.94).addScaledVector(cap.fwd, 0.34); // side: a little from the front
+  const d = slot === 'front' ? cap.fwd : sideDir(cap.fwd).multiplyScalar(0.94).addScaledVector(cap.fwd, 0.34); // side: a little from the front
   const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
   let delta = Math.atan2(d.x, d.z) - sph.theta; delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   const run = ++faceRun, t0 = performance.now(), th0 = sph.theta, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
