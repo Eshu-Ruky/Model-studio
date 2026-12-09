@@ -9,6 +9,7 @@ def apply_all(db):
                 db.executescript(fh.read())
         except Exception:
             db.rollback()
+            db.execute('DROP TABLE IF EXISTS _m007_pre')
             raise
         finally:
             db.execute('PRAGMA foreign_keys = ON')

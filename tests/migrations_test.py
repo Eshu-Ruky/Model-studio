@@ -16,6 +16,7 @@ def apply_file(db, path):
             db.executescript(fh.read())
     except Exception:
         db.rollback()
+        db.execute('DROP TABLE IF EXISTS _m007_pre')
         raise
     finally:
         db.execute('PRAGMA foreign_keys = ON')
@@ -70,6 +71,9 @@ class Migrations(unittest.TestCase):
             db.execute("select placement from logos where image_hash = 'hash-a'").fetchone()[0],
             'front')
         self.assertEqual(db.execute('select count(*) from logos').fetchone()[0], count)
+        temp_tables = [row[0] for row in db.execute(
+            "select name from sqlite_temp_master where type = 'table'")]
+        self.assertNotIn('_m007_pre', temp_tables)
 
     def test_foreign_keys_on_after_failed_007(self):
         db = sqlite3.connect(':memory:')

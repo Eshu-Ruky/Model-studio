@@ -32,12 +32,16 @@
 -- failure on the copy happens before the old table is dropped, so a
 -- rollback leaves the original logos table in place.
 --
--- Whatever runs this file must ROLLBACK on failure and reset
--- PRAGMA foreign_keys = ON in a finally. A failed run leaves foreign keys
--- off on that connection: PRAGMA foreign_keys = OFF sits outside the
+-- Whatever runs this file must ROLLBACK on failure, then
+-- DROP TABLE IF EXISTS _m007_pre, and reset PRAGMA foreign_keys = ON in
+-- a finally. A failed precheck creates _m007_pre and never reaches the
+-- DROP in this file, so that temp table stays on the connection until
+-- the runner drops it. Drop it after the ROLLBACK: a DROP inside an open
+-- transaction would be undone. A failed run also leaves foreign keys off
+-- on that connection: PRAGMA foreign_keys = OFF sits outside the
 -- transaction, and the matching ON at the end does not run when a later
--- statement errors. The reset has to follow the ROLLBACK. SQLite ignores
--- a foreign_keys change while a transaction is still open.
+-- statement errors. The foreign_keys reset has to follow the ROLLBACK.
+-- SQLite ignores a foreign_keys change while a transaction is still open.
 --
 -- Postgres: no table rebuild. LIKE is already case-sensitive there.
 --   ALTER TABLE logos DROP CONSTRAINT logos_team_id_fkey;

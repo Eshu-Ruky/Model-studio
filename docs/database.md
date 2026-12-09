@@ -222,8 +222,10 @@ Do not run `007` again after `008` unless both the precheck and the copy
 list include every column that must be kept.
 
 Do not run `007` without the owner's OK. Back up the database file first.
-If a statement errors, stop and `ROLLBACK`, and reset `PRAGMA foreign_keys = ON`
-in a `finally`. A failed run leaves foreign keys off on that connection:
+If a statement errors, stop and `ROLLBACK`, then `DROP TABLE IF EXISTS _m007_pre`,
+and reset `PRAGMA foreign_keys = ON` in a `finally`. A failed precheck leaves
+that temp table on the connection. A failed run also leaves foreign keys off
+on that connection:
 `PRAGMA foreign_keys = OFF` sits outside the transaction, and the matching
 `ON` at the end does not run. The reset has to follow the `ROLLBACK`, because
 SQLite ignores a `foreign_keys` change while a transaction is still open.
@@ -257,6 +259,7 @@ for f in sorted(glob.glob('migrations/0*.sql')):
             c.executescript(fh.read())
     except Exception:
         c.rollback()
+        c.execute('DROP TABLE IF EXISTS _m007_pre')
         raise
     finally:
         c.execute('PRAGMA foreign_keys = ON')
@@ -267,7 +270,7 @@ PY
 The sqlite3 CLI opens a new connection for each file, and `foreign_keys` is
 per connection, so each file starts fresh:
 `for f in migrations/0*.sql; do sqlite3 /tmp/cap-studio-test.db < "$f"; done`.
-On a connection you keep open, use the `ROLLBACK` and `finally` above.
+On a connection you keep open, use the `ROLLBACK`, the `_m007_pre` drop, and the `finally` above.
 
 **Do not run these against any real or shared database without asking first.**
 **Back up the database file before `007`.**

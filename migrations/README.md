@@ -1,7 +1,7 @@
 # Migrations
 
 Plain SQL for the leagues / teams / logos schema described in [`docs/database.md`](../docs/database.md).
-Target: SQLite (Postgres notes are in each file). `001`–`006` add objects and are safe to apply twice. `007` rebuilds `logos` and `008` adds `logos.placement`; both are one-shot. Do not run `007` or `008` without the owner's OK, and back up the database file first. `008` adds a column once (SQLite has no `ADD COLUMN IF NOT EXISTS` here). Re-running `007` after `008` fails with `CHECK constraint failed: ok = 1`. That error means `logos` has a column `007` would drop, such as `placement` from `008`, so `007` refused and changed nothing. Whatever runs `007` must `ROLLBACK` on failure and reset `PRAGMA foreign_keys = ON` in a `finally`, because a failed run leaves foreign keys off on that connection.
+Target: SQLite (Postgres notes are in each file). `001`–`006` add objects and are safe to apply twice. `007` rebuilds `logos` and `008` adds `logos.placement`; both are one-shot. Do not run `007` or `008` without the owner's OK, and back up the database file first. `008` adds a column once (SQLite has no `ADD COLUMN IF NOT EXISTS` here). Re-running `007` after `008` fails with `CHECK constraint failed: ok = 1`. That error means `logos` has a column `007` would drop, such as `placement` from `008`, so `007` refused and changed nothing. Whatever runs `007` must `ROLLBACK` on failure, run `DROP TABLE IF EXISTS _m007_pre`, and reset `PRAGMA foreign_keys = ON` in a `finally`. A failed precheck leaves that temp table on the connection, and a failed run leaves foreign keys off.
 
 | File | Contents |
 |---|---|
@@ -27,6 +27,7 @@ for f in sorted(glob.glob('migrations/0*.sql')):
             c.executescript(fh.read())
     except Exception:
         c.rollback()
+        c.execute('DROP TABLE IF EXISTS _m007_pre')
         raise
     finally:
         # 007 turns foreign keys off outside its transaction. The ON at the
