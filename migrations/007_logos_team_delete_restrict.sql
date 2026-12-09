@@ -22,11 +22,12 @@
 -- table drops them.
 --
 -- Re-running a completed migration copies the rows again and keeps them
--- when every logos column is in the copy list. The precheck below rejects
--- any other column (placement from 008 is the one that exists today) with
--- CHECK constraint failed: ok = 1 before foreign keys are turned off and
--- before the table is rebuilt, so that column and its values stay. Add the
--- column to the precheck list and to the copy list before re-running.
+-- when every logos column is in the copy list. CHECK constraint failed: ok = 1
+-- means logos has a column this rebuild would drop, such as placement from
+-- 008, so 007 refused and changed nothing. The precheck runs before foreign
+-- keys are turned off and before the table is rebuilt, so that column and
+-- its values stay. Add the column to the precheck list and to the copy
+-- list before re-running.
 -- If any statement errors, stop and ROLLBACK. Do not continue. A CHECK
 -- failure on the copy happens before the old table is dropped, so a
 -- rollback leaves the original logos table in place.
