@@ -52,9 +52,9 @@ New Era trademarks. Do not put the reference photos or brand names in the public
 | back_arch_binding | crown | band round the back opening, even width |
 | crown_stitching | crown (shade 0.82) | the scan's own crown stitching, brim fragments removed |
 | crown_lining | — | inner lining; strips behind seams moved into the crown panels |
-| brim, brim_edge | brim | brim_edge binding continues straight to the crown at both corners |
-| brim_stitching | brim (shade 0.82) | 8 generated rows following the brim edge |
-| underbrim | underbrim | |
+| brim, brim_edge | brim | rebuilt as one smooth closed solid (brimbuild.mjs): brim = top, brim_edge = the rounded fold at the edge |
+| brim_stitching | brim (shade 0.82) | 8 rows following the edge (brimbuild.mjs) |
+| underbrim | underbrim | underside of the rebuilt brim solid |
 | underbrim_stitching | underbrim (shade 0.82) | 8 rows on the underside |
 | button | — | rebuilt dome, seated into the crown |
 | eyelets | — | rings rebuilt, centred on each vent hole |
@@ -87,10 +87,10 @@ Intermediate files go to `tools/cap-repair/work/` (git-ignored).
 | 6 | fix6.mjs + data/seams.json | stray crown-stitch fragments on the brim removed, lining pushed back inside the crown, lining behind seams → crown |
 | 7 | rayfix.mjs | lining visible from outside (ray-cast from 96 directions) → nearest crown panel |
 | 8 | button.mjs | new domed button, crown pressed flat under it |
-| 9 | brimend2.mjs | brim binding continued in a straight line to the crown, brim trimmed to it, underbrim visible from above → brim |
+| 9 | brimbuild.mjs | replaces the scanned brim, underbrim, edge binding and brim stitching with one smooth closed solid: outline = smooth curve r(angle) fitted to the scanned edge and pinned to the crown at ±`PH_END` (1.11 rad); top/underside = polynomial fits of the scan (keeps its downward curve); edge = half-round fold, slightly thicker (`BULGE`); new stitch rows top and underneath |
 | 10 | decode.mjs `encode` | Draco-compresses the result |
 
-Tuning is via environment variables set in `run.sh` (e.g. `ARCH_W`, `HALF`, `SHEATH`); defaults are in each script.
+Tuning is via environment variables set in `run.sh` (e.g. `ARCH_W`, `HALF`; for the brim: `PH_END`, `BULGE`, `INSET`, `ROWS`); defaults are in each script.
 
 `data/seams.json` (seam curves) and `data/eyes.json` (eyelet centres/normals) were measured once from the scan with
 `crease.py` + `seamfit.py` and `eye.py` (Blender's `bpy` + scipy, using `dump.py` to export vertices). They only
@@ -106,9 +106,6 @@ everything else another, and look along seams and edges.
 
 ## Known remaining issues
 
-- A faint ring where the new straight brim binding meets the original binding.
-- A small dark gap behind the brim binding where it meets the crown (right side).
-- A few grey underbrim slivers at the brim's back corners from low angles.
 - Crown seams are still the scan's own ridges, a bit heavier than a real cap, with a hairline in places.
   A proper fix is rebuilding the crown surface as five clean panels.
 - A faint hairline next to one eyelet where its bump was smoothed.

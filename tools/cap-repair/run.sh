@@ -12,6 +12,6 @@ node fix4b.mjs                   $W/04.glb $W/05.glb                            
 HALF=0.004 node fix6.mjs         $W/05.glb $W/06.glb data/seams.json                      # stray brim stitches, lining pushed in
 BTN_EX=0.06 node rayfix.mjs      $W/06.glb $W/07.glb                                      # lining visible from outside -> crown
 node button.mjs                  $W/07.glb $W/08.glb                                      # new seated button
-SHEATH=1.02 node brimend2.mjs    $W/08.glb $W/09.glb                                      # brim binding straight to the crown
+node brimbuild.mjs              $W/08.glb $W/09.glb                                      # brim rebuilt as one smooth solid + stitch rows
 node decode.mjs                  $W/09.glb ../../models/cap-strapback.glb encode          # Draco-compress the result
 echo "wrote models/cap-strapback.glb — now run: node build.mjs (in the repo root)"
