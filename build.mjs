@@ -4,9 +4,13 @@ const viewer = readFileSync(new URL('./src/viewer.html', import.meta.url), 'utf8
 const editor = readFileSync(new URL('./src/editor.html', import.meta.url), 'utf8');
 for (const [name, src, token] of [['editor', editor, '"__VIEWER_TEMPLATE__"'], ['viewer', viewer, '__TITLE__'], ['viewer', viewer, '__DATA__']])
   if (!src.includes(token)) throw new Error(`build: ${name} template is missing ${token}`);
+const icons = ['apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon.svg', 'site.webmanifest'];
+for (const name of icons)
+  if (!existsSync(new URL(`./src/icons/${name}`, import.meta.url))) throw new Error(`build: missing src/icons/${name}`);
 const lit = JSON.stringify(viewer).replace(/</g, '\\u003c');
 mkdirSync(new URL('./dist/', import.meta.url), {recursive: true});
 writeFileSync(new URL('./dist/index.html', import.meta.url), editor.replace('"__VIEWER_TEMPLATE__"', () => lit));
 if (existsSync(new URL('./models/', import.meta.url))) cpSync(new URL('./models/', import.meta.url), new URL('./dist/models/', import.meta.url), {recursive: true});
 if (existsSync(new URL('./assets/logos/', import.meta.url))) cpSync(new URL('./assets/logos/', import.meta.url), new URL('./dist/assets/logos/', import.meta.url), {recursive: true});
+for (const name of icons) cpSync(new URL(`./src/icons/${name}`, import.meta.url), new URL(`./dist/${name}`, import.meta.url));
 console.log('built dist/index.html');

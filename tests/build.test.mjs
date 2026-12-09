@@ -35,6 +35,21 @@ test('models are copied into dist', () => {
   for (const f of ['cap-strapback.glb']) assert.equal(statSync(p('dist/models/' + f)).size, statSync(p('models/' + f)).size);
 });
 
+test('icon files are copied next to the editor and linked from its head', () => {
+  const head = html.slice(0, html.indexOf('</head>'));
+  for (const tag of [
+    '<link rel="icon" href="favicon.ico" sizes="32x32">',
+    '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+    '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+    '<link rel="manifest" href="site.webmanifest">',
+    '<meta name="theme-color" content="#2f5bff">',
+  ]) assert.ok(head.includes(tag), tag);
+  for (const f of [
+    'apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg',
+    'icon-192.png', 'icon-512.png', 'icon.svg', 'site.webmanifest',
+  ]) assert.equal(statSync(p('dist/' + f)).size, statSync(p('src/icons/' + f)).size);
+});
+
 test('every model referenced by an example exists', () => {
   for (const m of html.matchAll(/url:'(models\/[^']+)'/g)) assert.ok(existsSync(p('dist/' + m[1])), m[1]);
 });
