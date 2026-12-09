@@ -207,7 +207,7 @@ Resolve the file for a row: `os.path.join(repo_root, row["image_path"])`.
 ## 5. Migration files
 
 `001`–`006` are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
-`INSERT OR IGNORE`) and are safe to apply twice. `007` and `008` are one-shot.
+`INSERT OR IGNORE`) and are safe to apply twice. `007` re-runs safely until `008` lands (it copies the rows again); `008` is one-shot.
 `007_logos_team_delete_restrict.sql` is a table rebuild.
 SQLite cannot change `ON DELETE` or replace a CHECK in place, so `007` copies
 every listed column into a new `logos` table, then drops the old one, inside a
@@ -246,7 +246,7 @@ A second run fails with "duplicate column name".
 | `migrations/008_logos_placement.sql` | Adds nullable `logos.placement` (`front`, `side`, `back`). One-shot. |
 
 Apply them in order to a **local, throwaway** database. `001`–`006` may be
-applied twice. Apply `007` and `008` once.
+applied twice. Apply `007` then `008`; `007` may be re-run until `008` lands, `008` runs once.
 
 ```bash
 python3 - <<'PY'
