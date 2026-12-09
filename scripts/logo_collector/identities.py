@@ -135,7 +135,18 @@ def assign_identity(rec: dict, idents: list[dict]) -> dict:
     if s is not None:
         started = [d for d in cands if d["from"] is None or d["from"] <= s]
         if started:
-            return max(started, key=key)
+            d = max(started, key=key)
+            if d["to"] is not None and s > d["to"]:
+                # The same name came back later, but a different name was used in
+                # between (Cincinnati Reds -> Redlegs/Reds -> Reds). A listing that
+                # starts after every same-name candidate before it has ended belongs
+                # to whichever identity of the franchise was in use at its start.
+                covering = [e for e in idents
+                            if (e["from"] is None or e["from"] <= s)
+                            and (e["to"] is None or s <= e["to"])]
+                if covering:
+                    return max(covering, key=key)
+            return d
     return min(cands, key=key)
 
 
