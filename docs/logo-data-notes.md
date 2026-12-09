@@ -74,3 +74,21 @@ Options, from least to most change:
 3. **Object storage + CDN (Cloudflare R2 recommended: no egress fees)**: upload the same `assets/logos/` tree and prefix `image_path` with a base URL in the app. Because `image_path` is a relative key, this needs no schema or data change.
 
 Recommendation: decide downscale/skip before the full MLB run. With originals, MLB alone could use half the Pages budget.
+
+## Team-name identities (name + period)
+
+One `teams` row per **name and period** within a franchise. A name that comes back later gets its own row, for example `los-angeles-angels-1961` (1961-1965) next to today's `los-angeles-angels` (2016-present). Implemented in `scripts/logo_collector/identities.py`:
+
+- The "Primary Logos" history on the franchise page, in season order, gives the chain of names. A segment with a single name ends in the year the next segment starts, but only if a listing that names just that team reaches that year (so 1961-1965); otherwise it ends the year before.
+- The league page gives the start of the current name ("Los Angeles Angels 2016 - Pres"). A primary logo labelled "Los Angeles Angels of Anaheim / Los Angeles Angels" is split there.
+- Slugs: the current identity keeps `slugify(name)`. Earlier identities use `slugify(name)`, or `slugify(name)-{from year}` if that slug is taken.
+
+Assigning a logo listing to an identity:
+
+- If the card names the current team (alone or in an "A / B" group) and the logo is still in use ("Pres"), it goes to the current row.
+- If the logo is still in use but the card names only historical names ("Anaheim Angels / Los Angeles Angels of Anaheim"), it goes to the latest of those.
+- Otherwise it goes to the candidate identity in use when the logo was introduced.
+
+**Clamping:** a listing filed under a historical identity never keeps an open end. Its `season_end` becomes that identity's `active_to`, and a finite end later than `active_to` is capped too. With `--dedupe keep-one`, widening across shared images happens afterwards, so a collapsed row filed under a historical identity can still end after that identity's last year if the same image was listed later under another name (for example `los-angeles-angels-1961/jersey-1961-1970.png`, reused by California Angels 1965-1970).
+
+`--rebuild-seeds` re-derives the teams and logos seeds from the saved provenance and renames image files to match, with no network requests.

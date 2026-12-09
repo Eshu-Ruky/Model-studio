@@ -37,6 +37,7 @@ python3 scripts/logo_collector/collector.py --league MLB
 | `--skip-type` | none | skip a `logos.type`, repeatable (e.g. `--skip-type event`) |
 | `--max-dimension` | 0 (keep originals) | downscale raster images whose longest side is over N px, stored as WebP |
 | `--webp-quality` | 90 | WebP quality for `--max-dimension` |
+| `--rebuild-seeds` | off | re-derive the seeds and rename files from the saved provenance, no network |
 | `--retry-failed` | off | retry logos recorded as failed (also drops their cached responses) |
 
 ## Output

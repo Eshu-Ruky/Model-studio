@@ -28,6 +28,10 @@ from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
+try:
+    from .identities import build_identities, assign_identity
+except ImportError:  # run as a script
+    from identities import build_identities, assign_identity
 from PIL import Image, UnidentifiedImageError
 
 BASE = "https://www.sportslogos.net"
@@ -598,39 +602,144 @@ class Collector:
         return data, fmt, w, h, phash
 
     # -- seeds (columns exactly as in migrations/001-003) -------------------- #
+    # -- identities (name + period) ----------------------------------------- #
+    def _team_state(self, league, slug, display_name):
+        key = f"{league}:{slug}"
+        row = self.teams.get(key)
+        if row is None:
+            city, name = split_city_name(display_name)
+            row = {"id": max((t["id"] for t in self.teams.values()), default=0) + 1,
+                   "league": league, "slug": slug, "display_name": display_name,
+                   "city": city, "name": name}
+            self.teams[key] = row
+        return row
+
+    def _identities(self):
+        """franchise (league, page slug) -> list of identity dicts with stable ids."""
+        by_fr: dict[tuple, list] = {}
+        for r in self.records.values():
+            by_fr.setdefault((r["league"], r["franchise_slug"]), []).append(r)
+        result = {}
+        for (league, fslug), recs in by_fr.items():
+            page = self.teams.get(f"{league}:{fslug}") or {}
+            current_name = page.get("display_name") or fslug
+            listed_from, listed_to = page.get("listed_from"), page.get("listed_to")
+            idents = build_identities(recs, current_name, listed_from if page.get("listed_current", True) else None,
+                                      slugify)
+            if listed_to is not None:   # franchise page of a club that no longer exists
+                for d in idents:
+                    if d["is_current"]:
+                        d["to"] = listed_to
+            for d in idents:
+                st = self._team_state(league, d["slug"], d["name"])
+                d["id"] = st["id"]
+                d["city"], d["nickname"] = st["city"], st["name"]
+            cur = next(d for d in idents if d["is_current"])
+            for d in idents:
+                d["current_id"] = None if d["is_current"] else cur["id"]
+            result[(league, fslug)] = idents
+        self._save_teams()
+        return result
+
+    def _desired_path(self, r: dict, slug: str, end) -> str:
+        ext = Path(r["image_path"]).suffix.lstrip(".")
+        start = str(r["season_start"]) if r["season_start"] else "unknown"
+        end_s = str(end) if end else "present"
+        return f"{self.path_prefix}/{r['league'].lower()}/{slug}/{r['type']}-{start}-{end_s}.{ext}"
+
+    def _apply_identities(self):
+        """Assign every listing to an identity, clamp end years of historical
+        identities, give each image file a path matching its first listing, and
+        rename files on disk when that path changed."""
+        idents = self._identities()
+        assigned = []
+        for r in sorted(self.records.values(), key=lambda r: r["id"]):
+            ids = idents[(r["league"], r["franchise_slug"])]
+            d = assign_identity(r, ids)
+            end = r["season_end"]
+            clamped = False
+            if d["to"] is not None and (end is None or end > d["to"]):
+                end = d["to"]; clamped = True
+            assigned.append({"rec": r, "ident": d, "end": end, "clamped": clamped})
+        self.assigned = assigned
+        self.idents = idents
+
+    def _disk_path(self, image_path: str) -> Path:
+        rel = image_path[len(self.path_prefix) + 1:] if image_path.startswith(self.path_prefix + "/") else image_path
+        return self.out_root / rel
+
+    def _sync_file_names(self, logos):
+        """Name each image file after its seed row (identity folder, seasons), and
+        point every listing that shares the image at the new path."""
+        slug_by_id = {d["id"]: d["slug"] for ids in self.idents.values() for d in ids}
+        first_by_hash: dict[str, dict] = {}
+        for row in sorted(logos, key=lambda r: r["id"]):
+            first_by_hash.setdefault(row["image_hash"], row)
+        taken: set[str] = set()
+        rename: dict[str, str] = {}
+        for h, row in first_by_hash.items():
+            old_path = row["image_path"]
+            ext = Path(old_path).suffix.lstrip(".")
+            league = old_path[len(self.path_prefix) + 1:].split("/")[0]
+            start = str(row["season_start"]) if row["season_start"] else "unknown"
+            end = str(row["season_end"]) if row["season_end"] else "present"
+            base = f"{self.path_prefix}/{league}/{slug_by_id[row['team_id']]}/{row['type']}-{start}-{end}"
+            want, n = f"{base}.{ext}", 1
+            while want in taken:
+                n += 1; want = f"{base}-{n}.{ext}"
+            taken.add(want)
+            if want != old_path:
+                rename[old_path] = want
+        staged = []
+        for i, (old, new) in enumerate(rename.items()):
+            src = self._disk_path(old)
+            if src.exists():
+                tmp = src.with_name(f".rename-{i}-{src.name}")
+                src.rename(tmp)
+                staged.append((tmp, self._disk_path(new)))
+        for tmp, dst in staged:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.exists():
+                raise RuntimeError(f"rename target already exists: {dst}")
+            tmp.rename(dst)
+        for row in logos:
+            row["image_path"] = rename.get(row["image_path"], row["image_path"])
+        for r in self.records.values():
+            r["image_path"] = rename.get(r["image_path"], r["image_path"])
+        with open(self.records_path, "w") as f:
+            for r in sorted(self.records.values(), key=lambda r: r["id"]):
+                f.write(json.dumps(r) + "\n")
+        for d in sorted(self.out_root.glob("*/*"), reverse=True):
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+        if rename:
+            self.log(f"  renamed {len(rename)} image files to match identity/season changes")
+
     def _rows(self):
         now = now_sqlite()
         leagues = [{"id": LEAGUE_IDS[a], "name": LEAGUE_NAMES[a], "abbreviation": a, "created_at": now}
                    for a in sorted(LEAGUE_IDS, key=LEAGUE_IDS.get)]
-        by_slug = {(t["league"], t["slug"]): t for t in self.teams.values()}
-        span: dict[tuple, list] = {}
-        for r in self.records.values():
-            span.setdefault((r["league"], r["team_slug"]), []).append(r)
-        teams = []
-        for t in sorted(self.teams.values(), key=lambda t: t["id"]):
-            recs = span.get((t["league"], t["slug"]), [])
-            starts = [r["season_start"] for r in recs if r["season_start"]]
-            ends = [r["season_end"] for r in recs]
-            years = starts + [e for e in ends if e]
-            if t["listed_from"]:      # listed on the league page: trust its range
-                active_from = min([t["listed_from"], *starts])
-                active_to = t["listed_to"]
-            else:                     # earlier identity: derive from its logos (approximate)
-                active_from = min(starts, default=None)
-                active_to = max(years, default=None)
-            current = by_slug.get((t["league"], t["franchise_slug"]))
-            teams.append({
-                "id": t["id"], "league_id": LEAGUE_IDS[t["league"]], "name": t["name"],
-                "city": t["city"], "active_from": active_from, "active_to": active_to,
-                "current_team_id": current["id"] if current and current["id"] != t["id"] else None,
-                "slug": t["slug"], "created_at": now,
-            })
+        teams, seen = [], set()
+        for (league, _), ids in self.idents.items():
+            for d in ids:
+                if d["id"] in seen:
+                    continue
+                seen.add(d["id"])
+                teams.append({
+                    "id": d["id"], "league_id": LEAGUE_IDS[league], "name": d["nickname"], "city": d["city"],
+                    "active_from": d["from"], "active_to": d["to"], "current_team_id": d["current_id"],
+                    "slug": d["slug"], "created_at": now,
+                })
+        teams.sort(key=lambda t: t["id"])
         logos = []
-        for r in sorted(self.records.values(), key=lambda r: r["id"]):
-            t = by_slug[(r["league"], r["team_slug"])]
+        for a in self.assigned:
+            r = a["rec"]
+            r["identity_slug"] = a["ident"]["slug"]
+            r["identity_team_id"] = a["ident"]["id"]
+            r["season_end_clamped"] = a["end"]
             logos.append({
-                "id": r["id"], "team_id": t["id"], "type": r["type"],
-                "season_start": r["season_start"], "season_end": r["season_end"],
+                "id": r["id"], "team_id": a["ident"]["id"], "type": r["type"],
+                "season_start": r["season_start"], "season_end": a["end"],
                 "image_path": r["image_path"], "width": r["width"], "height": r["height"],
                 "file_format": r["file_format"], "source_url": r["source_url"],
                 "attribution": r["attribution"], "license_notes": r["license_notes"],
@@ -639,6 +748,7 @@ class Collector:
         return leagues, teams, logos
 
     def write_seeds(self):
+        self._apply_identities()
         leagues, teams, logos = self._rows()
         # --dedupe per-season: one row per site listing; rows that reuse an image
         #   share image_path/image_hash (needs logos.image_hash NOT unique).
@@ -646,6 +756,7 @@ class Collector:
         #   to cover every listing of that image (fits image_hash UNIQUE as merged).
         if self.dedupe == "keep-one":
             logos = collapse_by_hash(logos)
+        self._sync_file_names(logos)
         for name, rows, cols in (("leagues", leagues, LEAGUE_COLUMNS),
                                  ("teams", teams, TEAM_COLUMNS),
                                  ("logos", logos, LOGO_COLUMNS)):
@@ -715,7 +826,7 @@ def collapse_by_hash(rows: list[dict]) -> list[dict]:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--league", action="append", choices=sorted(LEAGUES), required=True,
+    ap.add_argument("--league", action="append", choices=sorted(LEAGUES),
                     help="league to collect; repeat for several (run one at a time, e.g. MLB first)")
     ap.add_argument("--team", action="append", default=[],
                     help="only these teams: site team id (e.g. 6521) or slug (e.g. los-angeles-angels)")
@@ -737,8 +848,13 @@ def main(argv=None):
     ap.add_argument("--dedupe", choices=["keep-one", "per-season"], default="keep-one",
                     help="keep-one (default): one logos row per unique image, season range widened "
                          "(fits UNIQUE image_hash). per-season: one row per site listing, rows share the file")
+    ap.add_argument("--rebuild-seeds", action="store_true",
+                    help="only re-derive teams/logos seeds and rename files from the saved provenance "
+                         "(no league or team pages are read)")
     ap.add_argument("--retry-failed", action="store_true", help="retry logos recorded as failed")
     args = ap.parse_args(argv)
+    if not args.league and not args.rebuild_seeds:
+        ap.error("--league is required (unless --rebuild-seeds)")
     if args.min_delay < 2.0 or args.max_delay < args.min_delay:
         ap.error("keep --min-delay >= 2.0 and --max-delay >= --min-delay")
 
@@ -748,6 +864,9 @@ def main(argv=None):
             if v["status"] == "failed":
                 col.fetch.forget(v["url"])   # its image is re-resolved from the page
                 del col.done_events[k]
+    if args.rebuild_seeds:
+        col.write_seeds(); col.report()
+        return
     for league in args.league:
         teams = col.league_teams(league)
         if args.list_teams:

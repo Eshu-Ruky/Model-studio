@@ -50,5 +50,13 @@
     "listed_from": null,
     "listed_to": null,
     "listed_current": false
+  },
+  {
+    "id": 5,
+    "league": "MLB",
+    "slug": "los-angeles-angels-1961",
+    "display_name": "Los Angeles Angels",
+    "city": "Los Angeles",
+    "name": "Angels"
   }
 ]
