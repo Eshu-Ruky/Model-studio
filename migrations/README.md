@@ -1,7 +1,7 @@
 # Migrations
 
 Plain SQL for the leagues / teams / logos schema described in [`docs/database.md`](../docs/database.md).
-Target: SQLite (Postgres notes are in each file). All files are additive and safe to re-run.
+Target: SQLite (Postgres notes are in each file). `001`–`006` are additive and safe to re-run. `007` rebuilds `logos`; do not run it without the owner's OK.
 
 | File | Contents |
 |---|---|
@@ -11,6 +11,7 @@ Target: SQLite (Postgres notes are in each file). All files are additive and saf
 | `004_indexes.sql` | Indexes for the common queries |
 | `005_seed_leagues.sql` | Seeds NHL, NFL, MLB, NBA |
 | `006_integrity.sql` | UNIQUE index on `logos.image_path` |
+| `007_logos_team_delete_restrict.sql` | **Table rebuild.** `logos.team_id` becomes ON DELETE RESTRICT. `image_hash` stays UNIQUE. `image_path` prefix check becomes case-sensitive. Do not run without the owner's OK. |
 
 Try them on a throwaway database (in-memory or a temp file):
 

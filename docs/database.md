@@ -97,18 +97,18 @@ Example lineage (Quebec Nordiques → Colorado Avalanche):
 | Column | Type | Rules |
 |---|---|---|
 | `id` | INTEGER | PRIMARY KEY |
-| `team_id` | INTEGER | NOT NULL, FK → `teams.id` ON DELETE CASCADE |
+| `team_id` | INTEGER | NOT NULL, FK → `teams.id` ON DELETE RESTRICT. `003` created this as CASCADE; `007` rebuilds the table. Deleting a team must not delete its logo rows. |
 | `type` | TEXT | NOT NULL, one of `primary`, `alternate`, `wordmark`, `cap`, `jersey`, `patch`, `anniversary`, `event` (CHECK) |
 | `season_start` | INTEGER | nullable, first season the logo was used (year the season begins) |
 | `season_end` | INTEGER | nullable, last season; NULL = still in use |
-| `image_path` | TEXT | NOT NULL, **repo-relative**, under `assets/logos/`, e.g. `assets/logos/nhl/colorado-avalanche/primary-1995-present.png`. Never absolute, no `..` (CHECK). |
+| `image_path` | TEXT | NOT NULL, **repo-relative**, under `assets/logos/`, e.g. `assets/logos/nhl/colorado-avalanche/primary-1995-present.png`. Never absolute, no `..` (CHECK). The `assets/logos/` prefix is case-sensitive (`007`). |
 | `width` | INTEGER | nullable, pixels |
 | `height` | INTEGER | nullable, pixels |
 | `file_format` | TEXT | nullable, lower-case: `png`, `svg`, `gif`, `jpg`, `webp` |
 | `source_url` | TEXT | nullable, page the image came from |
 | `attribution` | TEXT | nullable, credit line, e.g. "SportsLogos.net" |
 | `license_notes` | TEXT | nullable, e.g. "Personal, non-commercial use only; trademark of the team/league" |
-| `image_hash` | TEXT | NOT NULL, UNIQUE, content hash of the file (SHA-256 hex recommended) for deduplication |
+| `image_hash` | TEXT | NOT NULL, UNIQUE, content hash of the file (SHA-256 hex recommended) for deduplication. A repeated image stays one row. This unique constraint is kept; it is not replaced by a per-season key. |
 | `created_at` | TEXT | NOT NULL, default now (UTC) |
 
 **Seasons are integers**: the year the season starts. The 2024-25 NHL season is `2024`. A logo used
@@ -127,6 +127,7 @@ for example `assets/logos/nhl/colorado-avalanche/primary-1995-present.png`.
 Rules for `image_path`:
 
 - Repo-relative, forward slashes, starts with `assets/logos/`, no leading `/`, no `..` segments, no drive letters.
+- The `assets/logos/` prefix is case-sensitive (`GLOB` in `007`). `ASSETS/LOGOS/...` is rejected.
 - `{league}` is the league abbreviation in lower case (`nhl`, `nfl`, `mlb`, `nba`).
 - Open-ended logos (still in use, `season_end` NULL) use `present` in the file name.
 - `assets/logos/` is **not** in `.gitignore`, so the images are committed with the repo.
@@ -204,8 +205,13 @@ Resolve the file for a row: `os.path.join(repo_root, row["image_path"])`.
 
 ## 5. Migration files
 
-All migrations are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
-`INSERT OR IGNORE`). None drops or alters anything.
+`001`–`006` are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
+`INSERT OR IGNORE`). `007_logos_team_delete_restrict.sql` is a table rebuild.
+SQLite cannot change `ON DELETE` or replace a CHECK in place, so `007` copies
+every listed column into a new `logos` table, then drops the old one, inside a
+transaction. It keeps `image_hash` UNIQUE, switches `team_id` to ON DELETE
+RESTRICT, and makes the `image_path` prefix check case-sensitive. Do not run
+`007` without the owner's OK. If a statement errors, stop and `ROLLBACK`.
 
 | File | Contents |
 |---|---|
@@ -214,6 +220,8 @@ All migrations are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT 
 | `migrations/003_create_logos.sql` | `logos` table, type CHECK, UNIQUE `image_hash` |
 | `migrations/004_indexes.sql` | Indexes from section 4 |
 | `migrations/005_seed_leagues.sql` | The four leagues: NHL, NFL, MLB, NBA |
+| `migrations/006_integrity.sql` | UNIQUE index on `logos.image_path` |
+| `migrations/007_logos_team_delete_restrict.sql` | Table rebuild: ON DELETE RESTRICT, case-sensitive `image_path`, `image_hash` stays UNIQUE |
 
 Apply them in order to a **local, throwaway** database:
 
