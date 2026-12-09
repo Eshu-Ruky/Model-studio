@@ -110,7 +110,7 @@ Example lineage (Quebec Nordiques → Colorado Avalanche):
 | `license_notes` | TEXT | nullable, e.g. "Personal, non-commercial use only; trademark of the team/league" |
 | `image_hash` | TEXT | NOT NULL, UNIQUE, content hash of the file (SHA-256 hex recommended) for deduplication. A repeated image stays one row. This unique constraint is kept; it is not replaced by a per-season key. |
 | `created_at` | TEXT | NOT NULL, default now (UTC) |
-| `placement` | TEXT | nullable, the logo's default spot on a cap: `front`, `side` (the side patch), or `back`. NULL means no default. There is no cap-design table, so this lives on `logos` rather than on a join. Added by `008` without rewriting existing rows. |
+| `placement` | TEXT | nullable, the logo's default spot on a cap: `front`, `side` (the side patch), or `back`. NULL means no default. There is no cap-design table, so this lives on `logos` rather than on a join. Added by `008` without rewriting existing rows. Re-running `007` after that fails its precheck (`CHECK constraint failed: ok = 1`) and leaves this column and its values in place. |
 
 **Seasons are integers**: the year the season starts. The 2024-25 NHL season is `2024`. A logo used
 for one season has `season_start = season_end`.
@@ -207,14 +207,30 @@ Resolve the file for a row: `os.path.join(repo_root, row["image_path"])`.
 ## 5. Migration files
 
 `001`–`006` are additive (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`,
-`INSERT OR IGNORE`). `007_logos_team_delete_restrict.sql` is a table rebuild.
+`INSERT OR IGNORE`) and are safe to apply twice. `007` and `008` are one-shot.
+`007_logos_team_delete_restrict.sql` is a table rebuild.
 SQLite cannot change `ON DELETE` or replace a CHECK in place, so `007` copies
 every listed column into a new `logos` table, then drops the old one, inside a
 transaction. It keeps `image_hash` UNIQUE, switches `team_id` to ON DELETE
-RESTRICT, and makes the `image_path` prefix check case-sensitive. Do not run
-`007` without the owner's OK. If a statement errors, stop and `ROLLBACK`.
+RESTRICT, and makes the `image_path` prefix check case-sensitive.
+
+Before `PRAGMA foreign_keys = OFF`, `007` checks `pragma_table_info('logos')`.
+If any column is outside the copy list, the file fails with
+`CHECK constraint failed: ok = 1` and leaves the table as it was, including
+that column and its values. `placement` from `008` is that column today.
+Do not run `007` again after `008` unless both the precheck and the copy
+list include every column that must be kept.
+
+Do not run `007` without the owner's OK. Back up the database file first.
+If a statement errors, stop and `ROLLBACK`, and reset `PRAGMA foreign_keys = ON`
+in a `finally`. A failed run leaves foreign keys off on that connection:
+`PRAGMA foreign_keys = OFF` sits outside the transaction, and the matching
+`ON` at the end does not run. The reset has to follow the `ROLLBACK`, because
+SQLite ignores a `foreign_keys` change while a transaction is still open.
+
 `008_logos_placement.sql` only adds `logos.placement`. It does not rebuild
 the table. Do not run `008` without the owner's OK. Apply it once.
+A second run fails with "duplicate column name".
 
 | File | Contents |
 |---|---|
@@ -224,18 +240,37 @@ the table. Do not run `008` without the owner's OK. Apply it once.
 | `migrations/004_indexes.sql` | Indexes from section 4 |
 | `migrations/005_seed_leagues.sql` | The four leagues: NHL, NFL, MLB, NBA |
 | `migrations/006_integrity.sql` | UNIQUE index on `logos.image_path` |
-| `migrations/007_logos_team_delete_restrict.sql` | Table rebuild: ON DELETE RESTRICT, case-sensitive `image_path`, `image_hash` stays UNIQUE |
-| `migrations/008_logos_placement.sql` | Adds nullable `logos.placement` (`front`, `side`, `back`) |
+| `migrations/007_logos_team_delete_restrict.sql` | Table rebuild: ON DELETE RESTRICT, case-sensitive `image_path`, `image_hash` stays UNIQUE. Aborts when `logos` has a column outside the copy list. |
+| `migrations/008_logos_placement.sql` | Adds nullable `logos.placement` (`front`, `side`, `back`). One-shot. |
 
-Apply them in order to a **local, throwaway** database:
+Apply them in order to a **local, throwaway** database. `001`–`006` may be
+applied twice. Apply `007` and `008` once.
 
 ```bash
-for f in migrations/0*.sql; do python3 -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.executescript(open(sys.argv[2]).read())" /tmp/cap-studio-test.db "$f"; done
+python3 - <<'PY'
+import sqlite3, glob
+c = sqlite3.connect('/tmp/cap-studio-test.db')  # throwaway file, or ':memory:'
+c.execute('PRAGMA foreign_keys = ON')
+for f in sorted(glob.glob('migrations/0*.sql')):
+    try:
+        with open(f) as fh:
+            c.executescript(fh.read())
+    except Exception:
+        c.rollback()
+        raise
+    finally:
+        c.execute('PRAGMA foreign_keys = ON')
+    print('applied', f)
+PY
 ```
 
-Or with the sqlite3 CLI: `for f in migrations/0*.sql; do sqlite3 db.sqlite < "$f"; done`.
+The sqlite3 CLI opens a new connection for each file, and `foreign_keys` is
+per connection, so each file starts fresh:
+`for f in migrations/0*.sql; do sqlite3 /tmp/cap-studio-test.db < "$f"; done`.
+On a connection you keep open, use the `ROLLBACK` and `finally` above.
 
 **Do not run these against any real or shared database without asking first.**
+**Back up the database file before `007`.**
 
 ### Postgres notes
 
@@ -243,6 +278,7 @@ Or with the sqlite3 CLI: `for f in migrations/0*.sql; do sqlite3 db.sqlite < "$f
 - `TEXT` timestamps with `datetime('now')` → `TIMESTAMPTZ DEFAULT now()`.
 - `INSERT OR IGNORE` → `INSERT ... ON CONFLICT DO NOTHING`.
 - `PRAGMA foreign_keys` is not needed; Postgres always enforces FKs.
+- `007`'s column precheck uses `pragma_table_info` and a temp table. On Postgres, skip the rebuild and use the `ALTER TABLE` statements in that file.
 - Everything else (CHECK, UNIQUE, partial-free plain indexes) works unchanged.
 
 ---
