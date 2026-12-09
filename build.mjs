@@ -1,5 +1,5 @@
 // Inlines the viewer template into the editor: node build.mjs -> dist/index.html
-import {readFileSync, writeFileSync, mkdirSync, cpSync, existsSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, rmSync} from 'node:fs';
 const viewer = readFileSync(new URL('./src/viewer.html', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('./src/editor.html', import.meta.url), 'utf8');
 for (const [name, src, token] of [['editor', editor, '"__VIEWER_TEMPLATE__"'], ['viewer', viewer, '__TITLE__'], ['viewer', viewer, '__DATA__']])
@@ -8,6 +8,7 @@ const icons = ['apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png',
 for (const name of icons)
   if (!existsSync(new URL(`./src/icons/${name}`, import.meta.url))) throw new Error(`build: missing src/icons/${name}`);
 const lit = JSON.stringify(viewer).replace(/</g, '\\u003c');
+rmSync(new URL('./dist/', import.meta.url), {recursive: true, force: true}); // start clean so stale files from an earlier build do not survive
 mkdirSync(new URL('./dist/', import.meta.url), {recursive: true});
 writeFileSync(new URL('./dist/index.html', import.meta.url), editor.replace('"__VIEWER_TEMPLATE__"', () => lit));
 if (existsSync(new URL('./models/', import.meta.url))) cpSync(new URL('./models/', import.meta.url), new URL('./dist/models/', import.meta.url), {recursive: true});

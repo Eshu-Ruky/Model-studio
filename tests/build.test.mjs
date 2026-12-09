@@ -12,6 +12,13 @@ for (const name of ['icon.svg', 'icon-maskable.svg']) rmSync(p('dist/' + name), 
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
 const html = readFileSync(p('dist/index.html'), 'utf8');
 
+test('a rebuild removes stale files from dist/', () => {
+  writeFileSync(p('dist/stale-from-earlier-build.txt'), 'old');
+  execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
+  assert.equal(existsSync(p('dist/stale-from-earlier-build.txt')), false);
+  assert.ok(existsSync(p('dist/index.html')));
+});
+
 test('build output has no unresolved placeholders', () => {
   assert.ok(!html.includes('"__VIEWER_TEMPLATE__"'));
   assert.match(html, /const VIEWER = "/);
