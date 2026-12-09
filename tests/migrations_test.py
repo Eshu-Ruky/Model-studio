@@ -4,20 +4,91 @@ import glob, os, sqlite3, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def migration_paths():
+    return sorted(glob.glob(os.path.join(ROOT, 'migrations', '0*.sql')))
+
+
+def apply_file(db, path):
+    # 007 turns foreign_keys off outside its transaction. Roll back first:
+    # SQLite ignores that pragma while a transaction is still open.
+    try:
+        with open(path) as fh:
+            db.executescript(fh.read())
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.execute('PRAGMA foreign_keys = ON')
+
+
 def fresh():
     db = sqlite3.connect(':memory:')
     db.execute('PRAGMA foreign_keys = ON')
-    for f in sorted(glob.glob(os.path.join(ROOT, 'migrations', '0*.sql'))):
-        db.executescript(open(f).read())
+    for f in migration_paths():
+        apply_file(db, f)
     return db
 
 
 class Migrations(unittest.TestCase):
     def test_apply_twice_is_safe(self):
-        db = fresh()
-        for f in sorted(glob.glob(os.path.join(ROOT, 'migrations', '0*.sql'))):
-            db.executescript(open(f).read())
+        # 001–006 are repeatable. 007 rebuilds logos and 008 adds placement;
+        # both are one-shot. Re-applying 007 after 008 is covered separately.
+        db = sqlite3.connect(':memory:')
+        db.execute('PRAGMA foreign_keys = ON')
+        files = migration_paths()
+        repeatable = [f for f in files if os.path.basename(f) < '007']
+        one_shot = [f for f in files if os.path.basename(f) >= '007']
+        self.assertEqual(len(repeatable), 6)
+        self.assertEqual(
+            [os.path.basename(f) for f in one_shot],
+            ['007_logos_team_delete_restrict.sql', '008_logos_placement.sql'],
+        )
+        for _ in range(2):
+            for f in repeatable:
+                apply_file(db, f)
+        for f in one_shot:
+            apply_file(db, f)
         self.assertEqual(db.execute('select count(*) from leagues').fetchone()[0], 4)
+        cols = [row[1] for row in db.execute('pragma table_info(logos)')]
+        self.assertIn('placement', cols)
+
+    def test_reapply_007_keeps_placement(self):
+        db = fresh()
+        db.execute("insert into teams (league_id, name, slug) values (3, 'Angels', 'angels')")
+        db.execute(
+            "insert into logos (team_id, type, image_path, image_hash) "
+            "values (1, 'primary', 'assets/logos/mlb/angels/a.png', 'hash-a')")
+        db.execute("update logos set placement = 'front' where image_hash = 'hash-a'")
+        count = db.execute('select count(*) from logos').fetchone()[0]
+        rebuild = next(f for f in migration_paths() if os.path.basename(f).startswith('007'))
+        with self.assertRaises(sqlite3.IntegrityError) as caught:
+            apply_file(db, rebuild)
+        self.assertIn('CHECK constraint failed: ok = 1', str(caught.exception))
+        cols = [row[1] for row in db.execute('pragma table_info(logos)')]
+        self.assertIn('placement', cols)
+        self.assertEqual(
+            db.execute("select placement from logos where image_hash = 'hash-a'").fetchone()[0],
+            'front')
+        self.assertEqual(db.execute('select count(*) from logos').fetchone()[0], count)
+
+    def test_foreign_keys_on_after_failed_007(self):
+        db = sqlite3.connect(':memory:')
+        db.execute('PRAGMA foreign_keys = ON')
+        files = migration_paths()
+        for f in files:
+            if os.path.basename(f) >= '007':
+                break
+            apply_file(db, f)
+        db.execute("insert into teams (league_id, name, slug) values (3, 'Angels', 'angels')")
+        db.execute(
+            "insert into logos (team_id, type, image_path, image_hash) "
+            "values (1, 'primary', 'ASSETS/LOGOS/x.png', 'hash-upper')")
+        count = db.execute('select count(*) from logos').fetchone()[0]
+        rebuild = next(f for f in files if os.path.basename(f).startswith('007'))
+        with self.assertRaises(sqlite3.IntegrityError):
+            apply_file(db, rebuild)
+        self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0], 1)
+        self.assertEqual(db.execute('select count(*) from logos').fetchone()[0], count)
 
     def test_league_ids_match_collector_assumption(self):
         got = dict(db_row for db_row in fresh().execute('select abbreviation, id from leagues'))

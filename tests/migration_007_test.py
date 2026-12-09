@@ -28,8 +28,16 @@ def connect():
 
 def apply(db, files):
     for path in files:
-        with open(path) as fh:
-            db.executescript(fh.read())
+        # 007 turns foreign_keys off outside its transaction. Roll back
+        # first: SQLite ignores that pragma while a transaction is open.
+        try:
+            with open(path) as fh:
+                db.executescript(fh.read())
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.execute('PRAGMA foreign_keys = ON')
 
 
 def rows(db):
