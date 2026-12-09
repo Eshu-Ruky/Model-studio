@@ -41,3 +41,5 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 42,3,Rangers,Texas,1972,,,texas-rangers,2026-12-09 13:16:29
 43,3,Blue Jays,Toronto,1977,,,toronto-blue-jays,2026-12-09 13:16:29
 44,3,Nationals,Washington,2005,,,washington-nationals,2026-12-09 13:16:29
+45,4,Thunder,Oklahoma City,2008,,,oklahoma-city-thunder,2026-12-09 14:03:18
+46,4,Supersonics,Seattle,1967,2007,45,seattle-supersonics,2026-12-09 14:03:18

@@ -534,5 +534,38 @@
     "listed_from": 2005,
     "listed_to": null,
     "listed_current": true
+  },
+  {
+    "id": 45,
+    "league": "NBA",
+    "slug": "oklahoma-city-thunder",
+    "display_name": "Oklahoma City Thunder",
+    "city": "Oklahoma City",
+    "name": "Thunder",
+    "franchise_slug": "oklahoma-city-thunder",
+    "site_team_id": "2687",
+    "listed_from": 2008,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "241",
+        "Seattle Supersonics",
+        "https://www.sportslogos.net/logos/list_by_team/241/Seattle-Supersonics-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 46,
+    "league": "NBA",
+    "slug": "seattle-supersonics",
+    "display_name": "Seattle Supersonics",
+    "city": "Seattle",
+    "name": "Supersonics",
+    "franchise_slug": "oklahoma-city-thunder",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
   }
 ]
