@@ -42,7 +42,7 @@ No npm dependencies; three.js 0.170.0 loads from cdn.jsdelivr.net via an import 
 
 Source: the owner's Meshy-generated 9FORTY-style scan from an earlier "Cap Studio" project.
 Kept generic on the public site ("Strapback cap", `cap-strapback.glb`) because 59FIFTY/9FIFTY/9FORTY are
-New Era trademarks. Do not put the reference photos or brand names in the public repo.
+New Era trademarks.
 
 ### Parts in `models/cap-strapback.glb`
 

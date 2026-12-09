@@ -6,4 +6,3 @@ Browser tool to recolour/texture GLB models and export a 360° website viewer. L
 - Sources: `src/editor.html`, `src/viewer.html`. Build: `node build.mjs` → `dist/index.html`. No npm deps; three.js 0.170 from cdn.jsdelivr.net.
 - Cap model: `models/cap-strapback.glb`, rebuilt from the scan by `tools/cap-repair/run.sh` (`npm install` there first, ~3 min). Never hand-edit the GLB.
 - Pushing to `main` deploys the live site (GitHub Actions). Ask before pushing to `main`.
-- Keep the public repo brand-free: no reference photos or New Era/team names.
