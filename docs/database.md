@@ -271,13 +271,17 @@ The sqlite3 CLI opens a new connection for each file, and `foreign_keys` is
 per connection, so each file starts fresh. Loop over the files like this:
 
 ```bash
-for f in migrations/0*.sql; do
-  sqlite3 -bail /tmp/cap-studio-test.db < "$f" || { echo "failed: $f" >&2; break; }
-done
+(
+  for f in migrations/0*.sql; do
+    sqlite3 -bail /tmp/cap-studio-test.db < "$f" || { echo "failed: $f" >&2; exit 1; }
+  done
+)
 ```
 
-`-bail` stops a file at its first error, and the `||` stops the loop at the first
-file that fails, so a later migration never runs on top of a failed one.
+`-bail` stops a file at its first error, and `exit 1` in the parentheses stops at
+the first file that fails, so a later migration never runs on top of a failed one
+and the whole block exits non-zero. The parentheses keep `exit` from closing the
+shell you typed it in.
 On a connection you keep open, use the `ROLLBACK`, the `_m007_pre` drop, and the `finally` above.
 
 **Do not run these against any real or shared database without asking first.**
