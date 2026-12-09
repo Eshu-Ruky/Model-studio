@@ -276,8 +276,13 @@ function setModel(obj, name){
   select(shown()[0]);
 }
 
+let gltfLoader = null;
+function getLoader(){
+  if (!gltfLoader){ const dr = new DRACOLoader(); dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); gltfLoader = new GLTFLoader().setDRACOLoader(dr); }
+  return gltfLoader;
+}
 function loadGLB(buf, name, cb){
-  const L = new GLTFLoader(); const dr = new DRACOLoader(); dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+  const L = getLoader();
   L.parse(buf, '', g => { const sc = g.scene; sc.position.set(0,0,0); setModel(sc, name); cb?.(); }, e => toast('Could not read that model: ' + (e?.message || e)));
 }
 
@@ -288,7 +293,12 @@ async function openFile(f){
   if (ext === 'html' || ext === 'htm'){
     const m = (await f.text()).match(/<script type="application\/json" id="studio-data">([\s\S]*?)<\/script>/);
     if (!m) return toast('That HTML file is not a Model Studio viewer.');
-    const D = JSON.parse(m[1]), bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
+    let D, bytes;
+    try { D = JSON.parse(m[1]); bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0)); } catch { return toast('That viewer file is damaged and could not be read.'); }
+    // only accept plain hex colours and embedded images; clamp numbers, so a hand-edited file cannot inject markup
+    const clamp = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d;
+    const okTex = s => typeof s === 'string' && /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]*$/i.test(s);
+    for (const p of D.parts || []) p.options = (Array.isArray(p.options) ? p.options : []).filter(o => o && /^#[0-9a-f]{6}$/i.test(o.color)).map(o => ({name:String(o.name ?? 'Choice').slice(0, 60), color:o.color, rough:clamp(o.rough, 0, 1, 0.5), metal:clamp(o.metal, 0, 1, 0), tex:okTex(o.tex) ? o.tex : null, repeat:clamp(o.repeat, 0.25, 8, 1)}));
     loadGLB(bytes.buffer, f.name, () => {
       for (const p of D.parts || []){
         const names = p.mats || [p.mat];
@@ -328,15 +338,17 @@ canvas.addEventListener('pointerup', e => {
   const m = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material;
   select(shown().find(p => p.mats.includes(m)));
 });
+const emis0 = new WeakMap(); // original emissive per material, so overlapping flashes restore the true colour
 function flash(m){
-  if (!m.emissive) return; const e0 = m.emissive.clone(), t0 = performance.now();
+  if (!m.emissive) return; if (!emis0.has(m)) emis0.set(m, m.emissive.clone());
+  const e0 = emis0.get(m), t0 = performance.now();
   const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500); m.emissive.copy(e0).lerp(new THREE.Color('#2f5bff'), k * 0.6); if (k > 0) requestAnimationFrame(step); else m.emissive.copy(e0); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) step();
 }
 function select(p){ if (!p) return; sel = p; p.mats.forEach(flash); refreshUI(); }
 
 // ---------- UI ----------
-const swatchCss = L => L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`;
+const swatchCss = L => esc(L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refreshUI(){
   const list = shown();
@@ -351,7 +363,7 @@ function refreshUI(){
   $('pRep').value = L.repeat; $('oRep').textContent = L.repeat + '×';
   const texs = [{name:'None', src:null}, ...SAMPLES, ...uploads];
   if (L.tex && !texs.some(t => t.src === L.tex)) texs.push({name:'Model', src:L.tex});
-  $('texs').innerHTML = texs.map((t, i) => `<button class="tx${t.src === L.tex ? ' on' : ''}" data-t="${i}" title="${esc(t.name)}" aria-label="Texture: ${esc(t.name)}" style="${t.src ? `background-image:url('${t.src}')` : ''}">${t.src ? '' : 'None'}</button>`).join('');
+  $('texs').innerHTML = texs.map((t, i) => `<button class="tx${t.src === L.tex ? ' on' : ''}" data-t="${i}" title="${esc(t.name)}" aria-label="Texture: ${esc(t.name)}" style="${t.src ? esc(`background-image:url('${t.src}')`) : ''}">${t.src ? '' : 'None'}</button>`).join('');
   $('texs').list = texs;
   $('chips').innerHTML = sel.options.map((o, i) => `<span class="chip"><i style="${swatchCss(o)}"></i><input aria-label="Choice name" data-n="${i}" value="${esc(o.name)}"><button data-x="${i}" aria-label="Remove ${esc(o.name)}">✕</button></span>`).join('') || '<p class="empty">No choices yet. Set the look you want, then press “Add current look”.</p>';
 }
@@ -428,9 +440,11 @@ function loadLamp(){
   parts[2].options = [{name:'Ivory', ...look(parts[2].mat)}, {name:'Linen', color:'#ffffff', rough:0.95, metal:0, tex:SAMPLES[1].src, repeat:2}, {name:'Cobalt', color:'#2f5bff', rough:0.85, metal:0, tex:null, repeat:1}];
   syncScene(); refreshUI();
 }
+let exLoad = 0;
 async function loadExample(key){
-  const ex = EXAMPLES[key] || EXAMPLES.lamp;
-  $('example').value = EXAMPLES[key] ? key : 'lamp';
+  const my = ++exLoad, known = Object.hasOwn(EXAMPLES, key);
+  const ex = known ? EXAMPLES[key] : EXAMPLES.lamp;
+  $('example').value = known ? key : 'lamp';
   fileBase = ex.file; $('title').value = ex.title;
   if (!ex.url){ loadLamp(); return; }
   $('modelName').textContent = 'Loading ' + ex.title.toLowerCase() + '…';
@@ -440,8 +454,10 @@ async function loadExample(key){
     for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
       $('modelName').textContent = `Loading ${ex.title.toLowerCase()}… ${(got / 1048576).toFixed(1)}${total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`; }
     const buf = await new Blob(chunks).arrayBuffer();
+    if (my !== exLoad) return;
     loadGLB(buf, ex.title + ' (example)', () => { syncScene(); refreshUI(); });
   } catch (e){
+    if (my !== exLoad) return;
     $('modelName').textContent = 'Could not load the ' + ex.title.toLowerCase() + ' here. Open a GLB instead.';
     toast('Example not available: ' + (e?.message || e));
     if (!root) loadLamp();

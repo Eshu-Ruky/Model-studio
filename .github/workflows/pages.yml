@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: python3 -m unittest discover -s tests -p '*_test.py'
+      # dist/ is not in git. node build.mjs writes it (editor, models/, and
+      # assets/logos/ when that folder exists). The upload below publishes
+      # that directory. Checkout does not need a prebuilt dist/.
       - run: node build.mjs
       - uses: actions/configure-pages@v5
         with:
