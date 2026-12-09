@@ -336,7 +336,7 @@ function flash(m){
 function select(p){ if (!p) return; sel = p; p.mats.forEach(flash); refreshUI(); }
 
 // ---------- UI ----------
-const swatchCss = L => L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`;
+const swatchCss = L => esc(L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refreshUI(){
   const list = shown();
@@ -351,7 +351,7 @@ function refreshUI(){
   $('pRep').value = L.repeat; $('oRep').textContent = L.repeat + '×';
   const texs = [{name:'None', src:null}, ...SAMPLES, ...uploads];
   if (L.tex && !texs.some(t => t.src === L.tex)) texs.push({name:'Model', src:L.tex});
-  $('texs').innerHTML = texs.map((t, i) => `<button class="tx${t.src === L.tex ? ' on' : ''}" data-t="${i}" title="${esc(t.name)}" aria-label="Texture: ${esc(t.name)}" style="${t.src ? `background-image:url('${t.src}')` : ''}">${t.src ? '' : 'None'}</button>`).join('');
+  $('texs').innerHTML = texs.map((t, i) => `<button class="tx${t.src === L.tex ? ' on' : ''}" data-t="${i}" title="${esc(t.name)}" aria-label="Texture: ${esc(t.name)}" style="${t.src ? esc(`background-image:url('${t.src}')`) : ''}">${t.src ? '' : 'None'}</button>`).join('');
   $('texs').list = texs;
   $('chips').innerHTML = sel.options.map((o, i) => `<span class="chip"><i style="${swatchCss(o)}"></i><input aria-label="Choice name" data-n="${i}" value="${esc(o.name)}"><button data-x="${i}" aria-label="Remove ${esc(o.name)}">✕</button></span>`).join('') || '<p class="empty">No choices yet. Set the look you want, then press “Add current look”.</p>';
 }
