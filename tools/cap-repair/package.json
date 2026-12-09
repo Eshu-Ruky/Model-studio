@@ -1,0 +1,14 @@
+{
+  "name": "cap-repair",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "bash run.sh" },
+  "dependencies": {
+    "@gltf-transform/core": "^4",
+    "@gltf-transform/extensions": "^4",
+    "@gltf-transform/functions": "^4",
+    "draco3dgltf": "^1.5.7",
+    "three": "0.170.0",
+    "three-mesh-bvh": "0.8.3"
+  }
+}
