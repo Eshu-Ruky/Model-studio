@@ -11,54 +11,67 @@
    PICTURE the live 3D model on a sweep backdrop, filling most of the screen
    COLOUR graphite/porcelain grounds, cobalt accent for selection and actions
    TYPE   Space Grotesk for headings, Inter for controls; LAYOUT stage left, 360px sheet right, stacks under 860px */
-:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#141518);--stage:light-dark(#dcdad5,#1d1e22);--sheet:light-dark(#fbfaf8,#1a1b1f);--ink:light-dark(#17181b,#eceae6);--mute:light-dark(#62646b,#a2a3a9);--line:light-dark(#dedbd5,#2d2e34);--acc:#2f5bff;--accs:light-dark(#e6ebff,#1f2850)}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ecebe8,#141518);--stage:light-dark(#dcdad5,#1d1e22);--surface:light-dark(#fbfaf8,#1a1b1f);--surface-glass:light-dark(rgb(255 255 255/.9),rgb(30 31 36/.9));
+  --ink:light-dark(#17181b,#eceae6);--mute:light-dark(#55575e,#a2a3a9);--line:light-dark(#d6d3cc,#34353b);
+  --acc:light-dark(#2f5bff,#6f8cff);--acc-ink:light-dark(#ffffff,#0d1330);--acc-soft:light-dark(#e6ebff,#1f2850);
+  --font-ui:Inter,system-ui,sans-serif;--font-display:"Space Grotesk",Inter,sans-serif;
+  --text-xs:12px;--text-sm:13px;--text-md:14px;--text-lg:16px;--text-xl:20px;--text-2xl:24px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;--tap:44px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 360px;overflow:hidden}
-h1,h2{font-family:"Space Grotesk",Inter,sans-serif;margin:0;font-weight:600}
-h1{font-size:20px}h2{font-size:15px;margin-bottom:10px}
+body{background:var(--bg);color:var(--ink);font:var(--text-md)/1.45 var(--font-ui);display:grid;grid-template-columns:minmax(0,1fr) 360px;overflow:hidden}
+h1,h2{font-family:var(--font-display);margin:0;font-weight:600}
+h1{font-size:var(--text-xl)}h2{font-size:var(--text-lg);margin-bottom:var(--s3)}
 #stage{position:relative;background:radial-gradient(120% 90% at 50% 35%,var(--bg),var(--stage));overflow:hidden}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#drop{position:absolute;inset:14px;border:2px dashed var(--acc);border-radius:18px;display:none;place-items:center;font:600 18px "Space Grotesk",sans-serif;color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);pointer-events:none}
+#drop{position:absolute;inset:var(--s4);border:2px dashed var(--acc);border-radius:var(--r-lg);display:none;place-items:center;font:600 18px var(--font-display);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);pointer-events:none}
 body.dragging #drop{display:grid}
-#hint{position:absolute;left:16px;bottom:14px;color:var(--mute);font-size:13px;pointer-events:none}
-#sheet{background:var(--sheet);border-left:1px solid var(--line);overflow-y:auto;height:100vh}
-section{padding:16px 18px;border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.sub{color:var(--mute);font-size:13px;margin:4px 0 0}
-button,.btn{font:500 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#hint{position:absolute;left:50%;bottom:var(--s4);transform:translateX(-50%);max-width:calc(100% - var(--s8));padding:var(--s2) var(--s4);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-glass);color:var(--mute);font-size:var(--text-sm);line-height:1.4;text-align:center;pointer-events:none}
+#sheet{background:var(--surface);border-left:1px solid var(--line);overflow-y:auto;height:100vh;container-type:inline-size}
+section{padding:var(--s5);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.sub{color:var(--mute);font-size:var(--text-sm);margin:var(--s1) 0 0}
+.mt{margin-top:var(--s3)}
+button,.btn{font:500 var(--text-md)/1 var(--font-ui);min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2)}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 button:hover,.btn:hover{border-color:var(--acc)}
-button:focus-visible,input:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .btn input{display:none}
-.parts{display:flex;flex-direction:column;gap:4px}
+.parts{display:flex;flex-direction:column;gap:var(--s1)}
 .part{justify-content:flex-start;border-color:transparent;width:100%;text-align:left}
-.part.on{background:var(--accs);border-color:var(--acc)}
-.part i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--line);background-size:cover}
+.part.on{background:var(--acc-soft);border-color:var(--acc)}
+.part i{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--line);background-size:cover}
 .part span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .part small{color:var(--mute)}
-label.f{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:10px;margin:8px 0}
-label.f>span:first-child{color:var(--mute);font-size:13px}
-select,input[type=text]{font:16px Inter,system-ui,sans-serif;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;color:var(--ink);width:100%}
-input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-radius:10px;padding:3px;background:transparent;cursor:pointer}
-input[type=range]{width:100%;accent-color:var(--acc)}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
-output{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;width:34px;text-align:right}
-.texs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:8px 0}
-.tx{height:52px;padding:0;border-radius:10px;background-size:cover;background-position:center;font-size:11px;color:var(--mute)}
+label.f{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:var(--s3);margin:var(--s4) 0}
+label.f>span:first-child{color:var(--mute);font-size:var(--text-sm)}
+select,input[type=text]{font:var(--text-lg) var(--font-ui);height:var(--tap);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s3);background:transparent;color:var(--ink);width:100%}
+input[type=color]{width:var(--tap);height:var(--tap);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s1);background:transparent;cursor:pointer}
+input[type=range]{width:100%;height:var(--tap);accent-color:var(--acc)}
+input[type=checkbox]{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}
+output{font-variant-numeric:tabular-nums;color:var(--mute);font-size:var(--text-sm);width:40px;text-align:right}
+.texs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:var(--s2);margin:var(--s3) 0}
+.tx{height:52px;padding:0;border-radius:var(--r-md);background-size:cover;background-position:center;font-size:var(--text-xs);color:var(--mute)}
 .tx.on{outline:2px solid var(--acc);outline-offset:1px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 4px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0}
+.chip{display:inline-flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:var(--r-pill);padding:0 var(--s1) 0 var(--s3);font-size:var(--text-sm)}
 .chip i{width:24px;height:24px;border-radius:50%;background-size:cover;box-shadow:0 0 0 1px var(--line)}
-.chip button{min-height:28px;width:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mute)}
-.chip input{border:0;height:28px;width:92px;font-size:13px;padding:0 2px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ck{display:flex;align-items:center;gap:10px;margin:10px 0;min-height:28px}
-pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;margin:8px 0;white-space:pre-wrap;word-break:break-all}
-.empty{color:var(--mute);font-size:13px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
+.chip button{min-height:var(--tap);width:var(--tap);padding:0;border:0;border-radius:50%;background:transparent;color:var(--mute)}
+.chip input{border:0;height:var(--tap);width:96px;font-size:var(--text-sm);padding:0 var(--s1);background:transparent;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+@container(max-width:400px){.grid2.exp{grid-template-columns:1fr}}
+.ck{display:flex;align-items:flex-start;gap:var(--s2);margin:0;padding:var(--s3) 0;min-height:var(--tap)}
+.ck input{margin-top:0}
+.ck .sub{display:block}
+pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-size:var(--text-xs);overflow-x:auto;margin:var(--s3) 0;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+.empty{color:var(--mute);font-size:var(--text-sm);margin:var(--s3) 0;padding:var(--s4);border:1px dashed var(--line);border-radius:var(--r-md);background:color-mix(in srgb,var(--stage) 35%,transparent);text-align:center}
+.credit{margin:0;padding:var(--s4);font-size:var(--text-xs);color:var(--mute)}
+.credit a{color:var(--mute);text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:var(--s5);transform:translate(-50%,var(--s5));background:var(--ink);color:var(--surface);padding:var(--s3) var(--s4);border-radius:var(--r-md);opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:860px){body{display:block;overflow:auto}#stage{height:58vh;position:sticky;top:0;z-index:1}#sheet{height:auto;border-left:0}}
@@ -70,7 +83,7 @@ pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overf
 <div id="stage">
   <canvas id="c" aria-label="3D model. Click a part to select it, drag to rotate, scroll to zoom"></canvas>
   <div id="drop">Drop a .glb, .gltf or exported viewer .html</div>
-  <div id="hint">Loading 3D engine…</div>
+  <div id="hint" role="status">Loading 3D engine…</div>
 </div>
 <aside id="sheet">
   <section>
@@ -89,7 +102,7 @@ pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overf
     <div class="texs" id="texs"></div>
     <label class="f"><span>Texture scale</span><input type="range" id="pRep" min="0.25" max="8" step="0.25"><output id="oRep"></output></label>
     <p class="sub">With a texture, the colour tints it; set white to see the image as-is.</p>
-    <div class="grid2" style="margin-top:10px"><label class="btn">Upload texture<input id="texFile" type="file" accept="image/*"></label><button id="reset">Reset part</button></div>
+    <div class="grid2 mt"><label class="btn">Upload texture<input id="texFile" type="file" accept="image/*"></label><button id="reset">Reset part</button></div>
   </section>
   <section>
     <h2>Visitor choices for this part</h2>
@@ -100,16 +113,16 @@ pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overf
   <section>
     <h2>Viewer settings</h2>
     <label class="f"><span>Title</span><input type="text" id="title" value="Table lamp"><span></span></label>
-    <label class="ck"><input type="checkbox" id="auto" checked> Auto-rotate 360°</label>
+    <label class="ck"><input type="checkbox" id="auto" checked> <span>Auto-rotate 360°</span></label>
     <label class="f"><span>Speed</span><input type="range" id="speed" min="0.5" max="10" step="0.5" value="2"><output id="oSpeed">2</output></label>
     <label class="f"><span>Background</span><input type="text" id="bgHex" value="#ecebe8" maxlength="7"><input type="color" id="bg" value="#ecebe8"></label>
-    <label class="ck"><input type="checkbox" id="clear"> Transparent background (blend into your page)</label>
-    <label class="ck"><input type="checkbox" id="allowDl"> Let visitors download the 3D model</label>
+    <label class="ck"><input type="checkbox" id="clear" aria-labelledby="clearName" aria-describedby="clearHint"> <span><span id="clearName">Transparent background</span><span class="sub" id="clearHint">Blend into your page</span></span></label>
+    <label class="ck"><input type="checkbox" id="allowDl"> <span>Let visitors download the 3D model</span></label>
   </section>
   <section>
     <h2>Export</h2>
-    <div class="grid2"><button class="pri" id="exHtml">Website viewer</button><button id="exGlb">Model (GLB)</button></div>
-    <div class="grid2" style="margin-top:8px"><button id="exPng">Screenshot</button><button id="copyEmbed">Copy embed code</button></div>
+    <div class="grid2 exp"><button class="pri" id="exHtml">Website viewer</button><button id="exGlb">Model (GLB)</button></div>
+    <div class="grid2 exp mt"><button id="exPng">Screenshot</button><button id="copyEmbed">Copy embed code</button></div>
     <p class="sub">The website viewer is one .html file holding the model and visitor choices. Put it on your site and embed it:</p>
     <pre id="embed"></pre>
   </section>
@@ -325,7 +338,7 @@ const swatchCss = L => L.tex ? `background:${L.color} url('${L.tex}') center/cov
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refreshUI(){
   const list = shown();
-  $('parts').innerHTML = list.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${[p.group ? p.mats.length + (p.mats.every(m => /panel/i.test(m.name)) ? ' panels' : ' parts') : '', p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">No parts found in this model.</p>';
+  $('parts').innerHTML = list.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${[p.group ? p.mats.length + (p.mats.every(m => /panel/i.test(m.name)) ? ' panels' : ' parts') : '', p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">No parts found in this model. Open a different GLB to get started.</p>';
   if (!sel) return;
   const L = look(sel.mat);
   $('editTitle').textContent = 'Part: ' + (sel.group ? `${sel.label} (all ${sel.mats.length} ${sel.mats.every(m => /panel/i.test(m.name)) ? 'panels' : 'parts'})` : pretty(sel.mat.name));
@@ -338,7 +351,7 @@ function refreshUI(){
   if (L.tex && !texs.some(t => t.src === L.tex)) texs.push({name:'Model', src:L.tex});
   $('texs').innerHTML = texs.map((t, i) => `<button class="tx${t.src === L.tex ? ' on' : ''}" data-t="${i}" title="${esc(t.name)}" aria-label="Texture: ${esc(t.name)}" style="${t.src ? `background-image:url('${t.src}')` : ''}">${t.src ? '' : 'None'}</button>`).join('');
   $('texs').list = texs;
-  $('chips').innerHTML = sel.options.map((o, i) => `<span class="chip"><i style="${swatchCss(o)}"></i><input aria-label="Choice name" data-n="${i}" value="${esc(o.name)}"><button data-x="${i}" aria-label="Remove ${esc(o.name)}">✕</button></span>`).join('') || '<p class="empty">No choices yet: visitors won\'t see this part in the picker.</p>';
+  $('chips').innerHTML = sel.options.map((o, i) => `<span class="chip"><i style="${swatchCss(o)}"></i><input aria-label="Choice name" data-n="${i}" value="${esc(o.name)}"><button data-x="${i}" aria-label="Remove ${esc(o.name)}">✕</button></span>`).join('') || '<p class="empty">No choices yet. Set the look you want, then press “Add current look”.</p>';
 }
 $('parts').onclick = e => { const b = e.target.closest('.part'); if (b) select(shown()[b.dataset.i]); };
 $('split').onchange = () => {
