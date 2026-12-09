@@ -438,9 +438,11 @@ function loadLamp(){
   parts[2].options = [{name:'Ivory', ...look(parts[2].mat)}, {name:'Linen', color:'#ffffff', rough:0.95, metal:0, tex:SAMPLES[1].src, repeat:2}, {name:'Cobalt', color:'#2f5bff', rough:0.85, metal:0, tex:null, repeat:1}];
   syncScene(); refreshUI();
 }
+let exLoad = 0;
 async function loadExample(key){
-  const ex = EXAMPLES[key] || EXAMPLES.lamp;
-  $('example').value = EXAMPLES[key] ? key : 'lamp';
+  const my = ++exLoad, known = Object.hasOwn(EXAMPLES, key);
+  const ex = known ? EXAMPLES[key] : EXAMPLES.lamp;
+  $('example').value = known ? key : 'lamp';
   fileBase = ex.file; $('title').value = ex.title;
   if (!ex.url){ loadLamp(); return; }
   $('modelName').textContent = 'Loading ' + ex.title.toLowerCase() + '…';
@@ -450,8 +452,10 @@ async function loadExample(key){
     for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
       $('modelName').textContent = `Loading ${ex.title.toLowerCase()}… ${(got / 1048576).toFixed(1)}${total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`; }
     const buf = await new Blob(chunks).arrayBuffer();
+    if (my !== exLoad) return;
     loadGLB(buf, ex.title + ' (example)', () => { syncScene(); refreshUI(); });
   } catch (e){
+    if (my !== exLoad) return;
     $('modelName').textContent = 'Could not load the ' + ex.title.toLowerCase() + ' here. Open a GLB instead.';
     toast('Example not available: ' + (e?.message || e));
     if (!root) loadLamp();
