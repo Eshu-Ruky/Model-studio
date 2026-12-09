@@ -323,7 +323,19 @@ def parse_season_label(label: str) -> tuple[int | None, int | None]:
 TITLE_RANGE = re.compile(r"\((\d{4})(?:\s*-\s*(\d{4}|Pres))?\)\s*$")
 
 
-def parse_team(html: str, page_team_name: str) -> tuple[list[LogoRef], list[str]]:
+def _card_name_and_label(el, page_team_name: str) -> tuple[str, str]:
+    """Card text is [team name, season label], but when the franchise never
+    changed its name the name span is left out and only the label is shown."""
+    ct = el.select_one(".card-text")
+    spans = [s.get_text(strip=True) for s in ct.find_all("span")] if ct else []
+    if len(spans) >= 2:
+        return spans[0], spans[1]
+    if len(spans) == 1 and parse_season_label(spans[0])[0] is not None:
+        return page_team_name, spans[0]
+    return (spans[0] if spans else page_team_name), ""
+
+
+def parse_team(html: str, page_team_name: str, include_skipped: bool = False) -> tuple[list[LogoRef], list[str]]:
     soup = BeautifulSoup(html, "html.parser")
     logos: list[LogoRef] = []
     unknown: set[str] = set()
@@ -343,11 +355,9 @@ def parse_team(html: str, page_team_name: str) -> tuple[list[LogoRef], list[str]
         if category not in CATEGORY_TYPES:
             if category not in SKIPPED_CATEGORIES:
                 unknown.add(category)
-            continue
-        ct = el.select_one(".card-text")
-        spans = [s.get_text(strip=True) for s in ct.find_all("span")] if ct else []
-        team_name = spans[0] if spans else page_team_name
-        label = spans[1] if len(spans) > 1 else ""
+            if not include_skipped:
+                continue
+        team_name, label = _card_name_and_label(el, page_team_name)
         start, end = parse_season_label(label)
         if start is None:
             tm = TITLE_RANGE.search(el.get("title", ""))
@@ -355,7 +365,7 @@ def parse_team(html: str, page_team_name: str) -> tuple[list[LogoRef], list[str]
                 start = int(tm.group(1))
                 end = None if tm.group(2) == "Pres" else int(tm.group(2) or tm.group(1))
         logos.append(LogoRef(m.group(1), urljoin(BASE, href), category,
-                             CATEGORY_TYPES[category], team_name, start, end, label))
+                             CATEGORY_TYPES.get(category, "skipped"), team_name, start, end, label))
     # The same logo can be listed in two sections; keep the first occurrence.
     seen, out = set(), []
     for lg in logos:
@@ -389,6 +399,13 @@ def dhash(img: Image.Image, size: int = 8) -> str:
 
 
 FORMAT_EXT = {"PNG": "png", "GIF": "gif", "JPEG": "jpg", "WEBP": "webp", "SVG": "svg"}
+DEFAULT_SKIP_TYPES = {"jersey"}
+# Skipped site categories that still describe the team itself (used only to date
+# name periods). Stadiums, tickets, programs etc. are left out.
+IDENTITY_EVIDENCE_CATEGORIES = {
+    "Home Uniforms", "Road Uniforms", "Dark Uniforms", "Light Uniforms", "Alternate Uniforms",
+    "Practice Uniforms", "Special Event Uniforms", "Jersey Logos", "Unused Logos",
+}
 ALLOWED_FORMATS = {"png", "svg", "gif", "jpg", "jpeg", "webp"}   # logos.file_format CHECK (003)
 CACHEABLE_STATUSES = (200, 404, 410)
 
@@ -419,7 +436,9 @@ class Collector:
         self.by_hash: dict[str, dict] = {}       # image_hash -> first record with it
         self.taken_paths: set[str] = set()
         self.next_logo_id = 0
-        self.skip_types = set(args.skip_type or [])
+        # jersey/uniform images are dropped by default (owner decision)
+        self.skip_types = set(DEFAULT_SKIP_TYPES) | set(args.skip_type or [])
+        self.skip_types -= set(args.include_type or [])
         self.max_dimension = args.max_dimension
         self.webp_quality = args.webp_quality
         self.dedupe = args.dedupe
@@ -624,7 +643,23 @@ class Collector:
             page = self.teams.get(f"{league}:{fslug}") or {}
             current_name = page.get("display_name") or fslug
             listed_from, listed_to = page.get("listed_from"), page.get("listed_to")
-            idents = build_identities(recs, current_name, listed_from if page.get("listed_current", True) else None,
+            # identity periods use every listing on the cached team page, including
+            # skipped types (jersey/uniform), so dropping a type never moves a
+            # name's first/last year
+            evidence = list(recs)
+            page_data = self._franchise_pages().get((league, fslug))
+            if page_data:
+                html, pname = page_data
+                all_logos, _ = parse_team(html, pname, include_skipped=True)
+                known = {r["source_logo_id"] for r in recs}
+                for lg in all_logos:
+                    if lg.type == "skipped" and lg.category not in IDENTITY_EVIDENCE_CATEGORIES:
+                        continue
+                    if lg.source_logo_id not in known:
+                        evidence.append({"source_logo_id": lg.source_logo_id, "source_category": lg.category,
+                                         "card_team_name": lg.team_name, "season_start": lg.season_start,
+                                         "season_end": lg.season_end})
+            idents = build_identities(evidence, current_name, listed_from if page.get("listed_current", True) else None,
                                       slugify)
             if listed_to is not None:   # franchise page of a club that no longer exists
                 for d in idents:
@@ -747,8 +782,89 @@ class Collector:
             })
         return leagues, teams, logos
 
+    def _franchise_pages(self) -> dict[tuple, tuple[str, str]]:
+        """(league, franchise_slug) -> (cached team-page html, page team name)."""
+        site_ids = {}
+        for t in self.teams.values():
+            if t.get("site_team_id"):
+                site_ids[t["site_team_id"]] = (t["league"], t["slug"], t["display_name"])
+        out = {}
+        for meta in (self.cache_dir / "http").glob("*/*.json"):
+            m = json.loads(meta.read_text())
+            mm = re.search(r"/logos/list_by_team/(\d+)/", m["url"])
+            if mm and mm.group(1) in site_ids and m.get("status") == 200:
+                league, slug, name = site_ids[mm.group(1)]
+                out[(league, slug)] = (meta.with_suffix(".body").read_text("utf-8", "replace"), name)
+        return out
+
+    def _repair_card_names(self):
+        """Re-read cached team pages with the current parser and fix card team
+        names / season labels recorded by older runs (cache only, no network)."""
+        pages = self._franchise_pages()
+        parsed = {}
+        changed = 0
+        for r in self.records.values():
+            key = (r["league"], r["franchise_slug"])
+            if key not in pages:
+                continue
+            if key not in parsed:
+                html, name = pages[key]
+                logos, _ = parse_team(html, name)
+                parsed[key] = {lg.source_logo_id: lg for lg in logos}
+            lg = parsed[key].get(r["source_logo_id"])
+            if lg and (lg.team_name != r.get("card_team_name") or lg.season_start != r["season_start"]
+                       or lg.season_end != r["season_end"]):
+                r["card_team_name"] = lg.team_name
+                r["season_start"], r["season_end"], r["season_label"] = lg.season_start, lg.season_end, lg.season_label
+                changed += 1
+        if changed:
+            self.log(f"  repaired card names/seasons for {changed} listings from cached team pages")
+
+    def _drop_skipped_types(self):
+        """Remove listings of skipped types (jersey by default) and image files
+        that no kept listing uses."""
+        dropped = [r for r in self.records.values() if r["type"] in self.skip_types]
+        if not dropped:
+            return
+        for r in dropped:
+            del self.records[r["source_logo_id"]]
+        kept_hashes = {r["image_hash"] for r in self.records.values()}
+        removed_files = 0
+        for r in dropped:
+            if r["image_hash"] in kept_hashes:
+                continue
+            p = self._disk_path(r["image_path"])
+            if p.exists():
+                p.unlink(); removed_files += 1
+            kept_hashes.add(r["image_hash"])
+        self.by_hash = {}
+        self.taken_paths = set()
+        for r in self.records.values():
+            self.by_hash.setdefault(r["image_hash"], r)
+            self.taken_paths.add(r["image_path"])
+        with open(self.records_path, "w") as f:
+            for r in sorted(self.records.values(), key=lambda r: r["id"]):
+                f.write(json.dumps(r) + "\n")
+        self.log(f"  dropped {len(dropped)} listings of skipped types {sorted(self.skip_types)}; "
+                 f"deleted {removed_files} image files")
+
+    def _prune_team_state(self):
+        """Forget team-state rows that no identity uses any more (e.g. bogus
+        rows created from season labels)."""
+        used = {d["id"] for ids in self.idents.values() for d in ids}
+        for key in [k for k, t in self.teams.items() if t["id"] not in used]:
+            # keep franchise page rows: they carry the league-page listing data
+            t = self.teams[key]
+            if t.get("site_team_id"):
+                continue
+            del self.teams[key]
+        self._save_teams()
+
     def write_seeds(self):
+        self._drop_skipped_types()
+        self._repair_card_names()
         self._apply_identities()
+        self._prune_team_state()
         leagues, teams, logos = self._rows()
         # --dedupe per-season: one row per site listing; rows that reuse an image
         #   share image_path/image_hash (needs logos.image_hash NOT unique).
@@ -840,6 +956,8 @@ def main(argv=None):
                     help="prefix for image_path in the seed (repo-relative)")
     ap.add_argument("--min-delay", type=float, default=2.0)
     ap.add_argument("--max-delay", type=float, default=3.0)
+    ap.add_argument("--include-type", action="append", choices=sorted(set(CATEGORY_TYPES.values())),
+                    help="collect a type that is skipped by default (jersey)")
     ap.add_argument("--skip-type", action="append", choices=sorted(set(CATEGORY_TYPES.values())),
                     help="do not collect this logos.type (repeatable), e.g. --skip-type event --skip-type anniversary")
     ap.add_argument("--max-dimension", type=int, default=0,
@@ -873,6 +991,11 @@ def main(argv=None):
             for t in teams:
                 print(f"{league}\t{t.site_team_id}\t{slugify(t.name)}\t{t.name}\t{t.years}\t{'current' if t.is_current else 'past'}")
             continue
+        past = [t for t in teams if not t.is_current]
+        teams = [t for t in teams if t.is_current]
+        if past:
+            col.log(f"{league}: skipping {len(past)} defunct clubs listed under 'Teams of the Past' "
+                    f"(only current franchises and their past names are collected)")
         if args.team:
             want = set(args.team)
             teams = [t for t in teams if t.site_team_id in want or slugify(t.name) in want]

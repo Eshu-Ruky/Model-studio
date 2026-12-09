@@ -92,3 +92,8 @@ Assigning a logo listing to an identity:
 **Clamping:** a listing filed under a historical identity never keeps an open end. Its `season_end` becomes that identity's `active_to`, and a finite end later than `active_to` is capped too. With `--dedupe keep-one`, widening across shared images happens afterwards, so a collapsed row filed under a historical identity can still end after that identity's last year if the same image was listed later under another name (for example `los-angeles-angels-1961/jersey-1961-1970.png`, reused by California Angels 1965-1970).
 
 `--rebuild-seeds` re-derives the teams and logos seeds from the saved provenance and renames image files to match, with no network requests.
+
+## Fixes after the paused full run (2026-12-09)
+
+- **Season labels read as team names.** On franchise pages where the name never changed (Arizona Diamondbacks), the cards show only the season label, and the collector took it as the team name. That created bogus team folders like `mlb/1998-2006/`. Fixed: a single span that parses as a season label is treated as the label, and the team name comes from the page. `--rebuild-seeds` also re-reads cached team pages to repair names recorded by older runs.
+- **Jersey dropped by default.** Identity periods still use the jersey/uniform listings from the cached team pages, so dropping jersey doesn't move name dates (Los Angeles Angels 1961 stays 1961-1965).
