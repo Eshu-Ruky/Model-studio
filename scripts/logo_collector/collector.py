@@ -83,13 +83,43 @@ SKIPPED_CATEGORIES = {
     "Playing Surfaces", "Concept Logos",
 }
 
-SEED_FIELDS = [
-    "source_logo_id", "league", "team_slug", "team_name", "franchise_slug",
-    "type", "source_category", "season_start", "season_end", "season_label",
-    "image_path", "width", "height", "file_format", "file_size", "image_hash",
-    "perceptual_hash", "source_url", "image_url", "attribution",
-    "license_notes", "created_at",
+# Seed columns: exactly the columns of migrations/001-003 (see docs/database.md).
+LEAGUE_COLUMNS = ["id", "name", "abbreviation", "created_at"]
+TEAM_COLUMNS = ["id", "league_id", "name", "city", "active_from", "active_to",
+                "current_team_id", "slug", "created_at"]
+LOGO_COLUMNS = ["id", "team_id", "type", "season_start", "season_end", "image_path",
+                "width", "height", "file_format", "source_url", "attribution",
+                "license_notes", "image_hash", "created_at"]
+# leagues.id as assigned by migrations/005_seed_leagues.sql (insert order).
+LEAGUE_IDS = {"NHL": 1, "NFL": 2, "MLB": 3, "NBA": 4}
+
+# Multi-word places that start team names; other names split after word 1.
+MULTIWORD_CITIES = [
+    "Los Angeles", "New York", "San Francisco", "San Diego", "San Jose", "San Antonio",
+    "St. Louis", "Kansas City", "Tampa Bay", "New Jersey", "New England", "Green Bay",
+    "Las Vegas", "Golden State", "Oklahoma City", "New Orleans", "Salt Lake",
+    "Fort Wayne", "Tri-Cities", "Bay Area", "Fort Worth", "Santa Clara",
 ]
+
+
+def split_city_name(display: str) -> tuple[str | None, str]:
+    """Best-effort split of a display name into (city, nickname). Review by hand.
+
+    'Boston Red Sox' -> ('Boston', 'Red Sox'); 'Los Angeles Angels' -> ('Los Angeles', 'Angels')
+    'Mighty Ducks of Anaheim' -> ('Anaheim', 'Mighty Ducks'); 'Athletics' -> (None, 'Athletics')
+    'Los Angeles Angels of Anaheim' -> ('Los Angeles', 'Angels of Anaheim')
+    """
+    display = display.strip()
+    for c in MULTIWORD_CITIES:
+        if display.startswith(c + " "):
+            return c, display[len(c) + 1:]
+    m = re.match(r"^(.+?) of ([A-Z][\w.\-]+(?: [A-Z][\w.\-]+)?)$", display)
+    if m:
+        return m.group(2), m.group(1)
+    words = display.split()
+    if len(words) == 1:
+        return None, display
+    return words[0], " ".join(words[1:])
 
 
 def slugify(text: str) -> str:
@@ -97,6 +127,11 @@ def slugify(text: str) -> str:
     text = re.sub(r"[éèêë]", "e", text)
     text = re.sub(r"[^a-z0-9]+", "-", text)
     return text.strip("-")
+
+
+def now_sqlite() -> str:
+    """UTC timestamp in SQLite datetime('now') format."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def now_iso() -> str:
@@ -344,20 +379,25 @@ FORMAT_EXT = {"PNG": "png", "GIF": "gif", "JPEG": "jpg", "WEBP": "webp", "SVG": 
 # Collector
 # --------------------------------------------------------------------------- #
 class Collector:
+    """Keeps a rich provenance log (resume source) and renders seed files whose
+    columns match migrations/001-003 exactly."""
+
     def __init__(self, args):
         self.out_root = Path(args.output_root).resolve()
         self.seed_dir = Path(args.seed_dir).resolve()
+        self.state_dir = self.seed_dir / "collector"
         self.cache_dir = Path(args.cache_dir).resolve()
         self.path_prefix = args.image_path_prefix.rstrip("/")
-        for d in (self.out_root, self.seed_dir, self.cache_dir):
+        for d in (self.out_root, self.state_dir, self.cache_dir):
             d.mkdir(parents=True, exist_ok=True)
         self.log_file = open(self.cache_dir / "collector.log", "a")
         self.fetch = Fetcher(self.cache_dir, args.min_delay, args.max_delay, self.log)
-        self.records_path = self.seed_dir / "logos.jsonl"
-        self.records: dict[str, dict] = {}
-        self.events_path = self.seed_dir / "collector-events.jsonl"
-        self.teams: dict[str, dict] = {}
-        self.teams_path = self.seed_dir / "teams.json"
+        self.records_path = self.state_dir / "logos-provenance.jsonl"
+        self.events_path = self.state_dir / "events.jsonl"
+        self.teams_path = self.state_dir / "teams-state.json"
+        self.records: dict[str, dict] = {}       # source_logo_id -> provenance record
+        self.teams: dict[str, dict] = {}         # "MLB:slug" -> team state
+        self.done_events: dict[str, dict] = {}
         self._load()
 
     def log(self, msg: str):
@@ -373,7 +413,6 @@ class Collector:
         if self.teams_path.exists():
             for t in json.loads(self.teams_path.read_text()):
                 self.teams[f"{t['league']}:{t['slug']}"] = t
-        self.done_events: dict[str, dict] = {}
         if self.events_path.exists():
             for line in self.events_path.read_text().splitlines():
                 if line.strip():
@@ -393,30 +432,37 @@ class Collector:
             raise RuntimeError(f"could not load {league} league page")
         return parse_league(r["body"].decode("utf-8", "replace"))
 
-    def _team_row(self, league, name, franchise_slug, site_team_id=None, years=None, is_current=None):
-        slug = slugify(name)
+    def _team_row(self, league, display_name, franchise_slug, site_team_id=None, years=None):
+        slug = slugify(display_name)
         key = f"{league}:{slug}"
-        row = self.teams.get(key) or {"league": league, "slug": slug, "name": name,
-                                      "franchise_slug": franchise_slug,
-                                      "current_team_slug": None, "site_team_id": None,
-                                      "active_from": None, "active_to": None}
-        if site_team_id: row["site_team_id"] = site_team_id
+        row = self.teams.get(key)
+        if row is None:
+            city, name = split_city_name(display_name)
+            row = {"id": max((t["id"] for t in self.teams.values()), default=0) + 1,
+                   "league": league, "slug": slug, "display_name": display_name,
+                   "city": city, "name": name, "franchise_slug": franchise_slug,
+                   "site_team_id": None, "listed_from": None, "listed_to": None,
+                   "listed_current": False}
+            self.teams[key] = row
+        if site_team_id:
+            row["site_team_id"] = site_team_id
         if years:
-            m = re.match(r"(\d{4})(?:/\d+)?(?:\s*-\s*(\d{4}(?:/\d+)?|Pres))?", years)
-            if m:
-                row["active_from"] = int(m.group(1))
-                end = m.group(2)
-                row["active_to"] = None if end == "Pres" else int((end or m.group(1))[:4])
-        if franchise_slug != slug:
-            row["current_team_slug"] = franchise_slug
-        self.teams[key] = row
+            start, end = parse_season_label(years)
+            row["listed_from"], row["listed_to"] = start, end
+            row["listed_current"] = end is None
+        self._save_teams()
         return row
+
+    def _save_teams(self):
+        tmp = self.teams_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(sorted(self.teams.values(), key=lambda t: t["id"]), indent=2) + "\n")
+        tmp.replace(self.teams_path)
 
     # -- one team ----------------------------------------------------------- #
     def collect_team(self, league: str, team: TeamRef):
         self.log(f"== {league} {team.name} ({team.url})")
         franchise_slug = slugify(team.name)
-        self._team_row(league, team.name, franchise_slug, team.site_team_id, team.years, team.is_current)
+        self._team_row(league, team.name, franchise_slug, team.site_team_id, team.years)
         r = self.fetch.get(team.url)
         if not r or r["status"] != 200:
             self.log(f"  FAILED team page status={r and r['status']}")
@@ -468,51 +514,89 @@ class Collector:
             fmt, w, h, phash = None, info["width"], info["height"], None
             if data.lstrip()[:5] in (b"<?xml", b"<svg "):
                 fmt = "SVG"
-        ext = FORMAT_EXT.get(fmt or "", Path(urlparse(info["image_url"]).path).suffix.lstrip(".") or "bin")
+        ext = FORMAT_EXT.get(fmt or "", Path(urlparse(info["image_url"]).path).suffix.lstrip(".").lower() or "bin")
         start = str(lg.season_start) if lg.season_start else "unknown"
         end = str(lg.season_end) if lg.season_end else "present"
-        rel_dir = Path(league.lower()) / team["slug"]
+        rel_dir = f"{league.lower()}/{team['slug']}"
         base = f"{lg.type}-{start}-{end}"
         taken = {x["image_path"] for x in self.records.values()}
         n, name = 1, f"{base}.{ext}"
-        while f"{self.path_prefix}/{rel_dir.as_posix()}/{name}" in taken:
+        while f"{self.path_prefix}/{rel_dir}/{name}" in taken:
             n += 1; name = f"{base}-{n}.{ext}"
         dest = self.out_root / rel_dir / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         rec = {
+            "id": max((x["id"] for x in self.records.values()), default=0) + 1,
             "source_logo_id": lg.source_logo_id, "league": league,
-            "team_slug": team["slug"], "team_name": primary_name,
-            "franchise_slug": franchise_slug, "type": lg.type,
-            "source_category": lg.category, "season_start": lg.season_start,
-            "season_end": lg.season_end, "season_label": lg.season_label,
-            "image_path": f"{self.path_prefix}/{rel_dir.as_posix()}/{name}",
+            "team_slug": team["slug"], "team_display_name": primary_name,
+            "card_team_name": lg.team_name, "franchise_slug": franchise_slug,
+            "type": lg.type, "source_category": lg.category,
+            "season_start": lg.season_start, "season_end": lg.season_end,
+            "season_label": lg.season_label,
+            "image_path": f"{self.path_prefix}/{rel_dir}/{name}",
             "width": int(w) if w else None, "height": int(h) if h else None,
-            "file_format": (fmt or ext).lower(), "file_size": len(data),
+            "file_format": ext, "file_size": len(data),
             "image_hash": sha, "perceptual_hash": phash,
             "source_url": v["url"], "image_url": info["image_url"],
             "attribution": ATTRIBUTION, "license_notes": LICENSE_NOTES,
-            "created_at": now_iso(),
+            "created_at": now_sqlite(),
         }
         self.records[lg.source_logo_id] = rec
         with open(self.records_path, "a") as f:
             f.write(json.dumps(rec) + "\n")
         self._event(lg.source_logo_id, "saved", path=rec["image_path"])
 
-    # -- seeds -------------------------------------------------------------- #
+    # -- seeds (columns exactly as in migrations/001-003) -------------------- #
+    def _rows(self):
+        now = now_sqlite()
+        leagues = [{"id": LEAGUE_IDS[a], "name": LEAGUE_NAMES[a], "abbreviation": a, "created_at": now}
+                   for a in sorted(LEAGUE_IDS, key=LEAGUE_IDS.get)]
+        by_slug = {(t["league"], t["slug"]): t for t in self.teams.values()}
+        span: dict[tuple, list] = {}
+        for r in self.records.values():
+            span.setdefault((r["league"], r["team_slug"]), []).append(r)
+        teams = []
+        for t in sorted(self.teams.values(), key=lambda t: t["id"]):
+            recs = span.get((t["league"], t["slug"]), [])
+            starts = [r["season_start"] for r in recs if r["season_start"]]
+            ends = [r["season_end"] for r in recs]
+            years = starts + [e for e in ends if e]
+            if t["listed_from"]:      # listed on the league page: trust its range
+                active_from = min([t["listed_from"], *starts])
+                active_to = t["listed_to"]
+            else:                     # earlier identity: derive from its logos (approximate)
+                active_from = min(starts, default=None)
+                active_to = max(years, default=None)
+            current = by_slug.get((t["league"], t["franchise_slug"]))
+            teams.append({
+                "id": t["id"], "league_id": LEAGUE_IDS[t["league"]], "name": t["name"],
+                "city": t["city"], "active_from": active_from, "active_to": active_to,
+                "current_team_id": current["id"] if current and current["id"] != t["id"] else None,
+                "slug": t["slug"], "created_at": now,
+            })
+        logos = []
+        for r in sorted(self.records.values(), key=lambda r: r["id"]):
+            t = by_slug[(r["league"], r["team_slug"])]
+            logos.append({
+                "id": r["id"], "team_id": t["id"], "type": r["type"],
+                "season_start": r["season_start"], "season_end": r["season_end"],
+                "image_path": r["image_path"], "width": r["width"], "height": r["height"],
+                "file_format": r["file_format"], "source_url": r["source_url"],
+                "attribution": r["attribution"], "license_notes": r["license_notes"],
+                "image_hash": r["image_hash"], "created_at": r["created_at"],
+            })
+        return leagues, teams, logos
+
     def write_seeds(self):
-        rows = sorted(self.records.values(),
-                      key=lambda r: (r["league"], r["team_slug"], r["type"], r["season_start"] or 0, r["image_path"]))
-        (self.seed_dir / "logos.json").write_text(json.dumps(rows, indent=2) + "\n")
-        with open(self.seed_dir / "logos.csv", "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=SEED_FIELDS); w.writeheader()
-            for r in rows:
-                w.writerow({k: r.get(k) for k in SEED_FIELDS})
-        teams = sorted(self.teams.values(), key=lambda t: (t["league"], t["slug"]))
-        self.teams_path.write_text(json.dumps(teams, indent=2) + "\n")
-        leagues = [{"abbreviation": a, "name": LEAGUE_NAMES[a], "site_league_id": LEAGUES[a][0]}
-                   for a in sorted({t["league"] for t in teams} | {r["league"] for r in rows})]
-        (self.seed_dir / "leagues.json").write_text(json.dumps(leagues, indent=2) + "\n")
+        leagues, teams, logos = self._rows()
+        for name, rows, cols in (("leagues", leagues, LEAGUE_COLUMNS),
+                                 ("teams", teams, TEAM_COLUMNS),
+                                 ("logos", logos, LOGO_COLUMNS)):
+            (self.seed_dir / f"{name}.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
+            with open(self.seed_dir / f"{name}.csv", "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=cols); w.writeheader()
+                w.writerows(rows)
 
     def report(self):
         from collections import Counter
@@ -520,15 +604,16 @@ class Collector:
         st = Counter(e["status"] for e in self.done_events.values())
         self.log("Counts by league/type: " + ", ".join(f"{k[0]}/{k[1]}={v}" for k, v in sorted(c.items())))
         self.log(f"Event statuses: {dict(st)}; network requests this run: {self.fetch.network_requests}")
-        # near-duplicate report (perceptual hash distance <= 4), informational only
         recs = [r for r in self.records.values() if r.get("perceptual_hash")]
         near = []
         for i, a in enumerate(recs):
             for b in recs[i + 1:]:
-                if bin(int(a["perceptual_hash"], 16) ^ int(b["perceptual_hash"], 16)).count("1") <= 4:
+                if a["type"] != b["type"] or a["franchise_slug"] != b["franchise_slug"]:
+                    continue
+                if bin(int(a["perceptual_hash"], 16) ^ int(b["perceptual_hash"], 16)).count("1") <= 2:
                     near.append((a["image_path"], b["image_path"]))
-        (self.seed_dir / "near-duplicates.json").write_text(json.dumps(near, indent=2) + "\n")
-        self.log(f"Near-duplicate pairs (dHash distance <= 4, kept, see near-duplicates.json): {len(near)}")
+        (self.state_dir / "near-duplicates.json").write_text(json.dumps(near, indent=2) + "\n")
+        self.log(f"Near-duplicate pairs (same franchise and type, dHash distance <= 2; kept, see collector/near-duplicates.json): {len(near)}")
 
 
 def main(argv=None):
@@ -540,7 +625,8 @@ def main(argv=None):
     ap.add_argument("--limit-teams", type=int, default=0, help="stop after N teams per league (0 = all)")
     ap.add_argument("--list-teams", action="store_true", help="print the league's teams and exit")
     ap.add_argument("--output-root", default=str(REPO_ROOT / "assets" / "logos"))
-    ap.add_argument("--seed-dir", default=str(REPO_ROOT / "data" / "seed"))
+    ap.add_argument("--seed-dir", default=str(REPO_ROOT / "data" / "seed"),
+                    help="seed files (leagues/teams/logos .json + .csv) plus collector/ state")
     ap.add_argument("--cache-dir", default=str(REPO_ROOT / "local-cache" / "logo-collector"))
     ap.add_argument("--image-path-prefix", default="assets/logos",
                     help="prefix for image_path in the seed (repo-relative)")
