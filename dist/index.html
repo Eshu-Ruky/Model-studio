@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,.btn:focus-within{outline:2px solid var
 .part small{color:var(--mute)}
 label.f{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:10px;margin:8px 0}
 label.f>span:first-child{color:var(--mute);font-size:13px}
-input[type=text]{font:16px Inter,system-ui,sans-serif;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;color:var(--ink);width:100%}
+select,input[type=text]{font:16px Inter,system-ui,sans-serif;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;color:var(--ink);width:100%}
 input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-radius:10px;padding:3px;background:transparent;cursor:pointer}
 input[type=range]{width:100%;accent-color:var(--acc)}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
@@ -76,6 +76,7 @@ pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overf
     <div class="top"><h1>Model Studio</h1>
       <label class="btn pri">Open model<input id="file" type="file" accept=".glb,.gltf,.html,.htm"></label></div>
     <p class="sub" id="modelName">Sample: table lamp. Open or drop your own GLB.</p>
+    <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option></select><span></span></label>
   </section>
   <section><h2>Parts</h2><div class="parts" id="parts"></div></section>
   <section id="edit">
@@ -227,7 +228,8 @@ function setModel(obj, name){
       if (!m.isMeshStandardMaterial){ const n = new THREE.MeshStandardMaterial({color:m.color ?? 0xcccccc, map:m.map ?? null, name:m.name}); m = n; }
       let nm = m.name || o.name || 'Part', i = 2, b = nm; while (names.has(nm)) nm = `${b} ${i++}`;
       m.name = nm; names.add(nm); seen.set(m.uuid, m);
-      parts.push({mat:m, label:nm, options:[], orig:look(m)});
+      const pretty = nm.replace(/[_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+      parts.push({mat:m, label:pretty, options:[], orig:look(m)});
       return m;
     });
     if (o.material.length === 1) o.material = o.material[0];
@@ -370,11 +372,40 @@ $('exHtml').onclick = async () => {
 };
 $('copyEmbed').onclick = async () => { try { await navigator.clipboard.writeText($('embed').textContent); toast('Embed code copied'); } catch { toast('Select the code below and copy it'); } };
 
-setModel(sampleLamp(), 'Sample: table lamp. Open or drop your own GLB.');
-// starter choices so the sample shows how visitor options work
-parts[0].options = [{name:'Oak', ...look(parts[0].mat)}, {name:'Black', color:'#222326', rough:0.4, metal:0, tex:null, repeat:1}, {name:'Terrazzo', color:'#ffffff', rough:0.6, metal:0, tex:SAMPLES[3].src, repeat:1}];
-parts[2].options = [{name:'Ivory', ...look(parts[2].mat)}, {name:'Linen', color:'#ffffff', rough:0.95, metal:0, tex:SAMPLES[1].src, repeat:2}, {name:'Cobalt', color:'#2f5bff', rough:0.85, metal:0, tex:null, repeat:1}];
-syncScene(); refreshUI();
+// ---------- built-in examples (#lamp, #cap) ----------
+const EXAMPLES = {
+  lamp: {title:'Table lamp', file:'table-lamp'},
+  cap: {title:'Strapback cap', file:'cap-strapback', url:'models/cap-strapback.glb'},
+};
+function loadLamp(){
+  setModel(sampleLamp(), 'Sample: table lamp. Open or drop your own GLB.');
+  // starter choices so the sample shows how visitor options work
+  parts[0].options = [{name:'Oak', ...look(parts[0].mat)}, {name:'Black', color:'#222326', rough:0.4, metal:0, tex:null, repeat:1}, {name:'Terrazzo', color:'#ffffff', rough:0.6, metal:0, tex:SAMPLES[3].src, repeat:1}];
+  parts[2].options = [{name:'Ivory', ...look(parts[2].mat)}, {name:'Linen', color:'#ffffff', rough:0.95, metal:0, tex:SAMPLES[1].src, repeat:2}, {name:'Cobalt', color:'#2f5bff', rough:0.85, metal:0, tex:null, repeat:1}];
+  syncScene(); refreshUI();
+}
+async function loadExample(key){
+  const ex = EXAMPLES[key] || EXAMPLES.lamp;
+  $('example').value = EXAMPLES[key] ? key : 'lamp';
+  fileBase = ex.file; $('title').value = ex.title;
+  if (!ex.url){ loadLamp(); return; }
+  $('modelName').textContent = 'Loading ' + ex.title.toLowerCase() + '…';
+  try {
+    const res = await fetch(ex.url); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), chunks = []; let got = 0;
+    for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+      $('modelName').textContent = `Loading ${ex.title.toLowerCase()}… ${(got / 1048576).toFixed(1)}${total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`; }
+    const buf = await new Blob(chunks).arrayBuffer();
+    loadGLB(buf, ex.title + ' (example)', () => { syncScene(); refreshUI(); });
+  } catch (e){
+    $('modelName').textContent = 'Could not load the ' + ex.title.toLowerCase() + ' here. Open a GLB instead.';
+    toast('Example not available: ' + (e?.message || e));
+    if (!root) loadLamp();
+  }
+}
+$('example').onchange = e => { try { history.replaceState(null, '', '#' + e.target.value); } catch {} loadExample(e.target.value); };
+addEventListener('hashchange', () => loadExample(location.hash.slice(1)));
+loadExample(location.hash.slice(1));
 </script>
 </body>
 </html>

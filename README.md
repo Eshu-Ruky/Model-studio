@@ -5,8 +5,14 @@ Recolor and texture GLB/glTF models in the browser, set up colour and material c
 ## Live editor
 https://eshu-ruky.github.io/Model-studio/ (deployed by GitHub Actions on every push to `main`).
 
+## Examples
+Open an example from the **Example** menu, or link straight to it:
+- https://eshu-ruky.github.io/Model-studio/#lamp (table lamp, built in)
+- https://eshu-ruky.github.io/Model-studio/#cap (strapback cap, `models/cap-strapback.glb`)
+
 ## Files
 - `dist/index.html`: the editor (built file; open it from any web server).
+- `models/`: example models, copied into `dist/models/` by the build.
 - `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
 
 ## Workflow
