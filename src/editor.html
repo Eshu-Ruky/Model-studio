@@ -244,12 +244,18 @@ function setModel(obj, name){
   const h = size.y * s, w = Math.max(size.x, size.z) * s;
   shadow.scale.set(w * 1.6, w * 1.6, 1); controls.target.set(0, h / 2, 0); camera.position.set(0, h * 0.7, 4.6); controls.update();
   // panels named like crown_panel_1, crown_panel_2 … form one group (e.g. "Crown")
+  // a material's glTF extras {"group": "crown"} (Blender custom property "group") puts it in that group;
+  // otherwise panels named like crown_panel_1 group by their prefix
   const byPrefix = new Map();
-  for (const p of parts){ const m = p.mat.name.match(/^(.+?)[_ -]*panel[_ -]*\d+$/i); if (m) (byPrefix.get(m[1]) ?? byPrefix.set(m[1], []).get(m[1])).push(p); }
+  for (const p of parts){
+    const key = p.mat.userData?.group || p.mat.name.match(/^(.+?)[_ -]*panel[_ -]*\d+$/i)?.[1];
+    if (key) (byPrefix.get(key) ?? byPrefix.set(key, []).get(key)).push(p);
+  }
   for (const [pre, members] of byPrefix) if (members.length > 1)
     groups.push({group:true, key:pre, mat:members[0].mat, mats:members.map(p => p.mat), members, label:pretty(pre), options:[], orig:members.map(p => p.orig[0])});
   $('splitRow').hidden = !groups.length; $('split').checked = false;
-  $('splitText').textContent = groups.length ? `Colour ${groups.map(g => g.label.toLowerCase()).join(' and ')} panels separately` : '';
+  const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
+  $('splitText').textContent = groups.length ? `Colour ${groups.map(g => g.label.toLowerCase()).join(' and ')} ${groups.every(allPanels) ? 'panels' : 'parts'} separately` : '';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
   select(shown()[0]);
 }
@@ -318,10 +324,10 @@ const swatchCss = L => L.tex ? `background:${L.color} url('${L.tex}') center/cov
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refreshUI(){
   const list = shown();
-  $('parts').innerHTML = list.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${[p.group ? p.mats.length + ' panels' : '', p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">No parts found in this model.</p>';
+  $('parts').innerHTML = list.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${[p.group ? p.mats.length + (p.mats.every(m => /panel/i.test(m.name)) ? ' panels' : ' parts') : '', p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">No parts found in this model.</p>';
   if (!sel) return;
   const L = look(sel.mat);
-  $('editTitle').textContent = 'Part: ' + (sel.group ? `${sel.label} (all ${sel.mats.length} panels)` : pretty(sel.mat.name));
+  $('editTitle').textContent = 'Part: ' + (sel.group ? `${sel.label} (all ${sel.mats.length} ${sel.mats.every(m => /panel/i.test(m.name)) ? 'panels' : 'parts'})` : pretty(sel.mat.name));
   if (document.activeElement !== $('pLabel')) $('pLabel').value = sel.label;
   $('pColor').value = L.color; if (document.activeElement !== $('pHex')) $('pHex').value = L.color;
   $('pRough').value = L.rough; $('oRough').textContent = (+L.rough).toFixed(2);
