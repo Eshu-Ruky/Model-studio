@@ -10,6 +10,7 @@ Target: SQLite (Postgres notes are in each file). All files are additive and saf
 | `003_create_logos.sql` | `logos` (type CHECK, UNIQUE `image_hash`, repo-relative `image_path` under `assets/logos/`) |
 | `004_indexes.sql` | Indexes for the common queries |
 | `005_seed_leagues.sql` | Seeds NHL, NFL, MLB, NBA |
+| `006_integrity.sql` | UNIQUE index on `logos.image_path` |
 
 Try them on a throwaway database (in-memory or a temp file):
 
