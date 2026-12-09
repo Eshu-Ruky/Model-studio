@@ -288,7 +288,12 @@ async function openFile(f){
   if (ext === 'html' || ext === 'htm'){
     const m = (await f.text()).match(/<script type="application\/json" id="studio-data">([\s\S]*?)<\/script>/);
     if (!m) return toast('That HTML file is not a Model Studio viewer.');
-    const D = JSON.parse(m[1]), bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
+    let D, bytes;
+    try { D = JSON.parse(m[1]); bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0)); } catch { return toast('That viewer file is damaged and could not be read.'); }
+    // only accept plain hex colours and embedded images; clamp numbers, so a hand-edited file cannot inject markup
+    const clamp = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, +v)) : d;
+    const okTex = s => typeof s === 'string' && /^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]*$/i.test(s);
+    for (const p of D.parts || []) p.options = (Array.isArray(p.options) ? p.options : []).filter(o => o && /^#[0-9a-f]{6}$/i.test(o.color)).map(o => ({name:String(o.name ?? 'Choice').slice(0, 60), color:o.color, rough:clamp(o.rough, 0, 1, 0.5), metal:clamp(o.metal, 0, 1, 0), tex:okTex(o.tex) ? o.tex : null, repeat:clamp(o.repeat, 0.25, 8, 1)}));
     loadGLB(bytes.buffer, f.name, () => {
       for (const p of D.parts || []){
         const names = p.mats || [p.mat];
