@@ -69,12 +69,13 @@ output{font-variant-numeric:tabular-nums;color:var(--mute);font-size:var(--text-
 .ck .sub{display:block}
 pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-size:var(--text-xs);overflow-x:auto;margin:var(--s3) 0;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
 .empty{color:var(--mute);font-size:var(--text-sm);margin:var(--s3) 0;padding:var(--s4);border:1px dashed var(--line);border-radius:var(--r-md);background:color-mix(in srgb,var(--stage) 35%,transparent);text-align:center}
-.credit{margin:0;padding:var(--s4);font-size:var(--text-xs);color:var(--mute)}
-.credit a{color:var(--mute);text-decoration:underline}
+.credit{margin:0;padding:calc(var(--s4) - 14px) var(--s4);font-size:var(--text-xs);color:var(--mute)}
+.credit a{display:inline-block;padding:14px 0;color:var(--mute);text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:var(--s5);transform:translate(-50%,var(--s5));background:var(--ink);color:var(--surface);padding:var(--s3) var(--s4);border-radius:var(--r-md);opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:860px){body{display:block;overflow:auto}#stage{height:58vh;position:sticky;top:0;z-index:1}#sheet{height:auto;border-left:0}}
+@media(max-width:480px){#hint{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - var(--s8))}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
