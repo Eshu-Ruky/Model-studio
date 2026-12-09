@@ -14,6 +14,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ecebe8,#141518);--stage:light-dark(#dcdad5,#1d1e22);--sheet:light-dark(#fbfaf8,#1a1b1f);--ink:light-dark(#17181b,#eceae6);--mute:light-dark(#62646b,#a2a3a9);--line:light-dark(#dedbd5,#2d2e34);--acc:#2f5bff;--accs:light-dark(#e6ebff,#1f2850)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 360px;overflow:hidden}
 h1,h2{font-family:"Space Grotesk",Inter,sans-serif;margin:0;font-weight:600}
@@ -78,7 +79,7 @@ pre{background:var(--stage);border-radius:10px;padding:10px;font-size:12px;overf
     <p class="sub" id="modelName">Sample: table lamp. Open or drop your own GLB.</p>
     <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option></select><span></span></label>
   </section>
-  <section><h2>Parts</h2><div class="parts" id="parts"></div></section>
+  <section><h2>Parts</h2><label class="ck" id="splitRow" hidden><input type="checkbox" id="split"> <span id="splitText">Colour panels separately</span></label><div class="parts" id="parts"></div></section>
   <section id="edit">
     <h2 id="editTitle">Part</h2>
     <label class="f"><span>Visitor label</span><input type="text" id="pLabel"><span></span></label>
@@ -122,7 +123,7 @@ import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const VIEWER = "\u003c!DOCTYPE html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n\u003ctitle>__TITLE__\u003c/title>\n\u003cstyle>\n:root{color-scheme:light dark;--bg:#ecebe8;--ink:#17181b;--card:rgba(255,255,255,.88);--line:rgba(0,0,0,.12);--acc:#2f5bff}\n@media(prefers-color-scheme:dark){:root{--bg:#141518;--ink:#eceae6;--card:rgba(30,31,36,.88);--line:rgba(255,255,255,.16)}}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nhtml,body{margin:0;height:100%}\nbody{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;overflow:hidden}\nbody.clear{background:transparent}\n#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}\n#c:active{cursor:grabbing}\n#tools{position:fixed;top:12px;right:12px;display:flex;gap:6px}\n#tools button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}\n#tools button:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}\n#tools svg{width:18px;height:18px}\n#panel{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(10px)}\n#panel:empty{display:none}\n.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.row b{font-weight:600;font-size:13px;min-width:64px}\n.sws{display:flex;gap:7px;flex-wrap:wrap}\n.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;background-size:cover;background-position:center}\n.sw.on{box-shadow:0 0 0 2px var(--acc)}\n#msg{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;opacity:.7;pointer-events:none}\n\u003c/style>\n\u003cscript type=\"importmap\">{\"imports\":{\"three\":\"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js\",\"three/addons/\":\"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/\"}}\u003c/script>\n\u003c/head>\n\u003cbody>\n\u003ccanvas id=\"c\" aria-label=\"3D model, drag to rotate, scroll to zoom\">\u003c/canvas>\n\u003cdiv id=\"msg\">Loading model…\u003c/div>\n\u003cdiv id=\"tools\">\n  \u003cbutton id=\"spin\" title=\"Pause rotation\" aria-label=\"Pause rotation\">\u003csvg viewBox=\"0 0 24 24\" fill=\"currentColor\">\u003crect x=\"6\" y=\"5\" width=\"4\" height=\"14\"/>\u003crect x=\"14\" y=\"5\" width=\"4\" height=\"14\"/>\u003c/svg>\u003c/button>\n  \u003cbutton id=\"shot\" title=\"Save picture\" aria-label=\"Save picture\">\u003csvg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\u003cpath d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/>\u003ccircle cx=\"12\" cy=\"13\" r=\"3.5\"/>\u003c/svg>\u003c/button>\n  \u003cbutton id=\"dl\" title=\"Download 3D model\" aria-label=\"Download 3D model\" hidden>\u003csvg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\u003cpath d=\"M12 4v11m-5-5 5 5 5-5M5 20h14\"/>\u003c/svg>\u003c/button>\n\u003c/div>\n\u003cdiv id=\"panel\">\u003c/div>\n\u003cscript type=\"application/json\" id=\"studio-data\">__DATA__\u003c/script>\n\u003cscript type=\"module\">\nimport * as THREE from 'three';\nimport {OrbitControls} from 'three/addons/controls/OrbitControls.js';\nimport {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';\nimport {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';\nimport {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';\n\nconst D = JSON.parse(document.getElementById('studio-data').textContent);\nconst $ = id => document.getElementById(id);\nconst canvas = $('c');\nif (D.bg === 'transparent') document.body.classList.add('clear');\nelse if (D.bg) document.body.style.background = D.bg;\n\nconst renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});\nrenderer.setPixelRatio(Math.min(devicePixelRatio, 2));\nrenderer.toneMapping = THREE.ACESFilmicToneMapping;\nrenderer.outputColorSpace = THREE.SRGBColorSpace;\nconst scene = new THREE.Scene();\nscene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;\nconst camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);\nconst controls = new OrbitControls(camera, canvas);\ncontrols.enableDamping = true;\ncontrols.autoRotate = D.autoRotate !== false;\ncontrols.autoRotateSpeed = D.speed ?? 2;\ncontrols.enablePan = false;\n\n// soft contact shadow\nconst sc = document.createElement('canvas'); sc.width = sc.height = 128;\nconst g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);\ngr.addColorStop(0,'rgba(0,0,0,.35)'); gr.addColorStop(1,'rgba(0,0,0,0)');\ng.fillStyle = gr; g.fillRect(0,0,128,128);\nconst shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));\nshadow.rotation.x = -Math.PI/2; scene.add(shadow);\n\nconst texCache = new Map();\nfunction tex(src, rep){\n  let t = texCache.get(src);\n  if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => pend.forEach(x => x.needsUpdate = true)); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }\n  const b = t; t = new THREE.Texture(); t.source = b.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;\n}\nfunction applyLook(m, L){\n  m.color.set(L.color);\n  if ('roughness' in m) m.roughness = L.rough;\n  if ('metalness' in m) m.metalness = L.metal;\n  m.map = L.tex ? tex(L.tex, L.repeat || 1) : null;\n  m.needsUpdate = true;\n}\n\nlet root;\nconst bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));\nnew GLTFLoader().parse(bytes.buffer, '', gltf => {\n  root = gltf.scene;\n  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());\n  const s = 2 / Math.max(size.x, size.y, size.z);\n  const holder = new THREE.Group(); holder.scale.setScalar(s);\n  root.position.set(-ctr.x, -box.min.y, -ctr.z); holder.add(root); scene.add(holder);\n  const h = size.y * s, w = Math.max(size.x, size.z) * s;\n  shadow.scale.set(w * 1.6, w * 1.6, 1);\n  const withPanel = (D.parts || []).some(p => p.options?.length);\n  controls.target.set(0, h * (withPanel ? 0.36 : 0.5), 0);\n  camera.position.set(0, h * 0.7, withPanel ? 5.2 : 4.6);\n  $('msg').remove();\n  const mats = new Map();\n  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.set(m.name, m)); });\n  const panel = $('panel');\n  for (const p of D.parts || []){\n    const m = mats.get(p.mat); if (!m || !p.options?.length) continue;\n    const row = document.createElement('div'); row.className = 'row';\n    const b = document.createElement('b'); b.textContent = p.label; row.append(b);\n    const sws = document.createElement('div'); sws.className = 'sws';\n    p.options.forEach(L => {\n      const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);\n      sw.style.background = L.color;\n      if (L.tex){ sw.style.backgroundImage = `url(\"${L.tex}\")`; sw.style.backgroundBlendMode = 'multiply'; }\n      sw.onclick = () => { applyLook(m, L); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };\n      sws.append(sw);\n    });\n    row.append(sws); panel.append(row);\n  }\n}, e => { $('msg').textContent = 'Could not load the model.'; console.error(e); });\n\nfunction resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }\naddEventListener('resize', resize); resize();\nrenderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });\n\nconst spin = $('spin');\nconst icons = {pause: spin.innerHTML, play: '\u003csvg viewBox=\"0 0 24 24\" fill=\"currentColor\">\u003cpath d=\"M7 5v14l12-7z\"/>\u003c/svg>'};\nfunction setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation' : 'Rotate'; spin.setAttribute('aria-label', spin.title); }\nsetSpin(controls.autoRotate);\nspin.onclick = () => setSpin(!controls.autoRotate);\nfunction save(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }\nconst fname = (D.title || 'model').replace(/[^\\w-]+/g, '-').toLowerCase();\n$('shot').onclick = () => canvas.toBlob(b => save(b, fname + '.png'));\nif (D.allowDownload){\n  $('dl').hidden = false;\n  $('dl').onclick = () => root && new GLTFExporter().parse(root, r => save(new Blob([r], {type:'model/gltf-binary'}), fname + '.glb'), console.error, {binary:true});\n}\n\u003c/script>\n\u003c/body>\n\u003c/html>\n";
+const VIEWER = "\u003c!DOCTYPE html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n\u003ctitle>__TITLE__\u003c/title>\n\u003cstyle>\n:root{color-scheme:light dark;--bg:#ecebe8;--ink:#17181b;--card:rgba(255,255,255,.88);--line:rgba(0,0,0,.12);--acc:#2f5bff}\n@media(prefers-color-scheme:dark){:root{--bg:#141518;--ink:#eceae6;--card:rgba(30,31,36,.88);--line:rgba(255,255,255,.16)}}\n*{box-sizing:border-box}\n[hidden]{display:none!important}\nhtml,body{margin:0;height:100%}\nbody{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;overflow:hidden}\nbody.clear{background:transparent}\n#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}\n#c:active{cursor:grabbing}\n#tools{position:fixed;top:12px;right:12px;display:flex;gap:6px}\n#tools button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}\n#tools button:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}\n#tools svg{width:18px;height:18px}\n#panel{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(10px)}\n#panel:empty{display:none}\n.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.row b{font-weight:600;font-size:13px;min-width:64px}\n.sws{display:flex;gap:7px;flex-wrap:wrap}\n.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;background-size:cover;background-position:center}\n.sw.on{box-shadow:0 0 0 2px var(--acc)}\n#msg{position:fixed;inset:0;display:grid;place-items:center;font-size:14px;opacity:.7;pointer-events:none}\n\u003c/style>\n\u003cscript type=\"importmap\">{\"imports\":{\"three\":\"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js\",\"three/addons/\":\"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/\"}}\u003c/script>\n\u003c/head>\n\u003cbody>\n\u003ccanvas id=\"c\" aria-label=\"3D model, drag to rotate, scroll to zoom\">\u003c/canvas>\n\u003cdiv id=\"msg\">Loading model…\u003c/div>\n\u003cdiv id=\"tools\">\n  \u003cbutton id=\"spin\" title=\"Pause rotation\" aria-label=\"Pause rotation\">\u003csvg viewBox=\"0 0 24 24\" fill=\"currentColor\">\u003crect x=\"6\" y=\"5\" width=\"4\" height=\"14\"/>\u003crect x=\"14\" y=\"5\" width=\"4\" height=\"14\"/>\u003c/svg>\u003c/button>\n  \u003cbutton id=\"shot\" title=\"Save picture\" aria-label=\"Save picture\">\u003csvg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\u003cpath d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/>\u003ccircle cx=\"12\" cy=\"13\" r=\"3.5\"/>\u003c/svg>\u003c/button>\n  \u003cbutton id=\"dl\" title=\"Download 3D model\" aria-label=\"Download 3D model\" hidden>\u003csvg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\u003cpath d=\"M12 4v11m-5-5 5 5 5-5M5 20h14\"/>\u003c/svg>\u003c/button>\n\u003c/div>\n\u003cdiv id=\"panel\">\u003c/div>\n\u003cscript type=\"application/json\" id=\"studio-data\">__DATA__\u003c/script>\n\u003cscript type=\"module\">\nimport * as THREE from 'three';\nimport {OrbitControls} from 'three/addons/controls/OrbitControls.js';\nimport {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';\nimport {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';\nimport {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';\n\nconst D = JSON.parse(document.getElementById('studio-data').textContent);\nconst $ = id => document.getElementById(id);\nconst canvas = $('c');\nif (D.bg === 'transparent') document.body.classList.add('clear');\nelse if (D.bg) document.body.style.background = D.bg;\n\nconst renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});\nrenderer.setPixelRatio(Math.min(devicePixelRatio, 2));\nrenderer.toneMapping = THREE.ACESFilmicToneMapping;\nrenderer.outputColorSpace = THREE.SRGBColorSpace;\nconst scene = new THREE.Scene();\nscene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;\nconst camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);\nconst controls = new OrbitControls(camera, canvas);\ncontrols.enableDamping = true;\ncontrols.autoRotate = D.autoRotate !== false;\ncontrols.autoRotateSpeed = D.speed ?? 2;\ncontrols.enablePan = false;\n\n// soft contact shadow\nconst sc = document.createElement('canvas'); sc.width = sc.height = 128;\nconst g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);\ngr.addColorStop(0,'rgba(0,0,0,.35)'); gr.addColorStop(1,'rgba(0,0,0,0)');\ng.fillStyle = gr; g.fillRect(0,0,128,128);\nconst shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));\nshadow.rotation.x = -Math.PI/2; scene.add(shadow);\n\nconst texCache = new Map();\nfunction tex(src, rep){\n  let t = texCache.get(src);\n  if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => pend.forEach(x => x.needsUpdate = true)); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }\n  const b = t; t = new THREE.Texture(); t.source = b.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;\n}\nfunction applyLook(m, L){\n  m.color.set(L.color);\n  if ('roughness' in m) m.roughness = L.rough;\n  if ('metalness' in m) m.metalness = L.metal;\n  m.map = L.tex ? tex(L.tex, L.repeat || 1) : null;\n  m.needsUpdate = true;\n}\n\nlet root;\nconst bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));\nnew GLTFLoader().parse(bytes.buffer, '', gltf => {\n  root = gltf.scene;\n  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());\n  const s = 2 / Math.max(size.x, size.y, size.z);\n  const holder = new THREE.Group(); holder.scale.setScalar(s);\n  root.position.set(-ctr.x, -box.min.y, -ctr.z); holder.add(root); scene.add(holder);\n  const h = size.y * s, w = Math.max(size.x, size.z) * s;\n  shadow.scale.set(w * 1.6, w * 1.6, 1);\n  const withPanel = (D.parts || []).some(p => p.options?.length);\n  controls.target.set(0, h * (withPanel ? 0.36 : 0.5), 0);\n  camera.position.set(0, h * 0.7, withPanel ? 5.2 : 4.6);\n  $('msg').remove();\n  const mats = new Map();\n  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.set(m.name, m)); });\n  const panel = $('panel');\n  for (const p of D.parts || []){\n    const ms = (p.mats || [p.mat]).map(n => mats.get(n)).filter(Boolean); if (!ms.length || !p.options?.length) continue;\n    const row = document.createElement('div'); row.className = 'row';\n    const b = document.createElement('b'); b.textContent = p.label; row.append(b);\n    const sws = document.createElement('div'); sws.className = 'sws';\n    p.options.forEach(L => {\n      const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);\n      sw.style.background = L.color;\n      if (L.tex){ sw.style.backgroundImage = `url(\"${L.tex}\")`; sw.style.backgroundBlendMode = 'multiply'; }\n      sw.onclick = () => { ms.forEach(m => applyLook(m, L)); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };\n      sws.append(sw);\n    });\n    row.append(sws); panel.append(row);\n  }\n}, e => { $('msg').textContent = 'Could not load the model.'; console.error(e); });\n\nfunction resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }\naddEventListener('resize', resize); resize();\nrenderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });\n\nconst spin = $('spin');\nconst icons = {pause: spin.innerHTML, play: '\u003csvg viewBox=\"0 0 24 24\" fill=\"currentColor\">\u003cpath d=\"M7 5v14l12-7z\"/>\u003c/svg>'};\nfunction setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation' : 'Rotate'; spin.setAttribute('aria-label', spin.title); }\nsetSpin(controls.autoRotate);\nspin.onclick = () => setSpin(!controls.autoRotate);\nfunction save(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }\nconst fname = (D.title || 'model').replace(/[^\\w-]+/g, '-').toLowerCase();\n$('shot').onclick = () => canvas.toBlob(b => save(b, fname + '.png'));\nif (D.allowDownload){\n  $('dl').hidden = false;\n  $('dl').onclick = () => root && new GLTFExporter().parse(root, r => save(new Blob([r], {type:'model/gltf-binary'}), fname + '.glb'), console.error, {binary:true});\n}\n\u003c/script>\n\u003c/body>\n\u003c/html>\n";
 const $ = id => document.getElementById(id);
 const toastEl = $('toast'); let tT;
 const toast = s => { toastEl.textContent = s; toastEl.classList.add('show'); clearTimeout(tT); tT = setTimeout(() => toastEl.classList.remove('show'), 2600); };
@@ -182,7 +183,11 @@ new ResizeObserver(resize).observe(stage);
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
 // ---------- model & parts ----------
-let root = null, holder = null, parts = [], sel = null, fileBase = 'table-lamp';
+let root = null, holder = null, parts = [], groups = [], sel = null, fileBase = 'table-lamp';
+const pretty = nm => nm.replace(/[_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+// the parts list as shown: grouped panels (e.g. Crown) unless 'separately' is ticked
+const shown = () => { if ($('split').checked || !groups.length) return parts; const out = []; for (const p of parts){ const g = groups.find(g => g.members.includes(p)); if (!g) out.push(p); else if (g.members[0] === p) out.push(g); } return out; };
+const applyAll = (p, L) => p.mats.forEach(m => applyLook(m, L));
 const texCache = new Map();
 function makeTex(src, rep){
   let base = texCache.get(src);
@@ -219,7 +224,7 @@ function sampleLamp(){
 
 function setModel(obj, name){
   if (holder){ scene.remove(holder); }
-  root = obj; holder = new THREE.Group(); parts = []; sel = null;
+  root = obj; holder = new THREE.Group(); parts = []; groups = []; sel = null;
   const seen = new Map(), names = new Set();
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -228,8 +233,7 @@ function setModel(obj, name){
       if (!m.isMeshStandardMaterial){ const n = new THREE.MeshStandardMaterial({color:m.color ?? 0xcccccc, map:m.map ?? null, name:m.name}); m = n; }
       let nm = m.name || o.name || 'Part', i = 2, b = nm; while (names.has(nm)) nm = `${b} ${i++}`;
       m.name = nm; names.add(nm); seen.set(m.uuid, m);
-      const pretty = nm.replace(/[_]+/g, ' ').replace(/^./, c => c.toUpperCase());
-      parts.push({mat:m, label:pretty, options:[], orig:look(m)});
+      parts.push({mat:m, mats:[m], label:pretty(nm), options:[], orig:[look(m)]});
       return m;
     });
     if (o.material.length === 1) o.material = o.material[0];
@@ -239,8 +243,15 @@ function setModel(obj, name){
   holder.scale.setScalar(s); root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)); holder.add(root); scene.add(holder);
   const h = size.y * s, w = Math.max(size.x, size.z) * s;
   shadow.scale.set(w * 1.6, w * 1.6, 1); controls.target.set(0, h / 2, 0); camera.position.set(0, h * 0.7, 4.6); controls.update();
+  // panels named like crown_panel_1, crown_panel_2 … form one group (e.g. "Crown")
+  const byPrefix = new Map();
+  for (const p of parts){ const m = p.mat.name.match(/^(.+?)[_ -]*panel[_ -]*\d+$/i); if (m) (byPrefix.get(m[1]) ?? byPrefix.set(m[1], []).get(m[1])).push(p); }
+  for (const [pre, members] of byPrefix) if (members.length > 1)
+    groups.push({group:true, key:pre, mat:members[0].mat, mats:members.map(p => p.mat), members, label:pretty(pre), options:[], orig:members.map(p => p.orig[0])});
+  $('splitRow').hidden = !groups.length; $('split').checked = false;
+  $('splitText').textContent = groups.length ? `Colour ${groups.map(g => g.label.toLowerCase()).join(' and ')} panels separately` : '';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
-  select(parts[0]);
+  select(shown()[0]);
 }
 
 function loadGLB(buf, name, cb){
@@ -257,7 +268,12 @@ async function openFile(f){
     if (!m) return toast('That HTML file is not a Model Studio viewer.');
     const D = JSON.parse(m[1]), bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
     loadGLB(bytes.buffer, f.name, () => {
-      for (const p of D.parts || []){ const q = parts.find(x => x.mat.name === p.mat); if (q){ q.label = p.label; q.options = p.options; } }
+      for (const p of D.parts || []){
+        const names = p.mats || [p.mat];
+        const g = names.length > 1 && groups.find(g => g.mats.length === names.length && g.mats.every(m => names.includes(m.name)));
+        if (g){ g.label = p.label; g.options = p.options; continue; }
+        const q = parts.find(x => x.mat.name === names[0]); if (q){ q.label = p.label; q.options = p.options; if (groups.some(g => g.members.includes(q))) $('split').checked = true; }
+      }
       $('title').value = D.title || ''; $('auto').checked = D.autoRotate !== false; $('speed').value = D.speed ?? 2;
       $('clear').checked = D.bg === 'transparent'; if (D.bg && D.bg !== 'transparent') $('bg').value = $('bgHex').value = D.bg;
       $('allowDl').checked = !!D.allowDownload; syncScene(); refreshUI(); toast('Viewer opened for editing');
@@ -288,23 +304,24 @@ canvas.addEventListener('pointerup', e => {
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObject(root, true)[0]; if (!hit) return;
   const m = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material;
-  select(parts.find(p => p.mat === m));
+  select(shown().find(p => p.mats.includes(m)));
 });
 function flash(m){
   if (!m.emissive) return; const e0 = m.emissive.clone(), t0 = performance.now();
   const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500); m.emissive.copy(e0).lerp(new THREE.Color('#2f5bff'), k * 0.6); if (k > 0) requestAnimationFrame(step); else m.emissive.copy(e0); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) step();
 }
-function select(p){ if (!p) return; sel = p; flash(p.mat); refreshUI(); }
+function select(p){ if (!p) return; sel = p; p.mats.forEach(flash); refreshUI(); }
 
 // ---------- UI ----------
 const swatchCss = L => L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refreshUI(){
-  $('parts').innerHTML = parts.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''}</small></button>`).join('') || '<p class="empty">No parts found in this model.</p>';
+  const list = shown();
+  $('parts').innerHTML = list.map((p, i) => `<button class="part${p === sel ? ' on' : ''}" data-i="${i}"><i style="${swatchCss(look(p.mat))}"></i><span>${esc(p.label)}</span><small>${[p.group ? p.mats.length + ' panels' : '', p.options.length ? p.options.length + ' choice' + (p.options.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">No parts found in this model.</p>';
   if (!sel) return;
   const L = look(sel.mat);
-  $('editTitle').textContent = 'Part: ' + sel.mat.name;
+  $('editTitle').textContent = 'Part: ' + (sel.group ? `${sel.label} (all ${sel.mats.length} panels)` : pretty(sel.mat.name));
   if (document.activeElement !== $('pLabel')) $('pLabel').value = sel.label;
   $('pColor').value = L.color; if (document.activeElement !== $('pHex')) $('pHex').value = L.color;
   $('pRough').value = L.rough; $('oRough').textContent = (+L.rough).toFixed(2);
@@ -316,16 +333,21 @@ function refreshUI(){
   $('texs').list = texs;
   $('chips').innerHTML = sel.options.map((o, i) => `<span class="chip"><i style="${swatchCss(o)}"></i><input aria-label="Choice name" data-n="${i}" value="${esc(o.name)}"><button data-x="${i}" aria-label="Remove ${esc(o.name)}">✕</button></span>`).join('') || '<p class="empty">No choices yet: visitors won\'t see this part in the picker.</p>';
 }
-$('parts').onclick = e => { const b = e.target.closest('.part'); if (b) select(parts[b.dataset.i]); };
-const edit = fn => { if (!sel) return; const L = look(sel.mat); fn(L); applyLook(sel.mat, L); refreshUI(); };
+$('parts').onclick = e => { const b = e.target.closest('.part'); if (b) select(shown()[b.dataset.i]); };
+$('split').onchange = () => {
+  // keep the selection on the same piece of the model when switching
+  const list = shown();
+  select(list.includes(sel) ? sel : list.find(p => p.mats.includes(sel?.mat)) || list[0]);
+};
+const edit = fn => { if (!sel) return; const L = look(sel.mat); fn(L); applyAll(sel, L); refreshUI(); };
 $('pColor').oninput = e => edit(L => L.color = e.target.value);
 $('pHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) edit(L => L.color = e.target.value); };
 $('pRough').oninput = e => edit(L => L.rough = +e.target.value);
 $('pMetal').oninput = e => edit(L => L.metal = +e.target.value);
 $('pRep').oninput = e => edit(L => L.repeat = +e.target.value);
-$('pLabel').oninput = e => { if (sel){ sel.label = e.target.value || sel.mat.name; refreshUI(); } };
+$('pLabel').oninput = e => { if (sel){ sel.label = e.target.value || pretty(sel.group ? sel.key : pretty(sel.mat.name)); refreshUI(); } };
 $('texs').onclick = e => { const b = e.target.closest('.tx'); if (b) edit(L => { L.tex = $('texs').list[b.dataset.t].src; if (L.tex && L.color === '#000000') L.color = '#ffffff'; }); };
-$('reset').onclick = () => { if (sel){ applyLook(sel.mat, sel.orig); refreshUI(); } };
+$('reset').onclick = () => { if (sel){ sel.mats.forEach((m, i) => applyLook(m, sel.orig[i])); refreshUI(); } };
 const uploads = [];
 function uploadTex(f){
   const img = new Image(); img.onload = () => {
@@ -340,12 +362,12 @@ function uploadTex(f){
 $('texFile').onchange = e => { if (e.target.files[0] && sel) uploadTex(e.target.files[0]); e.target.value = ''; };
 $('addOpt').onclick = () => {
   if (!sel) return; const L = look(sel.mat);
-  const sname = L.tex ? ([...SAMPLES, ...uploads].find(t => t.src === L.tex)?.name.replace(/\.[^.]+$/, '') || 'Texture') : L.color;
+  const sname = [...SAMPLES, ...uploads].find(t => t.src === L.tex)?.name.replace(/\.[^.]+$/, '') || L.color;
   sel.options.push({name:sname, ...L}); refreshUI(); toast('Choice added');
 };
 $('chips').onclick = e => { const x = e.target.closest('[data-x]'); if (x){ sel.options.splice(+x.dataset.x, 1); refreshUI(); } };
 $('chips').onchange = e => { if (e.target.dataset.n != null) sel.options[+e.target.dataset.n].name = e.target.value || 'Choice'; };
-$('chips').addEventListener('click', e => { if (e.target.closest('.chip i') && sel){ const i = [...$('chips').querySelectorAll('.chip i')].indexOf(e.target); applyLook(sel.mat, sel.options[i]); refreshUI(); } });
+$('chips').addEventListener('click', e => { if (e.target.closest('.chip i') && sel){ const i = [...$('chips').querySelectorAll('.chip i')].indexOf(e.target); applyAll(sel, sel.options[i]); refreshUI(); } });
 
 function syncScene(){
   controls.autoRotate = $('auto').checked; controls.autoRotateSpeed = +$('speed').value; $('oSpeed').textContent = $('speed').value;
@@ -365,7 +387,7 @@ $('exHtml').onclick = async () => {
   if (!root) return; toast('Building viewer…');
   try {
     const D = {title:$('title').value, autoRotate:$('auto').checked, speed:+$('speed').value, bg:$('clear').checked ? 'transparent' : $('bg').value, allowDownload:$('allowDl').checked,
-      parts:parts.filter(p => p.options.length).map(p => ({mat:p.mat.name, label:p.label, options:p.options})), glb:b64(await exportGLB())};
+      parts:shown().filter(p => p.options.length).map(p => ({mat:p.mat.name, mats:p.mats.map(m => m.name), label:p.label, options:p.options})), glb:b64(await exportGLB())};
     const html = VIEWER.replace('__TITLE__', () => esc(D.title || '3D model')).replace('__DATA__', () => JSON.stringify(D).replace(/</g, '\\u003c'));
     saveFile(fileBase + '-viewer.html', new Blob([html], {type:'text/html'}));
   } catch (e){ toast('Export failed: ' + e.message); }

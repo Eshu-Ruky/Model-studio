@@ -105,7 +105,7 @@ new GLTFLoader().parse(bytes.buffer, '', gltf => {
   root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.set(m.name, m)); });
   const panel = $('panel');
   for (const p of D.parts || []){
-    const m = mats.get(p.mat); if (!m || !p.options?.length) continue;
+    const ms = (p.mats || [p.mat]).map(n => mats.get(n)).filter(Boolean); if (!ms.length || !p.options?.length) continue;
     const row = document.createElement('div'); row.className = 'row';
     const b = document.createElement('b'); b.textContent = p.label; row.append(b);
     const sws = document.createElement('div'); sws.className = 'sws';
@@ -113,7 +113,7 @@ new GLTFLoader().parse(bytes.buffer, '', gltf => {
       const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);
       sw.style.background = L.color;
       if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
-      sw.onclick = () => { applyLook(m, L); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
+      sw.onclick = () => { ms.forEach(m => applyLook(m, L)); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
       sws.append(sw);
     });
     row.append(sws); panel.append(row);
