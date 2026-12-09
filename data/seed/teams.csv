@@ -1,6 +1,43 @@
 id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
-1,3,Angels,Los Angeles,2016,,,los-angeles-angels,2026-12-09 08:35:27
-2,3,Angels,California,1965,1996,1,california-angels,2026-12-09 08:35:27
-3,3,Angels,Anaheim,1997,2004,1,anaheim-angels,2026-12-09 08:35:27
-4,3,Angels of Anaheim,Los Angeles,2005,2015,1,los-angeles-angels-of-anaheim,2026-12-09 08:35:27
-5,3,Angels,Los Angeles,1961,1965,1,los-angeles-angels-1961,2026-12-09 08:35:27
+1,3,Angels,Los Angeles,2016,,,los-angeles-angels,2026-12-09 13:16:29
+2,3,Angels,California,1965,1996,1,california-angels,2026-12-09 13:16:29
+3,3,Angels,Anaheim,1997,2004,1,anaheim-angels,2026-12-09 13:16:29
+4,3,Angels of Anaheim,Los Angeles,2005,2015,1,los-angeles-angels-of-anaheim,2026-12-09 13:16:29
+5,3,Angels,Los Angeles,1961,1965,1,los-angeles-angels-1961,2026-12-09 13:16:29
+6,3,Diamondbacks,Arizona,1998,,,arizona-diamondbacks,2026-12-09 13:16:29
+7,3,Athletics,,2025,,,athletics,2026-12-09 13:16:29
+8,3,Braves,Atlanta,1966,,,atlanta-braves,2026-12-09 13:16:29
+9,3,Orioles,Baltimore,1954,,,baltimore-orioles,2026-12-09 13:16:29
+10,3,Red Sox,Boston,1908,,,boston-red-sox,2026-12-09 13:16:29
+11,3,Cubs,Chicago,1903,,,chicago-cubs,2026-12-09 13:16:29
+12,3,White Sox,Chicago,1904,,,chicago-white-sox,2026-12-09 13:16:29
+13,3,White Stockings,Chicago,1901,1904,12,chicago-white-stockings,2026-12-09 13:16:29
+14,3,Reds,Cincinnati,1968,,,cincinnati-reds,2026-12-09 13:16:29
+15,3,Redlegs/Reds,Cincinnati,1953,1967,14,cincinnati-redlegs-reds,2026-12-09 13:16:29
+18,3,Reds,Cincinnati,1890,1952,14,cincinnati-reds-1890,2026-12-09 13:16:29
+19,3,Guardians,Cleveland,2022,,,cleveland-guardians,2026-12-09 13:16:29
+20,3,Rockies,Colorado,1993,,,colorado-rockies,2026-12-09 13:16:29
+21,3,Tigers,Detroit,1901,,,detroit-tigers,2026-12-09 13:16:29
+22,3,Astros,Houston,2013,,,houston-astros,2026-12-09 13:16:29
+23,3,Astros(NL),Houston,1965,2012,22,houston-astros-nl,2026-12-09 13:16:29
+24,3,Royals,Kansas City,1969,,,kansas-city-royals,2026-12-09 13:16:29
+25,3,Dodgers,Los Angeles,1958,,,los-angeles-dodgers,2026-12-09 13:16:29
+26,3,Marlins,Miami,2012,,,miami-marlins,2026-12-09 13:16:29
+27,3,Marlins,Florida,1993,2011,26,florida-marlins,2026-12-09 13:16:29
+28,3,Brewers,Milwaukee,2000,,,milwaukee-brewers,2026-12-09 13:16:29
+29,3,Brewers(AL),Milwaukee,1970,1994,28,milwaukee-brewers-al,2026-12-09 13:16:29
+30,3,Brewers(AL/NL),Milwaukee,1994,1999,28,milwaukee-brewers-al-nl,2026-12-09 13:16:29
+31,3,Twins,Minnesota,1961,,,minnesota-twins,2026-12-09 13:16:29
+32,3,Mets,New York,1962,,,new-york-mets,2026-12-09 13:16:29
+33,3,Yankees,New York,1913,,,new-york-yankees,2026-12-09 13:16:29
+34,3,Phillies,Philadelphia,1900,,,philadelphia-phillies,2026-12-09 13:16:29
+35,3,Pirates,Pittsburgh,1900,,,pittsburgh-pirates,2026-12-09 13:16:29
+36,3,Padres,San Diego,1969,,,san-diego-padres,2026-12-09 13:16:29
+37,3,Giants,San Francisco,1958,,,san-francisco-giants,2026-12-09 13:16:29
+38,3,Mariners,Seattle,1977,,,seattle-mariners,2026-12-09 13:16:29
+39,3,Cardinals,St. Louis,1900,,,st-louis-cardinals,2026-12-09 13:16:29
+40,3,Rays,Tampa Bay,2008,,,tampa-bay-rays,2026-12-09 13:16:29
+41,3,Devil Rays,Tampa Bay,1998,2007,40,tampa-bay-devil-rays,2026-12-09 13:16:29
+42,3,Rangers,Texas,1972,,,texas-rangers,2026-12-09 13:16:29
+43,3,Blue Jays,Toronto,1977,,,toronto-blue-jays,2026-12-09 13:16:29
+44,3,Nationals,Washington,2005,,,washington-nationals,2026-12-09 13:16:29

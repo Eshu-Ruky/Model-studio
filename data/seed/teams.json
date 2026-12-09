@@ -8,7 +8,7 @@
     "active_to": null,
     "current_team_id": null,
     "slug": "los-angeles-angels",
-    "created_at": "2026-12-09 08:35:27"
+    "created_at": "2026-12-09 13:16:29"
   },
   {
     "id": 2,
@@ -19,7 +19,7 @@
     "active_to": 1996,
     "current_team_id": 1,
     "slug": "california-angels",
-    "created_at": "2026-12-09 08:35:27"
+    "created_at": "2026-12-09 13:16:29"
   },
   {
     "id": 3,
@@ -30,7 +30,7 @@
     "active_to": 2004,
     "current_team_id": 1,
     "slug": "anaheim-angels",
-    "created_at": "2026-12-09 08:35:27"
+    "created_at": "2026-12-09 13:16:29"
   },
   {
     "id": 4,
@@ -41,7 +41,7 @@
     "active_to": 2015,
     "current_team_id": 1,
     "slug": "los-angeles-angels-of-anaheim",
-    "created_at": "2026-12-09 08:35:27"
+    "created_at": "2026-12-09 13:16:29"
   },
   {
     "id": 5,
@@ -52,6 +52,413 @@
     "active_to": 1965,
     "current_team_id": 1,
     "slug": "los-angeles-angels-1961",
-    "created_at": "2026-12-09 08:35:27"
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 6,
+    "league_id": 3,
+    "name": "Diamondbacks",
+    "city": "Arizona",
+    "active_from": 1998,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "arizona-diamondbacks",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 7,
+    "league_id": 3,
+    "name": "Athletics",
+    "city": null,
+    "active_from": 2025,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "athletics",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 8,
+    "league_id": 3,
+    "name": "Braves",
+    "city": "Atlanta",
+    "active_from": 1966,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "atlanta-braves",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 9,
+    "league_id": 3,
+    "name": "Orioles",
+    "city": "Baltimore",
+    "active_from": 1954,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "baltimore-orioles",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 10,
+    "league_id": 3,
+    "name": "Red Sox",
+    "city": "Boston",
+    "active_from": 1908,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "boston-red-sox",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 11,
+    "league_id": 3,
+    "name": "Cubs",
+    "city": "Chicago",
+    "active_from": 1903,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "chicago-cubs",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 12,
+    "league_id": 3,
+    "name": "White Sox",
+    "city": "Chicago",
+    "active_from": 1904,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "chicago-white-sox",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 13,
+    "league_id": 3,
+    "name": "White Stockings",
+    "city": "Chicago",
+    "active_from": 1901,
+    "active_to": 1904,
+    "current_team_id": 12,
+    "slug": "chicago-white-stockings",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 14,
+    "league_id": 3,
+    "name": "Reds",
+    "city": "Cincinnati",
+    "active_from": 1968,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "cincinnati-reds",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 15,
+    "league_id": 3,
+    "name": "Redlegs/Reds",
+    "city": "Cincinnati",
+    "active_from": 1953,
+    "active_to": 1967,
+    "current_team_id": 14,
+    "slug": "cincinnati-redlegs-reds",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 18,
+    "league_id": 3,
+    "name": "Reds",
+    "city": "Cincinnati",
+    "active_from": 1890,
+    "active_to": 1952,
+    "current_team_id": 14,
+    "slug": "cincinnati-reds-1890",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 19,
+    "league_id": 3,
+    "name": "Guardians",
+    "city": "Cleveland",
+    "active_from": 2022,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "cleveland-guardians",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 20,
+    "league_id": 3,
+    "name": "Rockies",
+    "city": "Colorado",
+    "active_from": 1993,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "colorado-rockies",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 21,
+    "league_id": 3,
+    "name": "Tigers",
+    "city": "Detroit",
+    "active_from": 1901,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "detroit-tigers",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 22,
+    "league_id": 3,
+    "name": "Astros",
+    "city": "Houston",
+    "active_from": 2013,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "houston-astros",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 23,
+    "league_id": 3,
+    "name": "Astros(NL)",
+    "city": "Houston",
+    "active_from": 1965,
+    "active_to": 2012,
+    "current_team_id": 22,
+    "slug": "houston-astros-nl",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 24,
+    "league_id": 3,
+    "name": "Royals",
+    "city": "Kansas City",
+    "active_from": 1969,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "kansas-city-royals",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 25,
+    "league_id": 3,
+    "name": "Dodgers",
+    "city": "Los Angeles",
+    "active_from": 1958,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "los-angeles-dodgers",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 26,
+    "league_id": 3,
+    "name": "Marlins",
+    "city": "Miami",
+    "active_from": 2012,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "miami-marlins",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 27,
+    "league_id": 3,
+    "name": "Marlins",
+    "city": "Florida",
+    "active_from": 1993,
+    "active_to": 2011,
+    "current_team_id": 26,
+    "slug": "florida-marlins",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 28,
+    "league_id": 3,
+    "name": "Brewers",
+    "city": "Milwaukee",
+    "active_from": 2000,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "milwaukee-brewers",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 29,
+    "league_id": 3,
+    "name": "Brewers(AL)",
+    "city": "Milwaukee",
+    "active_from": 1970,
+    "active_to": 1994,
+    "current_team_id": 28,
+    "slug": "milwaukee-brewers-al",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 30,
+    "league_id": 3,
+    "name": "Brewers(AL/NL)",
+    "city": "Milwaukee",
+    "active_from": 1994,
+    "active_to": 1999,
+    "current_team_id": 28,
+    "slug": "milwaukee-brewers-al-nl",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 31,
+    "league_id": 3,
+    "name": "Twins",
+    "city": "Minnesota",
+    "active_from": 1961,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "minnesota-twins",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 32,
+    "league_id": 3,
+    "name": "Mets",
+    "city": "New York",
+    "active_from": 1962,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "new-york-mets",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 33,
+    "league_id": 3,
+    "name": "Yankees",
+    "city": "New York",
+    "active_from": 1913,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "new-york-yankees",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 34,
+    "league_id": 3,
+    "name": "Phillies",
+    "city": "Philadelphia",
+    "active_from": 1900,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "philadelphia-phillies",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 35,
+    "league_id": 3,
+    "name": "Pirates",
+    "city": "Pittsburgh",
+    "active_from": 1900,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "pittsburgh-pirates",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 36,
+    "league_id": 3,
+    "name": "Padres",
+    "city": "San Diego",
+    "active_from": 1969,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "san-diego-padres",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 37,
+    "league_id": 3,
+    "name": "Giants",
+    "city": "San Francisco",
+    "active_from": 1958,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "san-francisco-giants",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 38,
+    "league_id": 3,
+    "name": "Mariners",
+    "city": "Seattle",
+    "active_from": 1977,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "seattle-mariners",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 39,
+    "league_id": 3,
+    "name": "Cardinals",
+    "city": "St. Louis",
+    "active_from": 1900,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "st-louis-cardinals",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 40,
+    "league_id": 3,
+    "name": "Rays",
+    "city": "Tampa Bay",
+    "active_from": 2008,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "tampa-bay-rays",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 41,
+    "league_id": 3,
+    "name": "Devil Rays",
+    "city": "Tampa Bay",
+    "active_from": 1998,
+    "active_to": 2007,
+    "current_team_id": 40,
+    "slug": "tampa-bay-devil-rays",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 42,
+    "league_id": 3,
+    "name": "Rangers",
+    "city": "Texas",
+    "active_from": 1972,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "texas-rangers",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 43,
+    "league_id": 3,
+    "name": "Blue Jays",
+    "city": "Toronto",
+    "active_from": 1977,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "toronto-blue-jays",
+    "created_at": "2026-12-09 13:16:29"
+  },
+  {
+    "id": 44,
+    "league_id": 3,
+    "name": "Nationals",
+    "city": "Washington",
+    "active_from": 2005,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "washington-nationals",
+    "created_at": "2026-12-09 13:16:29"
   }
 ]

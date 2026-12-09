@@ -1,3 +1,142 @@
 logo_id,canonical_logo_id,group_size,image_path,team_slug,type,source_category,season_start,season_end,source_url
 143,143,2,assets/logos/mlb/anaheim-angels/alternate-2002-2015.png,anaheim-angels,alternate,Batting Practice Logos,2002,2004,https://www.sportslogos.net/logos/view/xo1daleqesxai8hva6e8p5ogg/Anaheim-Angels-Logo/2002/Batting-Practice-Logo
 144,143,2,assets/logos/mlb/anaheim-angels/alternate-2002-2015.png,los-angeles-angels-of-anaheim,alternate,Batting Practice Logos,2005,,https://www.sportslogos.net/logos/view/321juronfc6yktd2umffx27fn/Los-Angeles-Angels-Logo/2005/Batting-Practice-Logo
+146,146,2,assets/logos/mlb/arizona-diamondbacks/primary-2007-2013.png,arizona-diamondbacks,primary,Primary Logos,2007,2011,https://www.sportslogos.net/logos/view/r4fwhthgqig79ggqhfob1ig2j/Arizona-Diamondbacks-Logo/2007/Primary-Logo
+154,146,2,assets/logos/mlb/arizona-diamondbacks/primary-2007-2013.png,arizona-diamondbacks,alternate,Alternate Logos,2012,2013,https://www.sportslogos.net/logos/view/yqg0kdvrekfpw5k92egqeo9qw/Arizona-Diamondbacks-Logo/2012/Alternate-Logo
+163,163,2,assets/logos/mlb/arizona-diamondbacks/cap-1999-2006.png,arizona-diamondbacks,cap,Cap Logos,1999,2006,https://www.sportslogos.net/logos/view/lklfkbr6k3h6dmecocygg7ehh/Arizona-Diamondbacks-Logo/1999/Cap-Logo
+213,163,2,assets/logos/mlb/arizona-diamondbacks/cap-1999-2006.png,arizona-diamondbacks,alternate,Batting Practice Logos,2001,2006,https://www.sportslogos.net/logos/view/ne2rhptrzm0vvh4h9tnvywq5y/Arizona-Diamondbacks-Logo/2001/Batting-Practice-Logo
+164,164,2,assets/logos/mlb/arizona-diamondbacks/cap-2007-2023.png,arizona-diamondbacks,cap,Cap Logos,2007,2017,https://www.sportslogos.net/logos/view/4uhi6wq7qgwejriaswhzfeh4p/Arizona-Diamondbacks-Logo/2007/Cap-Logo
+170,164,2,assets/logos/mlb/arizona-diamondbacks/cap-2007-2023.png,arizona-diamondbacks,cap,Cap Logos,2020,2023,https://www.sportslogos.net/logos/view/5051992020/Arizona-Diamondbacks-Logo/2020/Cap-Logo
+165,165,2,assets/logos/mlb/arizona-diamondbacks/cap-2007-2017.png,arizona-diamondbacks,cap,Cap Logos,2007,2017,https://www.sportslogos.net/logos/view/pip4qqy4ehdpcz4ca7w75y8ro/Arizona-Diamondbacks-Logo/2007/Cap-Logo
+215,165,2,assets/logos/mlb/arizona-diamondbacks/cap-2007-2017.png,arizona-diamondbacks,alternate,Batting Practice Logos,2007,2013,https://www.sportslogos.net/logos/view/zarl9i1e882fglrb1yb0yzgho/Arizona-Diamondbacks-Logo/2007/Batting-Practice-Logo
+242,242,2,assets/logos/mlb/atlanta-braves/cap-1966-present.png,atlanta-braves,cap,Cap Logos,1966,1971,https://www.sportslogos.net/logos/view/5174231966/Atlanta-Braves-Logo/1966/Cap-Logo
+249,242,2,assets/logos/mlb/atlanta-braves/cap-1966-present.png,atlanta-braves,cap,Cap Logos,2018,,https://www.sportslogos.net/logos/view/5152952018/Atlanta-Braves-Logo/2018/Cap-Logo
+247,247,2,assets/logos/mlb/atlanta-braves/cap-2003-2017.png,atlanta-braves,cap,Cap Logos,2007,2017,https://www.sportslogos.net/logos/view/vhmr5pwkjdd97pmk6yurqwnua/Atlanta-Braves-Logo/2007/Cap-Logo
+297,247,2,assets/logos/mlb/atlanta-braves/cap-2003-2017.png,atlanta-braves,alternate,Batting Practice Logos,2003,2006,https://www.sportslogos.net/logos/view/5151712003/Atlanta-Braves-Logo/2003/Batting-Practice-Logo
+248,248,2,assets/logos/mlb/atlanta-braves/cap-2017-present.png,atlanta-braves,cap,Cap Logos,2017,2017,https://www.sportslogos.net/logos/view/5134942018/Atlanta-Braves-Logo/2017/Cap-Logo
+301,248,2,assets/logos/mlb/atlanta-braves/cap-2017-present.png,atlanta-braves,alternate,Batting Practice Logos,2018,,https://www.sportslogos.net/logos/view/5131442018/Atlanta-Braves-Logo/2018/Batting-Practice-Logo
+397,397,2,assets/logos/mlb/baltimore-orioles/event-2006-2006.gif,baltimore-orioles,event,Event Logos,2006,2006,https://www.sportslogos.net/logos/view/s7rfj7f1qe3aaba09vae/Baltimore-Orioles-Logo/2006/Event-Logo
+2225,397,2,assets/logos/mlb/baltimore-orioles/event-2006-2006.gif,washington-nationals,event,Special Event Logos,2006,2006,https://www.sportslogos.net/logos/view/cg84bsx1gwwt5hehxxzp/Washington-Nationals-Logo/2006/Special-Event-Logo
+436,436,2,assets/logos/mlb/boston-red-sox/cap-1966-1996.png,boston-red-sox,cap,Cap Logos,1966,1974,https://www.sportslogos.net/logos/view/5358911966/Boston-Red-Sox-Logo/1966/Cap-Logo
+438,436,2,assets/logos/mlb/boston-red-sox/cap-1966-1996.png,boston-red-sox,cap,Cap Logos,1979,1996,https://www.sportslogos.net/logos/view/5334881979/Boston-Red-Sox-Logo/1979/Cap-Logo
+446,446,3,assets/logos/mlb/boston-red-sox/cap-1901-1920.png,boston-red-sox,cap,Caps,1908,1912,https://www.sportslogos.net/logos/view/5387581908/Boston-Red-Sox-Logo/1908/Cap-
+450,446,3,assets/logos/mlb/boston-red-sox/cap-1901-1920.png,boston-red-sox,cap,Caps,1915,1920,https://www.sportslogos.net/logos/view/5311171915/Boston-Red-Sox-Logo/1915/Cap-
+638,446,3,assets/logos/mlb/boston-red-sox/cap-1901-1920.png,chicago-white-stockings,cap,Caps,1901,1902,https://www.sportslogos.net/logos/view/145691711901/Chicago-White-Stockings-Logo/1901/Cap-
+447,447,3,assets/logos/mlb/boston-red-sox/cap-1901-1920-2.png,boston-red-sox,cap,Caps,1908,1915,https://www.sportslogos.net/logos/view/5397031908/Boston-Red-Sox-Logo/1908/Cap-
+452,447,3,assets/logos/mlb/boston-red-sox/cap-1901-1920-2.png,boston-red-sox,cap,Caps,1919,1920,https://www.sportslogos.net/logos/view/5398781919/Boston-Red-Sox-Logo/1919/Cap-
+637,447,3,assets/logos/mlb/boston-red-sox/cap-1901-1920-2.png,chicago-white-stockings,cap,Caps,1901,1901,https://www.sportslogos.net/logos/view/145654411901/Chicago-White-Stockings-Logo/1901/Cap-
+448,448,2,assets/logos/mlb/boston-red-sox/cap-1912-1918.png,boston-red-sox,cap,Caps,1912,1912,https://www.sportslogos.net/logos/view/5361071912/Boston-Red-Sox-Logo/1912/Cap-
+451,448,2,assets/logos/mlb/boston-red-sox/cap-1912-1918.png,boston-red-sox,cap,Caps,1916,1918,https://www.sportslogos.net/logos/view/5323951916/Boston-Red-Sox-Logo/1916/Cap-
+449,449,2,assets/logos/mlb/boston-red-sox/cap-1903-1914.png,boston-red-sox,cap,Caps,1912,1914,https://www.sportslogos.net/logos/view/5377011912/Boston-Red-Sox-Logo/1912/Cap-
+641,449,2,assets/logos/mlb/boston-red-sox/cap-1903-1914.png,chicago-white-stockings,cap,Caps,1903,1903,https://www.sportslogos.net/logos/view/145663281903/Chicago-White-Stockings-Logo/1903/Cap-
+453,453,3,assets/logos/mlb/boston-red-sox/cap-1921-1930.png,boston-red-sox,cap,Caps,1921,1923,https://www.sportslogos.net/logos/view/5335761921/Boston-Red-Sox-Logo/1921/Cap-
+456,453,3,assets/logos/mlb/boston-red-sox/cap-1921-1930.png,boston-red-sox,cap,Caps,1927,1928,https://www.sportslogos.net/logos/view/5316311927/Boston-Red-Sox-Logo/1927/Cap-
+458,453,3,assets/logos/mlb/boston-red-sox/cap-1921-1930.png,boston-red-sox,cap,Caps,1930,1930,https://www.sportslogos.net/logos/view/5374121930/Boston-Red-Sox-Logo/1930/Cap-
+455,455,3,assets/logos/mlb/boston-red-sox/cap-1924-1932.png,boston-red-sox,cap,Caps,1924,1926,https://www.sportslogos.net/logos/view/5332441924/Boston-Red-Sox-Logo/1924/Cap-
+457,455,3,assets/logos/mlb/boston-red-sox/cap-1924-1932.png,boston-red-sox,cap,Caps,1929,1929,https://www.sportslogos.net/logos/view/5339981929/Boston-Red-Sox-Logo/1929/Cap-
+462,455,3,assets/logos/mlb/boston-red-sox/cap-1924-1932.png,boston-red-sox,cap,Caps,1932,1932,https://www.sportslogos.net/logos/view/5399861932/Boston-Red-Sox-Logo/1932/Cap-
+467,467,2,assets/logos/mlb/boston-red-sox/cap-1966-1996-2.png,boston-red-sox,cap,Caps,1966,1974,https://www.sportslogos.net/logos/view/5391491966/Boston-Red-Sox-Logo/1966/Cap-
+470,467,2,assets/logos/mlb/boston-red-sox/cap-1966-1996-2.png,boston-red-sox,cap,Caps,1979,1996,https://www.sportslogos.net/logos/view/5351141979/Boston-Red-Sox-Logo/1979/Cap-
+625,625,2,assets/logos/mlb/chicago-white-sox/cap-1971-2012.png,chicago-white-sox,cap,Cap Logos,1971,1975,https://www.sportslogos.net/logos/view/qjbgcdjsv3e98eokwoidkiy1a/Chicago-White-Sox-Logo/1971/Cap-Logo
+632,625,2,assets/logos/mlb/chicago-white-sox/cap-1971-2012.png,chicago-white-sox,cap,Cap Logos,2012,2012,https://www.sportslogos.net/logos/view/5539862012/Chicago-White-Sox-Logo/2012/Cap-Logo
+628,628,2,assets/logos/mlb/chicago-white-sox/cap-1982-2023.png,chicago-white-sox,cap,Cap Logos,1982,1986,https://www.sportslogos.net/logos/view/qpqk3ghk3frf4yf7hk4hdzfi9/Chicago-White-Sox-Logo/1982/Cap-Logo
+633,628,2,assets/logos/mlb/chicago-white-sox/cap-1982-2023.png,chicago-white-sox,cap,Cap Logos,2013,2023,https://www.sportslogos.net/logos/view/5599672013/Chicago-White-Sox-Logo/2013/Cap-Logo
+640,640,3,assets/logos/mlb/chicago-white-stockings/cap-1903-1928.png,chicago-white-stockings,cap,Caps,1903,1911,https://www.sportslogos.net/logos/view/145620271903/Chicago-White-Stockings-Logo/1903/Cap-
+649,640,3,assets/logos/mlb/chicago-white-stockings/cap-1903-1928.png,chicago-white-sox,cap,Caps,1916,1917,https://www.sportslogos.net/logos/view/5524151916/Chicago-White-Sox-Logo/1916/Cap-
+658,640,3,assets/logos/mlb/chicago-white-stockings/cap-1903-1928.png,chicago-white-sox,cap,Caps,1927,1928,https://www.sportslogos.net/logos/view/5537371927/Chicago-White-Sox-Logo/1927/Cap-
+642,642,3,assets/logos/mlb/chicago-white-sox/cap-1904-1917.png,chicago-white-sox,cap,Caps,1904,1907,https://www.sportslogos.net/logos/view/5534471904/Chicago-White-Sox-Logo/1904/Cap-
+644,642,3,assets/logos/mlb/chicago-white-sox/cap-1904-1917.png,chicago-white-sox,cap,Caps,1909,1909,https://www.sportslogos.net/logos/view/5558721909/Chicago-White-Sox-Logo/1909/Cap-
+651,642,3,assets/logos/mlb/chicago-white-sox/cap-1904-1917.png,chicago-white-sox,cap,Caps,1917,1917,https://www.sportslogos.net/logos/view/5594401917/Chicago-White-Sox-Logo/1917/Cap-
+643,643,4,assets/logos/mlb/chicago-white-sox/cap-1908-1928.png,chicago-white-sox,cap,Caps,1908,1908,https://www.sportslogos.net/logos/view/5551891908/Chicago-White-Sox-Logo/1908/Cap-
+645,643,4,assets/logos/mlb/chicago-white-sox/cap-1908-1928.png,chicago-white-sox,cap,Caps,1910,1911,https://www.sportslogos.net/logos/view/5590001910/Chicago-White-Sox-Logo/1910/Cap-
+653,643,4,assets/logos/mlb/chicago-white-sox/cap-1908-1928.png,chicago-white-sox,cap,Caps,1918,1919,https://www.sportslogos.net/logos/view/5549261918/Chicago-White-Sox-Logo/1918/Cap-
+655,643,4,assets/logos/mlb/chicago-white-sox/cap-1908-1928.png,chicago-white-sox,cap,Caps,1921,1928,https://www.sportslogos.net/logos/view/5559051921/Chicago-White-Sox-Logo/1921/Cap-
+647,647,3,assets/logos/mlb/chicago-white-sox/cap-1913-1935.png,chicago-white-sox,cap,Caps,1913,1913,https://www.sportslogos.net/logos/view/5599931913/Chicago-White-Sox-Logo/1913/Cap-
+650,647,3,assets/logos/mlb/chicago-white-sox/cap-1913-1935.png,chicago-white-sox,cap,Caps,1916,1916,https://www.sportslogos.net/logos/view/5551561916/Chicago-White-Sox-Logo/1916/Cap-
+662,647,3,assets/logos/mlb/chicago-white-sox/cap-1913-1935.png,chicago-white-sox,cap,Caps,1932,1935,https://www.sportslogos.net/logos/view/5533161932/Chicago-White-Sox-Logo/1932/Cap-
+648,648,3,assets/logos/mlb/chicago-white-sox/cap-1914-1931.png,chicago-white-sox,cap,Caps,1914,1915,https://www.sportslogos.net/logos/view/5596561914/Chicago-White-Sox-Logo/1914/Cap-
+659,648,3,assets/logos/mlb/chicago-white-sox/cap-1914-1931.png,chicago-white-sox,cap,Caps,1929,1929,https://www.sportslogos.net/logos/view/5546021929/Chicago-White-Sox-Logo/1929/Cap-
+661,648,3,assets/logos/mlb/chicago-white-sox/cap-1914-1931.png,chicago-white-sox,cap,Caps,1930,1931,https://www.sportslogos.net/logos/view/5513861930/Chicago-White-Sox-Logo/1930/Cap-
+670,670,2,assets/logos/mlb/chicago-white-sox/cap-1971-2012-2.png,chicago-white-sox,cap,Caps,1971,1975,https://www.sportslogos.net/logos/view/5517591971/Chicago-White-Sox-Logo/1971/Cap-
+679,670,2,assets/logos/mlb/chicago-white-sox/cap-1971-2012-2.png,chicago-white-sox,cap,Caps,2012,2012,https://www.sportslogos.net/logos/view/5572392012/Chicago-White-Sox-Logo/2012/Cap-
+673,673,2,assets/logos/mlb/chicago-white-sox/cap-1982-2023-2.png,chicago-white-sox,cap,Caps,1982,1986,https://www.sportslogos.net/logos/view/5575701982/Chicago-White-Sox-Logo/1982/Cap-
+680,673,2,assets/logos/mlb/chicago-white-sox/cap-1982-2023-2.png,chicago-white-sox,cap,Caps,2013,2023,https://www.sportslogos.net/logos/view/5575012013/Chicago-White-Sox-Logo/2013/Cap-
+723,723,2,assets/logos/mlb/cincinnati-redlegs-reds/alternate-1954-1960.gif,cincinnati-redlegs,alternate,Alternate Logos,1954,1959,https://www.sportslogos.net/logos/view/7269/Cincinnati-Redlegs-Logo/1954/Alternate-Logo
+726,723,2,assets/logos/mlb/cincinnati-redlegs-reds/alternate-1954-1960.gif,cincinnati-reds,alternate,Alternate Logos,1960,1960,https://www.sportslogos.net/logos/view/708/Cincinnati-Reds-Logo/1960/Alternate-Logo
+773,773,2,assets/logos/mlb/cincinnati-redlegs-reds/cap-1957-1960-2.png,cincinnati-redlegs,cap,Caps,1957,1958,https://www.sportslogos.net/logos/view/146652591957/Cincinnati-Redlegs-Logo/1957/Cap-
+775,773,2,assets/logos/mlb/cincinnati-redlegs-reds/cap-1957-1960-2.png,cincinnati-reds,cap,Caps,1959,1960,https://www.sportslogos.net/logos/view/5647051959/Cincinnati-Reds-Logo/1959/Cap-
+774,774,2,assets/logos/mlb/cincinnati-redlegs-reds/cap-1958-1960-2.png,cincinnati-redlegs,cap,Caps,1958,1958,https://www.sportslogos.net/logos/view/146657161958/Cincinnati-Redlegs-Logo/1958/Cap-
+776,774,2,assets/logos/mlb/cincinnati-redlegs-reds/cap-1958-1960-2.png,cincinnati-reds,cap,Caps,1959,1960,https://www.sportslogos.net/logos/view/5622261959/Cincinnati-Reds-Logo/1959/Cap-
+871,871,2,assets/logos/mlb/detroit-tigers/primary-1930-1956.png,detroit-tigers,primary,Primary Logos,1930,1930,https://www.sportslogos.net/logos/view/wtvgshxho7jwxm1bw19kdw8gc/Detroit-Tigers-Logo/1930/Primary-Logo
+873,871,2,assets/logos/mlb/detroit-tigers/primary-1930-1956.png,detroit-tigers,primary,Primary Logos,1934,1956,https://www.sportslogos.net/logos/view/5967041934/Detroit-Tigers-Logo/1934/Primary-Logo
+877,877,2,assets/logos/mlb/detroit-tigers/primary-1994-2017.png,detroit-tigers,primary,Primary Logos,1994,2005,https://www.sportslogos.net/logos/view/6n8ewtl7lzamf20eohyv4aav2/Detroit-Tigers-Logo/1994/Primary-Logo
+886,877,2,assets/logos/mlb/detroit-tigers/primary-1994-2017.png,detroit-tigers,alternate,Alternate Logos,2006,2017,https://www.sportslogos.net/logos/view/zg1re9it8nn8do9vpdt7f2zy3/Detroit-Tigers-Logo/2006/Alternate-Logo
+898,898,2,assets/logos/mlb/detroit-tigers/cap-1931-1933.png,detroit-tigers,cap,Cap Logos,1931,1931,https://www.sportslogos.net/logos/view/5918041931/Detroit-Tigers-Logo/1931/Cap-Logo
+900,898,2,assets/logos/mlb/detroit-tigers/cap-1931-1933.png,detroit-tigers,cap,Cap Logos,1933,1933,https://www.sportslogos.net/logos/view/5964671933/Detroit-Tigers-Logo/1933/Cap-Logo
+904,904,2,assets/logos/mlb/detroit-tigers/cap-1951-1960.png,detroit-tigers,cap,Cap Logos,1951,1951,https://www.sportslogos.net/logos/view/5975601951/Detroit-Tigers-Logo/1951/Cap-Logo
+905,904,2,assets/logos/mlb/detroit-tigers/cap-1951-1960.png,detroit-tigers,cap,Cap Logos,1958,1960,https://www.sportslogos.net/logos/view/5963641958/Detroit-Tigers-Logo/1958/Cap-Logo
+910,910,2,assets/logos/mlb/detroit-tigers/cap-1983-present.png,detroit-tigers,cap,Cap Logos,1983,1994,https://www.sportslogos.net/logos/view/59riils1g13fktbvikzgty5lh/Detroit-Tigers-Logo/1983/Cap-Logo
+912,910,2,assets/logos/mlb/detroit-tigers/cap-1983-present.png,detroit-tigers,cap,Cap Logos,1998,,https://www.sportslogos.net/logos/view/5942811998/Detroit-Tigers-Logo/1998/Cap-Logo
+916,916,2,assets/logos/mlb/detroit-tigers/cap-1931-1933-2.png,detroit-tigers,cap,Caps,1931,1931,https://www.sportslogos.net/logos/view/5955851931/Detroit-Tigers-Logo/1931/Cap-
+918,916,2,assets/logos/mlb/detroit-tigers/cap-1931-1933-2.png,detroit-tigers,cap,Caps,1933,1933,https://www.sportslogos.net/logos/view/5997211933/Detroit-Tigers-Logo/1933/Cap-
+922,922,2,assets/logos/mlb/detroit-tigers/cap-1951-1960-2.png,detroit-tigers,cap,Caps,1951,1951,https://www.sportslogos.net/logos/view/5929111951/Detroit-Tigers-Logo/1951/Cap-
+923,922,2,assets/logos/mlb/detroit-tigers/cap-1951-1960-2.png,detroit-tigers,cap,Caps,1958,1960,https://www.sportslogos.net/logos/view/5987951958/Detroit-Tigers-Logo/1958/Cap-
+966,966,2,assets/logos/mlb/houston-astros-nl/cap-1965-1993.png,houston-astros-nl,cap,Cap Logos,1965,1970,https://www.sportslogos.net/logos/view/mxaqi50gp28zzkz2ssvij7khm/Houston-Astros-Logo/1965/Cap-Logo
+968,966,2,assets/logos/mlb/houston-astros-nl/cap-1965-1993.png,houston-astros-nl,cap,Cap Logos,1980,1993,https://www.sportslogos.net/logos/view/htsdmqncssnjpmmv814usu81g/Houston-Astros-Logo/1980/Cap-Logo
+1230,1230,2,assets/logos/mlb/milwaukee-brewers-al/cap-1978-2019.png,milwaukee-brewers-al,cap,Cap Logos,1978,1993,https://www.sportslogos.net/logos/view/qtwoid62hdgvg0teg1zd4e69r/Milwaukee-Brewers-Logo/1978/Cap-Logo
+1236,1230,2,assets/logos/mlb/milwaukee-brewers-al/cap-1978-2019.png,milwaukee-brewers,cap,Cap Logos,2006,2019,https://www.sportslogos.net/logos/view/22hgcevzrbd409x6xdg59sx3f/Milwaukee-Brewers-Logo/2006/Cap-Logo
+1244,1244,2,assets/logos/mlb/milwaukee-brewers-al/cap-1978-2019-2.png,milwaukee-brewers-al,cap,Caps,1978,1993,https://www.sportslogos.net/logos/view/147710251978/Milwaukee-Brewers-Logo/1978/Cap-
+1250,1244,2,assets/logos/mlb/milwaukee-brewers-al/cap-1978-2019-2.png,milwaukee-brewers,cap,Caps,2006,2019,https://www.sportslogos.net/logos/view/6490302006/Milwaukee-Brewers-Logo/2006/Cap-
+1361,1361,2,assets/logos/mlb/new-york-mets/cap-1998-present.png,new-york-mets,cap,Cap Logos,1998,2011,https://www.sportslogos.net/logos/view/2fzfet2h7vllqzdgoowrpq0th/New-York-Mets-Logo/1998/Cap-Logo
+1368,1361,2,assets/logos/mlb/new-york-mets/cap-1998-present.png,new-york-mets,cap,Cap Logos,2024,,https://www.sportslogos.net/logos/view/6725212024/New-York-Mets-Logo/2024/Cap-Logo
+1362,1362,2,assets/logos/mlb/new-york-mets/cap-1999-2023.png,new-york-mets,cap,Cap Logos,1999,2012,https://www.sportslogos.net/logos/view/qrdvae6hg5ah4ggze7q2def4s/New-York-Mets-Logo/1999/Cap-Logo
+1366,1362,2,assets/logos/mlb/new-york-mets/cap-1999-2023.png,new-york-mets,cap,Cap Logos,2021,2023,https://www.sportslogos.net/logos/view/6755392021/New-York-Mets-Logo/2021/Cap-Logo
+1374,1374,2,assets/logos/mlb/new-york-mets/cap-1999-2023-2.png,new-york-mets,cap,Caps,1999,2012,https://www.sportslogos.net/logos/view/6774181999/New-York-Mets-Logo/1999/Cap-
+1379,1374,2,assets/logos/mlb/new-york-mets/cap-1999-2023-2.png,new-york-mets,cap,Caps,2021,2023,https://www.sportslogos.net/logos/view/6768092021/New-York-Mets-Logo/2021/Cap-
+1394,1394,2,assets/logos/mlb/new-york-mets/event-2000-2000-2.gif,new-york-mets,event,Special Event Logos,2000,2000,https://www.sportslogos.net/logos/view/6z3pfhhcajj0hew1gny4xnyga/New-York-Mets-Logo/2000/Special-Event-Logo
+1452,1394,2,assets/logos/mlb/new-york-mets/event-2000-2000-2.gif,new-york-yankees,event,Special Event Logos,2000,2000,https://www.sportslogos.net/logos/view/hnk852rzdl4owrex0mpb1fcm8/New-York-Yankees-Logo/2000/Special-Event-Logo
+1421,1421,2,assets/logos/mlb/new-york-yankees/primary-1946-1980.png,new-york-yankees,primary,Primary Logos,1946,1967,https://www.sportslogos.net/logos/view/6889431947/New-York-Yankees-Logo/1946/Primary-Logo
+1423,1421,2,assets/logos/mlb/new-york-yankees/primary-1946-1980.png,new-york-yankees,alternate,Alternate Logos,1968,1980,https://www.sportslogos.net/logos/view/6813871968/New-York-Yankees-Logo/1968/Alternate-Logo
+1428,1428,2,assets/logos/mlb/new-york-yankees/cap-1919-1921.png,new-york-yankees,cap,Cap Logos,1919,1919,https://www.sportslogos.net/logos/view/r20p81tmbeta68oiy578pnyro/New-York-Yankees-Logo/1919/Cap-Logo
+1429,1428,2,assets/logos/mlb/new-york-yankees/cap-1919-1921.png,new-york-yankees,cap,Cap Logos,1921,1921,https://www.sportslogos.net/logos/view/b4hnfut626p8mzbfkg2o1yam6/New-York-Yankees-Logo/1921/Cap-Logo
+1514,1514,2,assets/logos/mlb/philadelphia-phillies/cap-1925-1933.png,philadelphia-phillies,cap,Cap Logos,1925,1925,https://www.sportslogos.net/logos/view/7013591925/Philadelphia-Phillies-Logo/1925/Cap-Logo
+1516,1514,2,assets/logos/mlb/philadelphia-phillies/cap-1925-1933.png,philadelphia-phillies,cap,Cap Logos,1927,1933,https://www.sportslogos.net/logos/view/7056981927/Philadelphia-Phillies-Logo/1927/Cap-Logo
+1526,1526,2,assets/logos/mlb/philadelphia-phillies/cap-1994-2018.gif,philadelphia-phillies,cap,Cap Logos,1994,1994,https://www.sportslogos.net/logos/view/9x3hi2m5kq4ehb1ecngfs0jyd/Philadelphia-Phillies-Logo/1994/Cap-Logo
+1528,1526,2,assets/logos/mlb/philadelphia-phillies/cap-1994-2018.gif,philadelphia-phillies,cap,Cap Logos,2008,2018,https://www.sportslogos.net/logos/view/cy6xzosno9rip45ahougdpe2y/Philadelphia-Phillies-Logo/2008/Cap-Logo
+1544,1544,2,assets/logos/mlb/philadelphia-phillies/cap-1921-1926.png,philadelphia-phillies,cap,Caps,1921,1922,https://www.sportslogos.net/logos/view/7078401921/Philadelphia-Phillies-Logo/1921/Cap-
+1545,1544,2,assets/logos/mlb/philadelphia-phillies/cap-1921-1926.png,philadelphia-phillies,cap,Caps,1926,1926,https://www.sportslogos.net/logos/view/7040521926/Philadelphia-Phillies-Logo/1926/Cap-
+1598,1598,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1907.png,pittsburgh-pirates,cap,Cap Logos,1900,1900,https://www.sportslogos.net/logos/view/7116651900/Pittsburgh-Pirates-Logo/1900/Cap-Logo
+1601,1598,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1907.png,pittsburgh-pirates,cap,Cap Logos,1907,1907,https://www.sportslogos.net/logos/view/7136461907/Pittsburgh-Pirates-Logo/1907/Cap-Logo
+1599,1599,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1908.png,pittsburgh-pirates,cap,Cap Logos,1900,1900,https://www.sportslogos.net/logos/view/7161851900/Pittsburgh-Pirates-Logo/1900/Cap-Logo
+1602,1599,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1908.png,pittsburgh-pirates,cap,Cap Logos,1908,1908,https://www.sportslogos.net/logos/view/7119231908/Pittsburgh-Pirates-Logo/1908/Cap-Logo
+1615,1615,2,assets/logos/mlb/pittsburgh-pirates/cap-1977-2019.png,pittsburgh-pirates,cap,Cap Logos,1977,1986,https://www.sportslogos.net/logos/view/fdillkyqgdg8fqn5hgajf9zgy/Pittsburgh-Pirates-Logo/1977/Cap-Logo
+1624,1615,2,assets/logos/mlb/pittsburgh-pirates/cap-1977-2019.png,pittsburgh-pirates,cap,Cap Logos,2016,2019,https://www.sportslogos.net/logos/view/7116852016/Pittsburgh-Pirates-Logo/2016/Cap-Logo
+1630,1630,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1907-2.png,pittsburgh-pirates,cap,Caps,1900,1900,https://www.sportslogos.net/logos/view/7133881900/Pittsburgh-Pirates-Logo/1900/Cap-
+1633,1630,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1907-2.png,pittsburgh-pirates,cap,Caps,1907,1907,https://www.sportslogos.net/logos/view/7114901907/Pittsburgh-Pirates-Logo/1907/Cap-
+1631,1631,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1908-2.png,pittsburgh-pirates,cap,Caps,1900,1900,https://www.sportslogos.net/logos/view/7179431900/Pittsburgh-Pirates-Logo/1900/Cap-
+1634,1631,2,assets/logos/mlb/pittsburgh-pirates/cap-1900-1908-2.png,pittsburgh-pirates,cap,Caps,1908,1908,https://www.sportslogos.net/logos/view/7130091908/Pittsburgh-Pirates-Logo/1908/Cap-
+1683,1683,2,assets/logos/mlb/san-diego-padres/primary-2009-2011.png,san-diego-padres,primary,Primary Logos,2011,2011,https://www.sportslogos.net/logos/view/xsq9eeflri96j9uo52fg1vk6o/San-Diego-Padres-Logo/2011/Primary-Logo
+1690,1683,2,assets/logos/mlb/san-diego-padres/primary-2009-2011.png,san-diego-padres,alternate,Alternate Logos,2009,2010,https://www.sportslogos.net/logos/view/hmvwhfslkj9ofan2xe68x9e8d/San-Diego-Padres-Logo/2009/Alternate-Logo
+1684,1684,2,assets/logos/mlb/san-diego-padres/primary-2012-2019.png,san-diego-padres,primary,Primary Logos,2012,2014,https://www.sportslogos.net/logos/view/ebjtzdtqw33dahm7k8zojhe45/San-Diego-Padres-Logo/2012/Primary-Logo
+1695,1684,2,assets/logos/mlb/san-diego-padres/primary-2012-2019.png,san-diego-padres,alternate,Alternate Logos,2015,2019,https://www.sportslogos.net/logos/view/7345462015/San-Diego-Padres-Logo/2015/Alternate-Logo
+1854,1854,2,assets/logos/mlb/seattle-mariners/cap-1993-present-3.png,seattle-mariners,cap,Caps,1993,2003,https://www.sportslogos.net/logos/view/7583851993/Seattle-Mariners-Logo/1993/Cap-
+1857,1854,2,assets/logos/mlb/seattle-mariners/cap-1993-present-3.png,seattle-mariners,cap,Caps,2012,,https://www.sportslogos.net/logos/view/7519042012/Seattle-Mariners-Logo/2012/Cap-
+1906,1906,2,assets/logos/mlb/st-louis-cardinals/cap-1900-1919.png,st-louis-cardinals,cap,Cap Logos,1900,1908,https://www.sportslogos.net/logos/view/7283521900/St-Louis-Cardinals-Logo/1900/Cap-Logo
+1909,1906,2,assets/logos/mlb/st-louis-cardinals/cap-1900-1919.png,st-louis-cardinals,cap,Cap Logos,1918,1919,https://www.sportslogos.net/logos/view/7250191918/St-Louis-Cardinals-Logo/1918/Cap-Logo
+2017,2017,2,assets/logos/mlb/tampa-bay-devil-rays/alternate-1998-2000.png,tampa-bay-devil-rays,alternate,Batting Practice Logos,1998,2000,https://www.sportslogos.net/logos/view/7694281998/Tampa-Bay-Devil-Rays-Logo/1998/Batting-Practice-Logo
+2018,2017,2,assets/logos/mlb/tampa-bay-devil-rays/alternate-1998-2000.png,tampa-bay-devil-rays,alternate,Batting Practice Logos,1999,2000,https://www.sportslogos.net/logos/view/7686911998/Tampa-Bay-Devil-Rays-Logo/1999/Batting-Practice-Logo
+2037,2037,2,assets/logos/mlb/texas-rangers/cap-1994-present.png,texas-rangers,cap,Cap Logos,1994,2000,https://www.sportslogos.net/logos/view/7725531994/Texas-Rangers-Logo/1994/Cap-Logo
+2040,2037,2,assets/logos/mlb/texas-rangers/cap-1994-present.png,texas-rangers,cap,Cap Logos,2009,,https://www.sportslogos.net/logos/view/ly8hthrgdteva4uanjibekqhc/Texas-Rangers-Logo/2009/Cap-Logo
+2073,2073,3,assets/logos/mlb/texas-rangers/alternate-2003-2019.png,texas-rangers,alternate,Batting Practice Logos,2003,2004,https://www.sportslogos.net/logos/view/7735992003/Texas-Rangers-Logo/2003/Batting-Practice-Logo
+2074,2073,3,assets/logos/mlb/texas-rangers/alternate-2003-2019.png,texas-rangers,alternate,Batting Practice Logos,2003,2006,https://www.sportslogos.net/logos/view/cgoz0goj0ggvlphkbn16652ad/Texas-Rangers-Logo/2003/Batting-Practice-Logo
+2077,2073,3,assets/logos/mlb/texas-rangers/alternate-2003-2019.png,texas-rangers,alternate,Batting Practice Logos,2013,2019,https://www.sportslogos.net/logos/view/7793452013/Texas-Rangers-Logo/2013/Batting-Practice-Logo
+2095,2095,2,assets/logos/mlb/toronto-blue-jays/cap-1989-2010.png,toronto-blue-jays,cap,Cap Logos,1989,1993,https://www.sportslogos.net/logos/view/7834981989/Toronto-Blue-Jays-Logo/1989/Cap-Logo
+2102,2095,2,assets/logos/mlb/toronto-blue-jays/cap-1989-2010.png,toronto-blue-jays,cap,Cap Logos,2008,2010,https://www.sportslogos.net/logos/view/2msha75rx5k10k69evlw6gvdy/Toronto-Blue-Jays-Logo/2008/Cap-Logo
+2114,2114,2,assets/logos/mlb/toronto-blue-jays/cap-1989-2010-2.png,toronto-blue-jays,cap,Caps,1989,1993,https://www.sportslogos.net/logos/view/7815781989/Toronto-Blue-Jays-Logo/1989/Cap-
+2123,2114,2,assets/logos/mlb/toronto-blue-jays/cap-1989-2010-2.png,toronto-blue-jays,cap,Caps,2008,2010,https://www.sportslogos.net/logos/view/7880992008/Toronto-Blue-Jays-Logo/2008/Cap-
+2151,2151,2,assets/logos/mlb/toronto-blue-jays/event-1997-2002-2.png,toronto-blue-jays,event,Special Event Logos,1997,1997,https://www.sportslogos.net/logos/view/xavkpuycer5ezgs4ektpperp0/Toronto-Blue-Jays-Logo/1997/Special-Event-Logo
+2155,2151,2,assets/logos/mlb/toronto-blue-jays/event-1997-2002-2.png,toronto-blue-jays,event,Special Event Logos,2002,2002,https://www.sportslogos.net/logos/view/7890172002/Toronto-Blue-Jays-Logo/2002/Special-Event-Logo
+2158,2158,2,assets/logos/mlb/toronto-blue-jays/event-2012-2016.png,toronto-blue-jays,event,Special Event Logos,2012,2014,https://www.sportslogos.net/logos/view/7815762012/Toronto-Blue-Jays-Logo/2012/Special-Event-Logo
+2160,2158,2,assets/logos/mlb/toronto-blue-jays/event-2012-2016.png,toronto-blue-jays,event,Special Event Logos,2016,2016,https://www.sportslogos.net/logos/view/7871972016/Toronto-Blue-Jays-Logo/2016/Special-Event-Logo
+2196,2196,2,assets/logos/mlb/washington-nationals/cap-2005-present.png,washington-nationals,cap,Cap Logos,2005,,https://www.sportslogos.net/logos/view/k05xqttskhbs1ywf6g6al6ter/Washington-Nationals-Logo/2005/Cap-Logo
+2239,2196,2,assets/logos/mlb/washington-nationals/cap-2005-present.png,washington-nationals,alternate,Batting Practice Logos,2007,2010,https://www.sportslogos.net/logos/view/57834182007/Washington-Nationals-Logo/2007/Batting-Practice-Logo
