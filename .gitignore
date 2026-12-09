@@ -1,6 +1,9 @@
 node_modules/
 tools/cap-repair/work/
 
+# Built site. GitHub Pages publishes the dist/ directory created by node build.mjs.
+dist/
+
 # logo collector HTTP cache and state (rebuildable)
 local-cache/
 __pycache__/

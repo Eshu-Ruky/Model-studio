@@ -11,8 +11,8 @@ Open an example from the **Example** menu, or link straight to it:
 - https://eshu-ruky.github.io/Model-studio/#cap (strapback cap, `models/cap-strapback.glb`)
 
 ## Files
-- `dist/index.html`: the editor (built file; open it from any web server).
-- `models/`: example models, copied into `dist/models/` by the build.
+- `dist/`: build output, not committed. Run `node build.mjs`, then open `dist/index.html` from a web server. GitHub Pages publishes that build.
+- `models/`: example models, copied into `dist/models/` by the build. `assets/logos/` is copied the same way when present.
 - `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
 
 ## Workflow
