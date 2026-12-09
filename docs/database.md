@@ -110,6 +110,7 @@ Example lineage (Quebec Nordiques → Colorado Avalanche):
 | `license_notes` | TEXT | nullable, e.g. "Personal, non-commercial use only; trademark of the team/league" |
 | `image_hash` | TEXT | NOT NULL, UNIQUE, content hash of the file (SHA-256 hex recommended) for deduplication. A repeated image stays one row. This unique constraint is kept; it is not replaced by a per-season key. |
 | `created_at` | TEXT | NOT NULL, default now (UTC) |
+| `placement` | TEXT | nullable, the logo's default spot on a cap: `front`, `side` (the side patch), or `back`. NULL means no default. There is no cap-design table, so this lives on `logos` rather than on a join. Added by `008` without rewriting existing rows. |
 
 **Seasons are integers**: the year the season starts. The 2024-25 NHL season is `2024`. A logo used
 for one season has `season_start = season_end`.
@@ -212,6 +213,8 @@ every listed column into a new `logos` table, then drops the old one, inside a
 transaction. It keeps `image_hash` UNIQUE, switches `team_id` to ON DELETE
 RESTRICT, and makes the `image_path` prefix check case-sensitive. Do not run
 `007` without the owner's OK. If a statement errors, stop and `ROLLBACK`.
+`008_logos_placement.sql` only adds `logos.placement`. It does not rebuild
+the table. Do not run `008` without the owner's OK. Apply it once.
 
 | File | Contents |
 |---|---|
@@ -222,6 +225,7 @@ RESTRICT, and makes the `image_path` prefix check case-sensitive. Do not run
 | `migrations/005_seed_leagues.sql` | The four leagues: NHL, NFL, MLB, NBA |
 | `migrations/006_integrity.sql` | UNIQUE index on `logos.image_path` |
 | `migrations/007_logos_team_delete_restrict.sql` | Table rebuild: ON DELETE RESTRICT, case-sensitive `image_path`, `image_hash` stays UNIQUE |
+| `migrations/008_logos_placement.sql` | Adds nullable `logos.placement` (`front`, `side`, `back`) |
 
 Apply them in order to a **local, throwaway** database:
 
