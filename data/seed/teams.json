@@ -8,7 +8,7 @@
     "active_to": null,
     "current_team_id": null,
     "slug": "los-angeles-angels",
-    "created_at": "2026-12-09 06:55:31"
+    "created_at": "2026-12-09 07:03:13"
   },
   {
     "id": 2,
@@ -19,7 +19,7 @@
     "active_to": 1996,
     "current_team_id": 1,
     "slug": "california-angels",
-    "created_at": "2026-12-09 06:55:31"
+    "created_at": "2026-12-09 07:03:13"
   },
   {
     "id": 3,
@@ -30,7 +30,7 @@
     "active_to": 2004,
     "current_team_id": 1,
     "slug": "anaheim-angels",
-    "created_at": "2026-12-09 06:55:31"
+    "created_at": "2026-12-09 07:03:13"
   },
   {
     "id": 4,
@@ -41,7 +41,7 @@
     "active_to": 2015,
     "current_team_id": 1,
     "slug": "los-angeles-angels-of-anaheim",
-    "created_at": "2026-12-09 06:55:31"
+    "created_at": "2026-12-09 07:03:13"
   },
   {
     "id": 5,
@@ -52,6 +52,6 @@
     "active_to": 1965,
     "current_team_id": 1,
     "slug": "los-angeles-angels-1961",
-    "created_at": "2026-12-09 06:55:31"
+    "created_at": "2026-12-09 07:03:13"
   }
 ]
