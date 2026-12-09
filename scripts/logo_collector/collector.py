@@ -60,6 +60,8 @@ LEAGUE_NAMES = {
 CATEGORY_TYPES = {
     "Primary Logos": "primary",
     "Alternate Logos": "alternate",
+    "Secondary Logos": "alternate",
+    "Alt on Dark Logos": "alternate",     # NBA: versions of a logo for dark backgrounds
     "Batting Practice Logos": "alternate",
     "Wordmark Logos": "wordmark",
     "Cap Logos": "cap",
@@ -72,6 +74,10 @@ CATEGORY_TYPES = {
     "Alternate Uniforms": "jersey",
     "Practice Uniforms": "jersey",
     "Special Event Uniforms": "jersey",
+    "Primary Dark Uniforms": "jersey",    # NBA uniform sections
+    "Primary White Uniforms": "jersey",
+    "Holiday Uniforms": "jersey",
+    "Throwback Uniforms": "jersey",
     "Uniform Patches": "patch",
     "Patches": "patch",
     "Memorial Logos": "patch",
@@ -85,6 +91,33 @@ SKIPPED_CATEGORIES = {
     "Player Logo Pages", "Gear For Sale", "Stadium Logos", "Misc Logos",
     "Unused Logos", "Pocket Schedules", "Programs", "Ticket Stubs",
     "Playing Surfaces", "Concept Logos",
+}
+
+# Earlier names that the site files as separate "Teams of the Past" pages
+# instead of on the current franchise page (NBA). league -> current franchise
+# site team id -> predecessor site team ids. Logos on these pages are
+# collected under the current franchise, so identities.py splits them by name
+# like any other earlier name. Only franchise lineage as the league records it;
+# clubs that folded (e.g. Baltimore Bullets 1947-54, Denver Nuggets 1949/50)
+# stay out.
+PREDECESSOR_PAGES = {
+    "NBA": {
+        "220": ["1124", "242", "243"],          # Atlanta Hawks: Tri-Cities Blackhawks, Milwaukee/St. Louis Hawks
+        "3786": ["1428", "215"],                # Brooklyn Nets: New York Nets, New Jersey Nets
+        "5120": ["256", "258"],                 # Charlotte Hornets: Hornets 1988-2002, Bobcats
+        "223": ["244"],                         # Detroit Pistons: Fort Wayne Pistons
+        "235": ["249", "1429"],                 # Golden State Warriors: Philadelphia/San Francisco Warriors
+        "230": ["252"],                         # Houston Rockets: San Diego Rockets
+        "236": ["253", "254"],                  # Los Angeles Clippers: Buffalo Braves, San Diego Clippers
+        "237": ["245"],                         # Los Angeles Lakers: Minneapolis Lakers
+        "231": ["257"],                         # Memphis Grizzlies: Vancouver Grizzlies
+        "4962": ["226", "990"],                 # New Orleans Pelicans: New Orleans (/Oklahoma City) Hornets
+        "2687": ["241"],                        # Oklahoma City Thunder: Seattle SuperSonics
+        "218": ["250"],                         # Philadelphia 76ers: Syracuse Nationals
+        "240": ["246", "247", "2688", "248"],   # Sacramento Kings: Rochester/Cincinnati Royals, KC-Omaha/KC Kings
+        "234": ["255"],                         # Utah Jazz: New Orleans Jazz
+        "219": ["590", "251", "589", "588", "587"],  # Washington Wizards: Chicago Packers/Zephyrs, Baltimore/Capital/Washington Bullets
+    },
 }
 
 # Seed columns: exactly the columns of migrations/001-003 (see docs/database.md).
@@ -507,10 +540,20 @@ class Collector:
         tmp.replace(self.teams_path)
 
     # -- one team ----------------------------------------------------------- #
-    def collect_team(self, league: str, team: TeamRef):
+    def collect_team(self, league: str, team: TeamRef, predecessors: list[TeamRef] = ()):
         self.log(f"== {league} {team.name} ({team.url})")
         franchise_slug = slugify(team.name)
-        self._team_row(league, team.name, franchise_slug, team.site_team_id, team.years)
+        row = self._team_row(league, team.name, franchise_slug, team.site_team_id, team.years)
+        if predecessors:
+            row["predecessor_pages"] = [[p.site_team_id, p.name, p.url] for p in predecessors]
+            self._save_teams()
+        self._collect_page(league, franchise_slug, team)
+        for p in predecessors:
+            self.log(f"  + earlier name page: {p.name} {p.years} ({p.url})")
+            self._collect_page(league, franchise_slug, p)
+        self.write_seeds()
+
+    def _collect_page(self, league: str, franchise_slug: str, team: TeamRef):
         try:
             r = self.fetch.get(team.url)
         except Exception as e:
@@ -537,7 +580,6 @@ class Collector:
                 self._event(lg.source_logo_id, "failed", url=lg.view_url, error=repr(e))
             if i % 10 == 0:
                 self.log(f"  progress {i}/{len(logos)} (network requests so far: {self.fetch.network_requests})")
-        self.write_seeds()
 
     def collect_logo(self, league: str, franchise_slug: str, lg: LogoRef):
         # A combined name like "Anaheim Angels / Los Angeles Angels of Anaheim"
@@ -638,11 +680,17 @@ class Collector:
             # skipped types (jersey/uniform), so dropping a type never moves a
             # name's first/last year
             evidence = list(recs)
+            pages = []
             page_data = self._franchise_pages().get((league, fslug))
             if page_data:
-                html, pname = page_data
+                pages.append(page_data)
+            for _sid, pname, url in page.get("predecessor_pages") or []:
+                body_p, meta_p = self.fetch._paths(url)
+                if meta_p.exists() and json.loads(meta_p.read_text()).get("status") == 200:
+                    pages.append((body_p.read_text("utf-8", "replace"), pname))
+            known = {r["source_logo_id"] for r in recs}
+            for html, pname in pages:
                 all_logos, _ = parse_team(html, pname, include_skipped=True)
-                known = {r["source_logo_id"] for r in recs}
                 for lg in all_logos:
                     if lg.type == "skipped" and lg.category not in IDENTITY_EVIDENCE_CATEGORIES:
                         continue
@@ -650,6 +698,7 @@ class Collector:
                         evidence.append({"source_logo_id": lg.source_logo_id, "source_category": lg.category,
                                          "card_team_name": lg.team_name, "season_start": lg.season_start,
                                          "season_end": lg.season_end})
+                        known.add(lg.source_logo_id)
             idents = build_identities(evidence, current_name, listed_from if page.get("listed_current", True) else None,
                                       slugify)
             if listed_to is not None:   # franchise page of a club that no longer exists
@@ -1004,8 +1053,10 @@ def main(argv=None):
             teams = [t for t in teams if t.site_team_id in want or slugify(t.name) in want]
         if args.limit_teams:
             teams = teams[:args.limit_teams]
+        by_id = {t.site_team_id: t for t in past}
+        preds = PREDECESSOR_PAGES.get(league, {})
         for t in teams:
-            col.collect_team(league, t)
+            col.collect_team(league, t, [by_id[i] for i in preds.get(t.site_team_id, []) if i in by_id])
     if not args.list_teams:
         col.write_seeds(); col.report()
 
