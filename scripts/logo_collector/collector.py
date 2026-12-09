@@ -63,6 +63,7 @@ CATEGORY_TYPES = {
     "Secondary Logos": "alternate",
     "Alt on Dark Logos": "alternate",     # NBA: versions of a logo for dark backgrounds
     "Batting Practice Logos": "alternate",
+    "Throwback Logos": "alternate",        # throwbacks; the site category is kept in collector/logos-provenance.jsonl (source_category)
     "Wordmark Logos": "wordmark",
     "Cap Logos": "cap",
     "Caps": "cap",
@@ -437,7 +438,7 @@ DEFAULT_SKIP_TYPES = {"jersey"}
 # name periods). Stadiums, tickets, programs etc. are left out.
 IDENTITY_EVIDENCE_CATEGORIES = {
     "Home Uniforms", "Road Uniforms", "Dark Uniforms", "Light Uniforms", "Alternate Uniforms",
-    "Practice Uniforms", "Special Event Uniforms", "Jersey Logos", "Unused Logos",
+    "Practice Uniforms", "Special Event Uniforms", "Throwback Logos", "Jersey Logos", "Unused Logos",
 }
 ALLOWED_FORMATS = {"png", "svg", "gif", "jpg", "jpeg", "webp"}   # logos.file_format CHECK (003)
 CACHEABLE_STATUSES = (200, 404, 410)
