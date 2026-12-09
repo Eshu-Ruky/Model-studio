@@ -51,7 +51,7 @@ body.clear{background:transparent}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const D = JSON.parse(document.getElementById('studio-data').textContent);
@@ -85,7 +85,7 @@ const texCache = new Map();
 function tex(src, rep){
   let t = texCache.get(src);
   if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => pend.forEach(x => x.needsUpdate = true)); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }
-  const b = t; t = new THREE.Texture(); t.source = b.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;
+  const b = t; t = new THREE.Texture(); t.source = b.source; t.userData.src = src; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;
 }
 function applyLook(m, L){
   m.color.set(L.color);
@@ -97,9 +97,66 @@ function applyLook(m, L){
   m.needsUpdate = true;
 }
 
+// <glb-bytes> pure functions, no DOM: tests/glb-bytes.test.mjs runs this block in Node
+function b64(buf){ const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+// {json, bin, jsonLen} of a binary glTF whose first chunk is JSON, else null
+function glbParts(buf){
+  const dv = new DataView(buf); if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67 || dv.getUint32(16, true) !== 0x4E4F534A) return null;
+  const jsonLen = dv.getUint32(12, true); let json; try { json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen))); } catch { return null; }
+  let bin = null; for (let o = 20 + jsonLen; o + 8 <= buf.byteLength;){ const n = dv.getUint32(o, true); if (dv.getUint32(o + 4, true) === 0x004E4942){ bin = new Uint8Array(buf, o + 8, n); break; } o += 8 + n; }
+  return {json, bin, jsonLen};
+}
+// texture index of material #i's base colour map (three clones that texture when texCoord > 0, which loses its own link)
+function glbColorTexture(parts, i){ return parts.json.materials?.[i]?.pbrMetallicRoughness?.baseColorTexture?.index; }
+// the file's own bytes of texture #i as a data: URL (null if the image lives outside the file)
+function glbTextureURL(parts, i){
+  const J = parts.json, t = J.textures?.[i], im = J.images?.[t?.source ?? t?.extensions?.EXT_texture_webp?.source]; if (!im) return null;
+  if (im.uri) return im.uri.startsWith('data:') ? im.uri : null;
+  const bv = J.bufferViews?.[im.bufferView]; if (!bv || bv.buffer !== 0 || !parts.bin || !im.mimeType) return null;
+  return `data:${im.mimeType};base64,` + b64(parts.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength));
+}
+// Same GLB with only the edited material values changed. Everything else (Draco geometry, the BIN chunk, original
+// images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}]; tex: undefined = untouched,
+// null = remove, data: URL = use that image. Returns buf itself when nothing changed.
+function patchGLB(buf, edits){
+  const parts = glbParts(buf); if (!parts) return buf;
+  const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
+  const textureFor = url => {
+    for (let i = 0; i < (J.textures || []).length; i++) if ((urls[i] ??= glbTextureURL(parts, i)) === url) return i; // already in the file
+    if (!added.has(url)){ (J.images ||= []).push({uri:url}); (J.textures ||= []).push({source:J.images.length - 1}); added.set(url, J.textures.length - 1); }
+    return added.get(url);
+  };
+  for (const e of edits){
+    const m = J.materials?.[e.material]; if (!m) continue;
+    const pbr = {...m.pbrMetallicRoughness}, bc = pbr.baseColorFactor || [1, 1, 1, 1]; let ch = false;
+    if (e.name != null && m.name !== e.name){ m.name = e.name; ch = true; } // the editor's de-duplicated names, which the viewer looks parts up by
+    if (e.color.some((v, i) => !same(bc[i], v))){ pbr.baseColorFactor = [...e.color, bc[3]]; ch = true; }
+    if (e.rough != null && !same(pbr.roughnessFactor ?? 1, e.rough)){ pbr.roughnessFactor = e.rough; ch = true; }
+    if (e.metal != null && !same(pbr.metallicFactor ?? 1, e.metal)){ pbr.metallicFactor = e.metal; ch = true; }
+    if (e.tex === null && pbr.baseColorTexture){ delete pbr.baseColorTexture; ch = true; }
+    else if (e.tex){
+      const info = {index:textureFor(e.tex)}, rep = e.repeat && e.repeat !== 1;
+      if (info.index !== pbr.baseColorTexture?.index || rep){ // same image as the file's own texture and no tiling change: leave it as is
+        if (pbr.baseColorTexture?.texCoord) info.texCoord = pbr.baseColorTexture.texCoord; // keep the UV set the part's own texture uses (the cap's second set)
+        if (rep){ info.extensions = {KHR_texture_transform:{scale:[e.repeat, e.repeat]}}; (J.extensionsUsed ||= []).includes('KHR_texture_transform') || J.extensionsUsed.push('KHR_texture_transform'); }
+        pbr.baseColorTexture = info; ch = true;
+      }
+    }
+    if (ch){ m.pbrMetallicRoughness = pbr; dirty = true; }
+  }
+  if (!dirty) return buf;
+  const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, rest = buf.byteLength - (20 + parts.jsonLen);
+  const out = new Uint8Array(20 + js.length + padN + rest), dv = new DataView(out.buffer);
+  out.set(new Uint8Array(buf, 0, 20)); out.set(js, 20); out.fill(0x20, 20 + js.length, 20 + js.length + padN); out.set(new Uint8Array(buf, 20 + parts.jsonLen), 20 + js.length + padN);
+  dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
+  return out.buffer;
+}
+// </glb-bytes>
+
 let root;
 const bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
-new GLTFLoader().parse(bytes.buffer, '', gltf => {
+const dracoLoader = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); // the embedded model keeps its original Draco compression
+new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gltf => {
   root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const s = 2 / Math.max(size.x, size.y, size.z);
@@ -123,7 +180,7 @@ new GLTFLoader().parse(bytes.buffer, '', gltf => {
       const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);
       sw.style.background = L.color;
       if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
-      sw.onclick = () => { ms.forEach(m => { const sh = ms.length > 1 && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); }); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
+      sw.onclick = () => { ms.forEach(m => { const sh = ms.length > 1 && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); m.userData.picked = true; }); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
       sws.append(sw);
     });
     row.append(sws); panel.append(row);
@@ -139,12 +196,21 @@ const icons = {pause: spin.innerHTML, play: '<svg viewBox="0 0 24 24" fill="curr
 function setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation' : 'Rotate'; spin.setAttribute('aria-label', spin.title); }
 setSpin(controls.autoRotate);
 spin.onclick = () => setSpin(!controls.autoRotate);
+// the looks the visitor picked, as patchGLB edits, matched to the file's materials by name
+function viewerEdits(){
+  const J = glbParts(bytes.buffer)?.json, out = []; if (!J) return out;
+  const byName = new Map(); root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if (!byName.has(m.name)) byName.set(m.name, m); }); });
+  (J.materials || []).forEach((jm, i) => { const m = byName.get(jm.name); if (!m?.userData.picked) return;
+    out.push({material:i, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x, tex:m.map ? m.map.userData.src : null}); });
+  return out;
+}
 function save(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 const fname = (D.title || 'model').replace(/[^\w-]+/g, '-').toLowerCase();
 $('shot').onclick = () => canvas.toBlob(b => save(b, fname + '.png'));
 if (D.allowDownload){
   $('dl').hidden = false;
-  $('dl').onclick = () => root && new GLTFExporter().parse(root, r => save(new Blob([r], {type:'model/gltf-binary'}), fname + '.glb'), console.error, {binary:true});
+  // the embedded file as is: no re-encode. If the visitor picked a look, only those material values are patched into its JSON chunk (Draco geometry and images untouched)
+  $('dl').onclick = () => root && save(new Blob([patchGLB(bytes.buffer, viewerEdits())], {type:'model/gltf-binary'}), fname + '.glb');
 }
 </script>
 </body>

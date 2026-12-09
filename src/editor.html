@@ -202,6 +202,63 @@ function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer
 new ResizeObserver(resize).observe(stage);
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
+// ---------- original GLB bytes ----------
+// <glb-bytes> pure functions, no DOM: tests/glb-bytes.test.mjs runs this block in Node
+function b64(buf){ const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+// {json, bin, jsonLen} of a binary glTF whose first chunk is JSON, else null
+function glbParts(buf){
+  const dv = new DataView(buf); if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67 || dv.getUint32(16, true) !== 0x4E4F534A) return null;
+  const jsonLen = dv.getUint32(12, true); let json; try { json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen))); } catch { return null; }
+  let bin = null; for (let o = 20 + jsonLen; o + 8 <= buf.byteLength;){ const n = dv.getUint32(o, true); if (dv.getUint32(o + 4, true) === 0x004E4942){ bin = new Uint8Array(buf, o + 8, n); break; } o += 8 + n; }
+  return {json, bin, jsonLen};
+}
+// texture index of material #i's base colour map (three clones that texture when texCoord > 0, which loses its own link)
+function glbColorTexture(parts, i){ return parts.json.materials?.[i]?.pbrMetallicRoughness?.baseColorTexture?.index; }
+// the file's own bytes of texture #i as a data: URL (null if the image lives outside the file)
+function glbTextureURL(parts, i){
+  const J = parts.json, t = J.textures?.[i], im = J.images?.[t?.source ?? t?.extensions?.EXT_texture_webp?.source]; if (!im) return null;
+  if (im.uri) return im.uri.startsWith('data:') ? im.uri : null;
+  const bv = J.bufferViews?.[im.bufferView]; if (!bv || bv.buffer !== 0 || !parts.bin || !im.mimeType) return null;
+  return `data:${im.mimeType};base64,` + b64(parts.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength));
+}
+// Same GLB with only the edited material values changed. Everything else (Draco geometry, the BIN chunk, original
+// images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}]; tex: undefined = untouched,
+// null = remove, data: URL = use that image. Returns buf itself when nothing changed.
+function patchGLB(buf, edits){
+  const parts = glbParts(buf); if (!parts) return buf;
+  const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
+  const textureFor = url => {
+    for (let i = 0; i < (J.textures || []).length; i++) if ((urls[i] ??= glbTextureURL(parts, i)) === url) return i; // already in the file
+    if (!added.has(url)){ (J.images ||= []).push({uri:url}); (J.textures ||= []).push({source:J.images.length - 1}); added.set(url, J.textures.length - 1); }
+    return added.get(url);
+  };
+  for (const e of edits){
+    const m = J.materials?.[e.material]; if (!m) continue;
+    const pbr = {...m.pbrMetallicRoughness}, bc = pbr.baseColorFactor || [1, 1, 1, 1]; let ch = false;
+    if (e.name != null && m.name !== e.name){ m.name = e.name; ch = true; } // the editor's de-duplicated names, which the viewer looks parts up by
+    if (e.color.some((v, i) => !same(bc[i], v))){ pbr.baseColorFactor = [...e.color, bc[3]]; ch = true; }
+    if (e.rough != null && !same(pbr.roughnessFactor ?? 1, e.rough)){ pbr.roughnessFactor = e.rough; ch = true; }
+    if (e.metal != null && !same(pbr.metallicFactor ?? 1, e.metal)){ pbr.metallicFactor = e.metal; ch = true; }
+    if (e.tex === null && pbr.baseColorTexture){ delete pbr.baseColorTexture; ch = true; }
+    else if (e.tex){
+      const info = {index:textureFor(e.tex)}, rep = e.repeat && e.repeat !== 1;
+      if (info.index !== pbr.baseColorTexture?.index || rep){ // same image as the file's own texture and no tiling change: leave it as is
+        if (pbr.baseColorTexture?.texCoord) info.texCoord = pbr.baseColorTexture.texCoord; // keep the UV set the part's own texture uses (the cap's second set)
+        if (rep){ info.extensions = {KHR_texture_transform:{scale:[e.repeat, e.repeat]}}; (J.extensionsUsed ||= []).includes('KHR_texture_transform') || J.extensionsUsed.push('KHR_texture_transform'); }
+        pbr.baseColorTexture = info; ch = true;
+      }
+    }
+    if (ch){ m.pbrMetallicRoughness = pbr; dirty = true; }
+  }
+  if (!dirty) return buf;
+  const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, rest = buf.byteLength - (20 + parts.jsonLen);
+  const out = new Uint8Array(20 + js.length + padN + rest), dv = new DataView(out.buffer);
+  out.set(new Uint8Array(buf, 0, 20)); out.set(js, 20); out.fill(0x20, 20 + js.length, 20 + js.length + padN); out.set(new Uint8Array(buf, 20 + parts.jsonLen), 20 + js.length + padN);
+  dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
+  return out.buffer;
+}
+// </glb-bytes>
+
 // ---------- model & parts ----------
 let root = null, holder = null, parts = [], groups = [], sel = null, fileBase = 'table-lamp';
 const pretty = nm => nm.replace(/[_]+/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -213,16 +270,16 @@ const texCache = new Map();
 function makeTex(src, rep){
   let base = texCache.get(src);
   if (!base){ base = new THREE.TextureLoader().load(src, () => { base.userData.pend.forEach(t => t.needsUpdate = true); base.userData.pend = []; refreshUI(); }); base.userData.pend = []; base.colorSpace = THREE.SRGBColorSpace; base.flipY = false; base.wrapS = base.wrapT = THREE.RepeatWrapping; texCache.set(src, base); }
-  const t = new THREE.Texture(); t.source = base.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (base.image?.width) t.needsUpdate = true; else base.userData.pend.push(t); t.userData.src = src; return t;
+  const t = new THREE.Texture(); t.source = base.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (base.image?.width) t.needsUpdate = true; else base.userData.pend.push(t); t.userData.src = src; t.userData.made = true; return t;
 }
-function texToURL(t){ // original textures from a model, so they can be saved as a choice
+function texToURL(t, m){ // original textures from a model, so they can be saved as a choice (the file's own image bytes, full size)
   if (!t) return null; if (t.userData.src) return t.userData.src;
-  const im = t.image; if (!im?.width) return null;
-  const k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  const url = srcGLB && glbTextureURL(srcGLB.parts, srcGLB.parser.associations.get(t)?.textures ?? glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m)?.materials)); if (url) return t.userData.src = url;
+  const im = t.image; if (!im?.width) return null; // no original bytes (e.g. a .gltf with separate files): lossless PNG at full size
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
   return t.userData.src = c.toDataURL('image/png');
 }
-const look = m => ({color:'#' + m.color.getHexString(), rough:m.roughness ?? 0.5, metal:m.metalness ?? 0, tex:m.map ? texToURL(m.map) : null, repeat:m.map ? m.map.repeat.x : 1});
+const look = m => ({color:'#' + m.color.getHexString(), rough:m.roughness ?? 0.5, metal:m.metalness ?? 0, tex:m.map ? texToURL(m.map, m) : null, repeat:m.map ? m.map.repeat.x : 1});
 function applyLook(m, L){
   m.color.set(L.color);
   if ('roughness' in m) m.roughness = L.rough;
@@ -288,9 +345,10 @@ function getLoader(){
   if (!gltfLoader){ const dr = new DRACOLoader(); dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); gltfLoader = new GLTFLoader().setDRACOLoader(dr); }
   return gltfLoader;
 }
+let srcGLB = null; // the loaded .glb's own bytes + parsed JSON, so textures and export can reuse them untouched
 function loadGLB(buf, name, cb){
-  const L = getLoader();
-  L.parse(buf, '', g => { const sc = g.scene; sc.position.set(0,0,0); setModel(sc, name); cb?.(); }, e => toast('Could not read that model: ' + (e?.message || e)));
+  const L = getLoader(), own = buf instanceof ArrayBuffer ? buf.slice(0) : null;
+  L.parse(buf, '', g => { const sc = g.scene; sc.position.set(0,0,0); const parts = own && glbParts(own); srcGLB = parts ? {buf:own, parts, parser:g.parser, root:sc} : null; setModel(sc, name); cb?.(); }, e => toast('Could not read that model: ' + (e?.message || e)));
 }
 
 async function openFile(f){
@@ -391,14 +449,19 @@ $('texs').onclick = e => { const b = e.target.closest('.tx'); if (b) edit(L => {
 $('reset').onclick = () => { if (sel){ sel.mats.forEach((m, i) => applyLook(m, sel.orig[i])); refreshUI(); } };
 const uploads = [];
 function uploadTex(f){
-  const img = new Image(); img.onload = () => {
-    const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const src = c.toDataURL(/png|webp|gif/.test(f.type) ? 'image/png' : 'image/jpeg', 0.9);
-    uploads.push({name:f.name, src}); URL.revokeObjectURL(img.src);
-    edit(L => { L.tex = src; L.color = '#ffffff'; }); toast('Texture applied to ' + sel.label);
+  // keep the file's own bytes (png/jpeg); other formats become a lossless full-size PNG. No resizing.
+  const done = src => { uploads.push({name:f.name, src}); edit(L => { L.tex = src; L.color = '#ffffff'; }); toast('Texture applied to ' + sel.label); };
+  const bad = () => toast('That image could not be read.');
+  const r = new FileReader(); r.onerror = bad;
+  r.onload = () => {
+    const url = r.result, img = new Image(); img.onerror = bad;
+    img.onload = () => {
+      if (/^data:image\/(png|jpeg);base64,/.test(url)) return done(url);
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); done(c.toDataURL('image/png'));
+    };
+    img.src = url;
   };
-  img.onerror = () => toast('That image could not be read.'); img.src = URL.createObjectURL(f);
+  r.readAsDataURL(f);
 }
 $('texFile').onchange = e => { if (e.target.files[0] && sel) uploadTex(e.target.files[0]); e.target.value = ''; };
 $('addOpt').onclick = () => {
@@ -420,8 +483,19 @@ $('bg').oninput = e => { $('bgHex').value = e.target.value; $('clear').checked =
 $('bgHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)){ $('bg').value = e.target.value; syncScene(); } };
 
 // ---------- export ----------
-const exportGLB = () => new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, {binary:true}));
-function b64(buf){ const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+// A model opened from a .glb is written back from its own bytes (Draco and original textures untouched) with only the edited
+// material values patched in. GLTFExporter, which re-encodes every texture and drops Draco, is only for the built-in sample lamp and .gltf files.
+function glbEdits(){
+  const out = [], seen = new Set(), assoc = o => srcGLB.parser.associations.get(o);
+  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => {
+    const i = assoc(m)?.materials; if (i == null || seen.has(i)) return; seen.add(i);
+    out.push({material:i, name:m.name, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x,
+      tex:m.map ? (m.map.userData.made ? m.map.userData.src : undefined) : null});
+  }); });
+  return out;
+}
+const exportGLB = () => srcGLB?.root === root ? Promise.resolve(patchGLB(srcGLB.buf, glbEdits()))
+  : new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, {binary:true}));
 $('exGlb').onclick = async () => { if (!root) return; toast('Building GLB…'); try { saveFile(fileBase + '.glb', new Blob([await exportGLB()], {type:'model/gltf-binary'})); } catch (e){ toast('Export failed: ' + e.message); } };
 $('exPng').onclick = () => canvas.toBlob(b => saveFile(fileBase + '.png', b));
 $('exHtml').onclick = async () => {
