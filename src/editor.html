@@ -338,8 +338,10 @@ canvas.addEventListener('pointerup', e => {
   const m = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material;
   select(shown().find(p => p.mats.includes(m)));
 });
+const emis0 = new WeakMap(); // original emissive per material, so overlapping flashes restore the true colour
 function flash(m){
-  if (!m.emissive) return; const e0 = m.emissive.clone(), t0 = performance.now();
+  if (!m.emissive) return; if (!emis0.has(m)) emis0.set(m, m.emissive.clone());
+  const e0 = emis0.get(m), t0 = performance.now();
   const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500); m.emissive.copy(e0).lerp(new THREE.Color('#2f5bff'), k * 0.6); if (k > 0) requestAnimationFrame(step); else m.emissive.copy(e0); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) step();
 }
