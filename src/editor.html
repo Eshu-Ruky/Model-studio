@@ -98,6 +98,15 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
     <p class="sub" id="modelName">Sample: table lamp. Open or drop your own GLB.</p>
     <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option></select><span></span></label>
   </section>
+  <section id="logoSec">
+    <h2>Logos &amp; patches</h2>
+    <p class="sub" id="logoHint">Open the strapback cap example to add team logos and side patches.</p>
+    <div id="logoBody" hidden>
+      <label class="f"><span>Team</span><select id="lgTeam"></select><span></span></label>
+      <label class="f"><span>Front logo</span><select id="lgFront"></select><span></span></label>
+      <label class="f"><span>Side patch</span><select id="lgSide"></select><span></span></label>
+    </div>
+  </section>
   <section><h2>Parts</h2><label class="ck" id="splitRow" hidden><input type="checkbox" id="split"> <span id="splitText">Colour panels separately</span></label><div class="parts" id="parts"></div></section>
   <section id="edit">
     <h2 id="editTitle">Part</h2>
@@ -142,6 +151,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
 
 const VIEWER = "__VIEWER_TEMPLATE__";
 const $ = id => document.getElementById(id);
@@ -337,6 +347,7 @@ function setModel(obj, name){
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
   $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
+  logosForModel();
   select(shown()[0]);
 }
 
@@ -481,6 +492,151 @@ function syncScene(){
 ['auto','speed','clear','title'].forEach(id => $(id).addEventListener('input', syncScene));
 $('bg').oninput = e => { $('bgHex').value = e.target.value; $('clear').checked = false; syncScene(); };
 $('bgHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)){ $('bg').value = e.target.value; syncScene(); } };
+
+// <logo-mask> pure function, no DOM: tests/logo-mask.test.mjs runs this block in Node
+// Many logo images (cap logos, batting practice, alt on dark) are drawn on a card in the cap's fabric colours with a thin frame.
+// backgroundMask finds that card: the colours covering a good share of a ring just inside the frame are background, and only
+// pixels of those colours connected to the ring are cut away, so the same colour inside the logo stays. Returns alpha
+// (0-255, one byte per pixel, rows top to bottom) or null when the image has no solid background (a transparent PNG).
+// The image itself is never changed: the mask is a separate alpha map.
+function backgroundMask(rgba, w, h){
+  const k = Math.max(4, Math.round(Math.min(w, h) * 0.012)), LO = 40, HI = 90; // ring inset (px); colour distance: cut below LO, keep above HI
+  if (w <= 2 * k + 2 || h <= 2 * k + 2) return null;
+  const ring = [];
+  for (let x = k; x < w - k; x++) ring.push(k * w + x, (h - 1 - k) * w + x);
+  for (let y = k + 1; y < h - 1 - k; y++) ring.push(y * w + k, y * w + w - 1 - k);
+  if (ring.filter(i => rgba[i * 4 + 3] > 200).length < ring.length * 0.9) return null; // the edge is mostly see-through already
+  const buckets = new Map(); // colours along the ring, 4 bits per channel
+  for (const i of ring){ const key = (rgba[i*4] >> 4) << 8 | (rgba[i*4+1] >> 4) << 4 | rgba[i*4+2] >> 4; const b = buckets.get(key) || {n:0, r:0, g:0, b:0}; b.n++; b.r += rgba[i*4]; b.g += rgba[i*4+1]; b.b += rgba[i*4+2]; buckets.set(key, b); }
+  const refs = [...buckets.values()].filter(b => b.n >= ring.length * 0.08).map(b => [b.r / b.n, b.g / b.n, b.b / b.n]);
+  if (!refs.length) return null;
+  const dist = (i, c) => Math.hypot(rgba[i*4] - c[0], rgba[i*4+1] - c[1], rgba[i*4+2] - c[2]);
+  const alpha = new Uint8Array(w * h), seen = new Uint8Array(w * h);
+  for (let y = k; y < h - k; y++) alpha.fill(255, y * w + k, y * w + w - k); // the frame outside the ring is cut
+  const queue = new Int32Array(w * h);
+  for (const c of refs){
+    seen.fill(0); let qn = 0;
+    for (const i of ring) if (dist(i, c) < LO){ seen[i] = 1; queue[qn++] = i; }
+    for (let q = 0; q < qn; q++){
+      const i = queue[q], d = dist(i, c), x = i % w, y = (i - x) / w;
+      const a = d <= LO ? 0 : Math.round(255 * (d - LO) / (HI - LO)); if (a < alpha[i]) alpha[i] = a; // soft edge where the logo's antialiasing meets the card
+      if (d > LO) continue; // only grow through background, not through the soft edge
+      for (const j of [x > k ? i - 1 : -1, x < w - 1 - k ? i + 1 : -1, y > k ? i - w : -1, y < h - 1 - k ? i + w : -1])
+        if (j >= 0 && !seen[j] && dist(j, c) < HI){ seen[j] = 1; queue[qn++] = j; }
+    }
+  }
+  return alpha;
+}
+// smallest box holding every pixel with alpha above 8 (alpha read every `step` bytes from `at`), or null when all are clear
+function contentBox(a, w, h, step = 1, at = 0){
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * step + at] > 8){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : {x0, y0, x1:x1 + 1, y1:y1 + 1};
+}
+// </logo-mask>
+
+// ---------- logos & patches on the cap ----------
+// Logos come from dist/data/logo-catalog.json (built from data/seed by build.mjs) and are drawn as decals: the image file is
+// used as is (full size, its own bytes) and projected onto the crown panels. The model and its materials are not changed.
+const picks = {front:null, side:null}; // per slot: a catalog logo or null
+const decals = new THREE.Group(); decals.name = 'logo decals'; scene.add(decals);
+let cap = null, catalog = null, catalogLoad = null;
+// a cap = a model with crown and brim parts (by glTF extras group, else by material name); the lining is never a target
+function findCap(){
+  const crown = [], brim = [], grp = m => m.userData?.group || m.name.match(/^(crown|brim)/i)?.[1]?.toLowerCase();
+  root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; const g = grp(o.material);
+    if (g === 'crown' && !/lining/i.test(o.material.name)) crown.push(o); else if (g === 'brim') brim.push(o); });
+  if (!crown.length || !brim.length) return null;
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3(), bb = new THREE.Box3(); crown.forEach(o => box.expandByObject(o)); brim.forEach(o => bb.expandByObject(o));
+  const center = box.getCenter(new THREE.Vector3()), fwd = bb.getCenter(new THREE.Vector3()).sub(center).setY(0).normalize();
+  return {crown, box, center, fwd, size:box.getSize(new THREE.Vector3())};
+}
+// where a slot sits on the crown: front = over the brim, side = the wearer's left (where caps carry side patches)
+const SLOT = {front:{h:0.45, maxW:0.5, maxH:0.36}, side:{h:0.42, maxW:0.32, maxH:0.33}};
+const caster = new THREE.Raycaster();
+function slotSpot(slot){
+  const {crown, box, center, fwd, size} = cap, S = SLOT[slot];
+  const dir = slot === 'front' ? fwd.clone() : new THREE.Vector3(0, 1, 0).cross(fwd).normalize();
+  const across = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), far = Math.max(size.x, size.z) * 2, y0 = box.min.y + size.y * S.h;
+  // average the surface over a small grid so a bumpy scan does not tilt the logo
+  let p = null; const n = new THREE.Vector3();
+  for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]){
+    const o = new THREE.Vector3(center.x, y0 + dv * size.y * 0.06, center.z).addScaledVector(across, du * size.x * 0.08).addScaledVector(dir, far);
+    caster.set(o, dir.clone().negate()); const hit = caster.intersectObjects(crown, false)[0]; if (!hit) continue;
+    n.add(hit.face.normal.clone().transformDirection(hit.object.matrixWorld)); if (!du && !dv) p = hit.point.clone();
+  }
+  return p && {p, n:n.lengthSq() ? n.normalize() : dir};
+}
+const logoTex = new Map();
+function loadLogoTex(src){
+  if (!logoTex.has(src)) logoTex.set(src, new Promise((ok, no) => new THREE.TextureLoader().load(src, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
+    for (const x of [t, cut.mask]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
+    ok({map:t, mask:cut.mask, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)});
+  }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
+  return logoTex.get(src);
+}
+// the card behind a logo as an alpha map at the image's own size (the logo's pixels are only read, never re-encoded)
+function cutoutTex(im){
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
+  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null}; }
+  a = backgroundMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3)};
+  const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
+  for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
+  const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return {mask:t, box:contentBox(a, w, h)};
+}
+let decalRun = 0;
+async function drawDecals(){
+  const run = ++decalRun;
+  const tex = await Promise.all(['front', 'side'].map(s => picks[s] && cap ? loadLogoTex(picks[s].src).catch(e => { toast('Logo image not available'); return null; }) : null));
+  if (run !== decalRun) return; // a newer pick won
+  decals.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); decals.clear();
+  if (!cap) return;
+  ['front', 'side'].forEach((slot, i) => {
+    const t = tex[i]; if (!t) return;
+    const spot = slotSpot(slot); if (!spot) return;
+    const S = SLOT[slot], aspect = t.aspect;
+    let w = cap.size.x * S.maxW, h = w / aspect; if (h > cap.size.y * S.maxH){ h = cap.size.y * S.maxH; w = h * aspect; }
+    const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
+    const mat = new THREE.MeshStandardMaterial({map:t.map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, roughness:0.85, metalness:0});
+    for (const mesh of cap.crown){
+      const g = new DecalGeometry(mesh, spot.p, o.rotation, new THREE.Vector3(w, h, Math.max(w, h)));
+      if (g.attributes.position.count){ const d = new THREE.Mesh(g, mat); d.name = slot + ' logo'; d.renderOrder = 1; decals.add(d); } else g.dispose();
+    }
+  });
+}
+async function getCatalog(){
+  return catalogLoad ??= fetch('data/logo-catalog.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(c => catalog = c).catch(e => { catalogLoad = null; throw e; });
+}
+const teamName = t => [t.city, t.name].filter(Boolean).join(' ');
+const years = l => l.from == null && l.to == null ? '' : l.from === l.to ? String(l.from) : `${l.from ?? '?'}–${l.to ?? 'present'}`;
+function logosForModel(){
+  cap = root ? findCap() : null;
+  $('logoBody').hidden = !cap; $('logoHint').textContent = cap ? 'Pick a team, then a front logo and a side patch.' : 'Open the strapback cap example to add team logos and side patches.';
+  drawDecals();
+  if (cap && !catalog) getCatalog().then(fillTeams).catch(() => { $('logoHint').textContent = 'The logo catalog could not be loaded.'; });
+}
+function fillTeams(){
+  const byLeague = new Map(); for (const t of catalog.teams) if (t.franchise === t.id) (byLeague.get(t.league) ?? byLeague.set(t.league, []).get(t.league)).push(t);
+  $('lgTeam').innerHTML = '<option value="">Choose a team…</option>' + catalog.leagues.map(L => `<optgroup label="${esc(L.abbr)}">${(byLeague.get(L.abbr) || []).sort((a, b) => teamName(a).localeCompare(teamName(b))).map(t => `<option value="${t.id}">${esc(teamName(t))}</option>`).join('')}</optgroup>`).join('');
+  fillSlots();
+}
+function fillSlots(){
+  const fr = +$('lgTeam').value, ids = new Set(catalog.teams.filter(t => t.franchise === fr).map(t => t.id)), byId = new Map(catalog.teams.map(t => [t.id, t]));
+  for (const slot of ['front', 'side']){
+    const list = catalog.logos.filter(l => l.slot === slot && ids.has(l.team)).sort((a, b) => (b.from ?? 0) - (a.from ?? 0));
+    const sel = $(slot === 'front' ? 'lgFront' : 'lgSide');
+    sel.innerHTML = '<option value="">None</option>' + list.map(l => `<option value="${l.id}"${picks[slot]?.id === l.id ? ' selected' : ''}>${esc(`${teamName(byId.get(l.team))} · ${l.type} · ${years(l)}`)}</option>`).join('');
+    sel.disabled = !fr;
+  }
+}
+$('lgTeam').onchange = fillSlots;
+for (const [slot, id] of [['front', 'lgFront'], ['side', 'lgSide']]) $(id).onchange = e => { picks[slot] = catalog.logos.find(l => l.id === +e.target.value) || null; drawDecals(); };
 
 // ---------- export ----------
 // A model opened from a .glb is written back from its own bytes (Draco and original textures untouched) with only the edited

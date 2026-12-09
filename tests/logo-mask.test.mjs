@@ -1,0 +1,62 @@
+// node --test tests/*.test.mjs   (no dependencies)
+// Runs the pure <logo-mask> block of src/editor.html in Node: the card behind a logo is cut, the logo is kept.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const editor = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+const code = editor.match(/\/\/ <logo-mask>[^\n]*\n([\s\S]*?)\/\/ <\/logo-mask>/)[1];
+const {backgroundMask, contentBox} = new Function(code + '\nreturn {backgroundMask, contentBox};')();
+
+// w x h RGBA image filled by fn(x, y) -> [r, g, b, a]
+const img = (w, h, fn) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(fn(x, y), (y * w + x) * 4); return d; };
+const W = 120, H = 80;
+const NAVY = [2, 28, 44, 255], RED = [190, 12, 47, 255], CREAM = [250, 246, 235, 255], FRAME = [21, 17, 18, 255], CLEAR = [255, 255, 255, 0];
+// a "cap logo" card: 2px clear, 2px dark frame, navy background, a red square with a navy hole in the middle
+const card = img(W, H, (x, y) => {
+  const e = Math.min(x, y, W - 1 - x, H - 1 - y);
+  if (e < 2) return CLEAR; if (e < 4) return FRAME;
+  if (x >= 40 && x < 80 && y >= 20 && y < 60) return x >= 55 && x < 65 && y >= 35 && y < 45 ? NAVY : RED;
+  return NAVY;
+});
+
+test('the card background and frame are cut, the logo stays', () => {
+  const a = backgroundMask(card, W, H);
+  assert.ok(a);
+  assert.equal(a[0], 0, 'clear corner');
+  assert.equal(a[3 * W + 3], 0, 'frame');
+  assert.equal(a[10 * W + 10], 0, 'navy card');
+  assert.equal(a[30 * W + 50], 255, 'red logo');
+});
+
+test('background colour enclosed by the logo is kept (only colour connected to the edge is cut)', () => {
+  const a = backgroundMask(card, W, H);
+  assert.equal(a[40 * W + 60], 255, 'navy hole inside the red square');
+});
+
+test('the visible box is the logo only', () => {
+  assert.deepEqual(contentBox(backgroundMask(card, W, H), W, H), {x0: 40, y0: 20, x1: 80, y1: 60});
+});
+
+test('a transparent PNG gets no mask; its box comes from its own alpha', () => {
+  const png = img(W, H, (x, y) => (x >= 30 && x < 50 && y >= 10 && y < 70 ? RED : CLEAR));
+  assert.equal(backgroundMask(png, W, H), null);
+  assert.deepEqual(contentBox(png, W, H, 4, 3), {x0: 30, y0: 10, x1: 50, y1: 70});
+});
+
+test('a two-colour card (side panels) loses both colours; a logo touching the edge in one spot keeps its colour', () => {
+  // red side stripes, cream middle, red logo in the middle; a small red mark touches the top edge
+  const twoTone = img(W, H, (x, y) => {
+    const e = Math.min(x, y, W - 1 - x, H - 1 - y);
+    if (e < 2) return CLEAR; if (e < 4) return FRAME;
+    if (x < 14 || x >= W - 14) return RED;
+    if (x >= 50 && x < 70 && y >= 25 && y < 55) return RED;
+    if (x >= 58 && x < 62 && y < 12) return NAVY;
+    return CREAM;
+  });
+  const a = backgroundMask(twoTone, W, H);
+  assert.equal(a[40 * W + 6], 0, 'red stripe');
+  assert.equal(a[40 * W + 30], 0, 'cream');
+  assert.equal(a[40 * W + 60], 255, 'red logo, not connected to the stripes');
+  assert.equal(a[6 * W + 60], 255, 'small mark touching the edge is not a background colour');
+});
