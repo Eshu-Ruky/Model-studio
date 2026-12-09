@@ -9,7 +9,7 @@
   --bg:light-dark(#ecebe8,#141518);--surface:light-dark(#fbfaf8,#1a1b1f);--surface-glass:light-dark(rgb(255 255 255/.9),rgb(30 31 36/.9));
   --ink:light-dark(#17181b,#eceae6);--mute:light-dark(#55575e,#a2a3a9);--line:light-dark(#d6d3cc,#34353b);
   --acc:light-dark(#2f5bff,#6f8cff);--acc-ink:light-dark(#ffffff,#0d1330);
-  --font-ui:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --text-sm:13px;--text-md:14px;--text-lg:16px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s8:32px;
   --r-md:12px;--r-lg:16px;--r-pill:999px;--tap:44px}
@@ -35,7 +35,6 @@ body.clear{background:transparent}
 .sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - var(--s8));padding:var(--s2) var(--s4);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-glass);color:var(--ink);font-size:var(--text-md);text-align:center;opacity:1;pointer-events:none}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>

@@ -2,12 +2,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync} from 'node:fs';
+import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
+for (const name of ['icon.svg', 'icon-maskable.svg']) rmSync(p('dist/' + name), {force: true});
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
 const html = readFileSync(p('dist/index.html'), 'utf8');
 
@@ -33,6 +34,31 @@ test('inline module scripts parse', () => {
 
 test('models are copied into dist', () => {
   for (const f of ['cap-strapback.glb']) assert.equal(statSync(p('dist/models/' + f)).size, statSync(p('models/' + f)).size);
+});
+
+test('icon files are copied next to the editor and linked from its head', () => {
+  const head = html.slice(0, html.indexOf('</head>'));
+  for (const tag of [
+    '<link rel="icon" href="favicon.ico" sizes="32x32">',
+    '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+    '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+    '<link rel="manifest" href="site.webmanifest">',
+    '<meta name="theme-color" content="#2f5bff">',
+  ]) assert.ok(head.includes(tag), tag);
+  for (const f of [
+    'apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg',
+    'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest',
+  ]) assert.equal(statSync(p('dist/' + f)).size, statSync(p('src/icons/' + f)).size);
+  const manifest = JSON.parse(readFileSync(p('dist/site.webmanifest'), 'utf8'));
+  assert.deepEqual(manifest.icons, [
+    {src: 'icon-192.png', sizes: '192x192', type: 'image/png'},
+    {src: 'icon-512.png', sizes: '512x512', type: 'image/png'},
+    {src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+  ]);
+  for (const name of ['icon.svg', 'icon-maskable.svg']) {
+    assert.equal(existsSync(p('dist/' + name)), false);
+    assert.equal(statSync(p('src/icons/' + name)).isFile(), true);
+  }
 });
 
 test('every model referenced by an example exists', () => {

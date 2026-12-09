@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Cap Studio</title>
+  <style>.bg{fill:#fbfaf8}.mk{fill:#2f5bff}@media (prefers-color-scheme:dark){.bg{fill:#141518}.mk{fill:#6f8cff}}</style>
+  <rect class="bg" width="512" height="512"/>
+  <g transform="translate(16.681 128.083) scale(1.15613)"><path class="mk" d="M16 146C16 132 16 116 16 100C14 84 9 76 22 52C34 40 46 31 64 22C82 15 112 9 150 4C180 5 210 10 234 16C258 23 280 31 291 42C293 70 291 100 294 128C296 140 298 146 306 148C340 154 372 160 399 168C402 170 401 173 396 179C388 195 376 208.2 360 218C344 224.4 324 223.4 306 218C282 209.2 258 198.4 238 187.6C222 177.8 210 166 196 166C140 166 70 166 16 166C16 166 16 156 16 146Z"/></g>
+</svg>
