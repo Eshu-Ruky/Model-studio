@@ -2,12 +2,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync} from 'node:fs';
+import {readFileSync, writeFileSync, statSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
+rmSync(p('dist/icon.svg'), {force: true});
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
 const html = readFileSync(p('dist/index.html'), 'utf8');
 
@@ -46,8 +47,10 @@ test('icon files are copied next to the editor and linked from its head', () => 
   ]) assert.ok(head.includes(tag), tag);
   for (const f of [
     'apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg',
-    'icon-192.png', 'icon-512.png', 'icon.svg', 'site.webmanifest',
+    'icon-192.png', 'icon-512.png', 'site.webmanifest',
   ]) assert.equal(statSync(p('dist/' + f)).size, statSync(p('src/icons/' + f)).size);
+  assert.equal(existsSync(p('dist/icon.svg')), false);
+  assert.equal(statSync(p('src/icons/icon.svg')).isFile(), true);
 });
 
 test('every model referenced by an example exists', () => {
