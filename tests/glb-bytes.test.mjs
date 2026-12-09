@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 const root = new URL('../', import.meta.url);
 const editor = readFileSync(new URL('src/editor.html', root), 'utf8');
 const code = editor.match(/\/\/ <glb-bytes>[^\n]*\n([\s\S]*?)\/\/ <\/glb-bytes>/)[1];
-const {glbParts, glbTextureURL, patchGLB} = new Function(code + '\nreturn {glbParts, glbTextureURL, patchGLB};')();
+const {glbParts, glbTextureURL, glbColorTexture, patchGLB} = new Function(code + '\nreturn {glbParts, glbTextureURL, glbColorTexture, patchGLB};')();
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const pad = (u, fill) => { const n = (4 - u.length % 4) % 4; return Buffer.concat([u, Buffer.alloc(n, fill)]); };
@@ -41,6 +41,15 @@ test('data: URI images are returned as is; external or missing images give null'
   assert.equal(glbTextureURL(parts, 1), null);
   assert.equal(glbTextureURL(parts, 2), null);
   assert.equal(glbTextureURL(parts, 5), null);
+});
+
+test('a material with texCoord > 0 (the cap) still finds its texture through the material', () => {
+  const file = readFileSync(new URL('models/cap-strapback.glb', root)), buf = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
+  const parts = glbParts(buf), i = parts.json.materials.findIndex(m => m.pbrMetallicRoughness?.baseColorTexture?.texCoord > 0);
+  assert.ok(i >= 0);
+  assert.equal(glbColorTexture(parts, i), 0);
+  assert.equal(glbColorTexture(parts, 9999), undefined);
+  assert.match(glbTextureURL(parts, glbColorTexture(parts, i)), /^data:image\/jpeg;base64,/);
 });
 
 test('non-GLB input is rejected', () => {

@@ -212,6 +212,8 @@ function glbParts(buf){
   let bin = null; for (let o = 20 + jsonLen; o + 8 <= buf.byteLength;){ const n = dv.getUint32(o, true); if (dv.getUint32(o + 4, true) === 0x004E4942){ bin = new Uint8Array(buf, o + 8, n); break; } o += 8 + n; }
   return {json, bin, jsonLen};
 }
+// texture index of material #i's base colour map (three clones that texture when texCoord > 0, which loses its own link)
+function glbColorTexture(parts, i){ return parts.json.materials?.[i]?.pbrMetallicRoughness?.baseColorTexture?.index; }
 // the file's own bytes of texture #i as a data: URL (null if the image lives outside the file)
 function glbTextureURL(parts, i){
   const J = parts.json, t = J.textures?.[i], im = J.images?.[t?.source ?? t?.extensions?.EXT_texture_webp?.source]; if (!im) return null;
@@ -267,16 +269,16 @@ const texCache = new Map();
 function makeTex(src, rep){
   let base = texCache.get(src);
   if (!base){ base = new THREE.TextureLoader().load(src, () => { base.userData.pend.forEach(t => t.needsUpdate = true); base.userData.pend = []; refreshUI(); }); base.userData.pend = []; base.colorSpace = THREE.SRGBColorSpace; base.flipY = false; base.wrapS = base.wrapT = THREE.RepeatWrapping; texCache.set(src, base); }
-  const t = new THREE.Texture(); t.source = base.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (base.image?.width) t.needsUpdate = true; else base.userData.pend.push(t); t.userData.src = src; return t;
+  const t = new THREE.Texture(); t.source = base.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (base.image?.width) t.needsUpdate = true; else base.userData.pend.push(t); t.userData.src = src; t.userData.made = true; return t;
 }
-function texToURL(t){ // original textures from a model, so they can be saved as a choice (the file's own image bytes, full size)
+function texToURL(t, m){ // original textures from a model, so they can be saved as a choice (the file's own image bytes, full size)
   if (!t) return null; if (t.userData.src) return t.userData.src;
-  const url = srcGLB && glbTextureURL(srcGLB.parts, srcGLB.parser.associations.get(t)?.textures); if (url) return t.userData.src = url;
+  const url = srcGLB && glbTextureURL(srcGLB.parts, srcGLB.parser.associations.get(t)?.textures ?? glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m)?.materials)); if (url) return t.userData.src = url;
   const im = t.image; if (!im?.width) return null; // no original bytes (e.g. a .gltf with separate files): lossless PNG at full size
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
   return t.userData.src = c.toDataURL('image/png');
 }
-const look = m => ({color:'#' + m.color.getHexString(), rough:m.roughness ?? 0.5, metal:m.metalness ?? 0, tex:m.map ? texToURL(m.map) : null, repeat:m.map ? m.map.repeat.x : 1});
+const look = m => ({color:'#' + m.color.getHexString(), rough:m.roughness ?? 0.5, metal:m.metalness ?? 0, tex:m.map ? texToURL(m.map, m) : null, repeat:m.map ? m.map.repeat.x : 1});
 function applyLook(m, L){
   m.color.set(L.color);
   if ('roughness' in m) m.roughness = L.rough;
@@ -485,7 +487,7 @@ function glbEdits(){
   root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => {
     const i = assoc(m)?.materials; if (i == null || seen.has(i)) return; seen.add(i);
     out.push({material:i, name:m.name, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x,
-      tex:m.map ? (assoc(m.map)?.textures != null ? undefined : m.map.userData.src) : null});
+      tex:m.map ? (m.map.userData.made ? m.map.userData.src : undefined) : null});
   }); });
   return out;
 }
