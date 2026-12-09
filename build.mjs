@@ -13,5 +13,13 @@ mkdirSync(new URL('./dist/', import.meta.url), {recursive: true});
 writeFileSync(new URL('./dist/index.html', import.meta.url), editor.replace('"__VIEWER_TEMPLATE__"', () => lit));
 if (existsSync(new URL('./models/', import.meta.url))) cpSync(new URL('./models/', import.meta.url), new URL('./dist/models/', import.meta.url), {recursive: true});
 if (existsSync(new URL('./assets/logos/', import.meta.url))) cpSync(new URL('./assets/logos/', import.meta.url), new URL('./dist/assets/logos/', import.meta.url), {recursive: true});
+// logo catalog for the editor's Logos & patches section, built from the seed tables (no image is touched)
+const seed = name => new URL(`./data/seed/${name}.json`, import.meta.url);
+if (existsSync(seed('logos'))){
+  const {buildCatalog} = await import('./src/logo-catalog.mjs');
+  const catalog = buildCatalog(Object.fromEntries(['leagues', 'teams', 'logos'].map(n => [n, JSON.parse(readFileSync(seed(n), 'utf8'))])));
+  mkdirSync(new URL('./dist/data/', import.meta.url), {recursive: true});
+  writeFileSync(new URL('./dist/data/logo-catalog.json', import.meta.url), JSON.stringify(catalog));
+}
 for (const name of icons) cpSync(new URL(`./src/icons/${name}`, import.meta.url), new URL(`./dist/${name}`, import.meta.url));
 console.log('built dist/index.html');

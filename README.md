@@ -14,6 +14,10 @@ Open an example from the **Example** menu, or link straight to it:
 - `dist/`: build output, not committed. Run `node build.mjs`, then open `dist/index.html` from a web server. GitHub Pages publishes that build.
 - `models/`: example models, copied into `dist/models/` by the build. `assets/logos/` is copied the same way when present.
 - `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
+- `src/logo-catalog.mjs`: turns `data/seed/` (leagues, teams, logos) into `dist/data/logo-catalog.json` at build time.
+
+## Logos & patches (cap)
+Open the cap example, then press **Choose** on *Front logo* or *Side patch* in the **Logos & patches** section. Search a team (past names work too), pick a league, open a team, and tap a logo to try it on. Front suggestions are team logos (primary, alternate, cap logo, batting practice, wordmark); side suggestions are patches (anniversary, championship, event, memorial), but any logo can go in either spot. Logos are drawn onto the crown as decals from the original image files; the solid card some cap logos are drawn on is hidden with a separate mask, never by changing the image. They show in screenshots; the website viewer and GLB exports do not include them yet.
 
 ## Workflow
 1. Open the editor and drop in a `.glb` (or `.gltf` with embedded data).

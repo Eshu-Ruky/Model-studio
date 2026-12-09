@@ -76,6 +76,50 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
 .empty{color:var(--mute);font-size:var(--text-sm);margin:var(--s3) 0;padding:var(--s4);border:1px dashed var(--line);border-radius:var(--r-md);background:color-mix(in srgb,var(--stage) 35%,transparent);text-align:center}
 .credit{margin:0;padding:calc(var(--s4) - 14px) var(--s4);font-size:var(--text-xs);color:var(--mute)}
 .credit a{display:inline-block;padding:14px 0;color:var(--mute);text-decoration:underline}
+/* logos & patches: slot cards in the sheet, browser panel over the stage */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--s1);margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s1)}
+.slot:has(.slot-main:hover){border-color:var(--acc)}
+.slot-main{justify-content:flex-start;gap:var(--s3);border:0;background:transparent;padding:var(--s2);height:auto;text-align:left;width:100%}
+.slot .thumb{width:56px;height:56px;flex:none;border-radius:var(--r-sm);background:var(--stage);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:var(--text-2xl);font-weight:400}
+.slot .thumb img{width:100%;height:100%;object-fit:contain;padding:var(--s1)}
+.slot .txt{flex:1;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.slot b{font-weight:600}
+.slot .what{color:var(--mute);font-size:var(--text-sm);font-weight:400;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.slot .go{color:var(--acc);font-size:var(--text-sm);flex:none}
+.slot .size{grid-column:1/-1;margin:0 var(--s2) var(--s1)}
+button.icon{width:var(--tap);padding:0;color:var(--mute)}
+button.ghost{border-color:transparent;background:transparent;padding:0 var(--s2)}
+#lb{position:absolute;z-index:2;top:var(--s4);left:var(--s4);bottom:var(--s4);width:min(460px,calc(100% - var(--s8)));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 12px 40px rgb(0 0 0/.18);overflow:hidden}
+#lb>div:not(.lb-head):not(.lb-foot){display:flex;flex-direction:column;min-height:0;flex:1}
+.lb-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) 0}
+.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:var(--s1);gap:var(--s1);background:var(--stage);border-radius:var(--r-md)}
+.seg button{border:0;background:transparent;min-height:36px;font-size:var(--text-sm);color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.search{display:block;padding:var(--s3) var(--s3) 0}
+.search input{font:var(--text-md) var(--font-ui);height:var(--tap);width:100%;border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s3);background:transparent;color:var(--ink)}
+.pills{display:flex;gap:var(--s2);padding:var(--s3) var(--s3) 0;overflow-x:auto;scrollbar-width:none;flex:none}
+.pills button{flex:none;min-height:36px;border-radius:var(--r-pill);font-size:var(--text-sm);white-space:nowrap;padding:0 var(--s3)}
+.pills button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--ink)}
+.pills small{color:var(--mute);font-variant-numeric:tabular-nums}
+.lb-count{padding:0 var(--s3);margin:var(--s2) 0 0}
+.lb-scroll{overflow-y:auto;flex:1;padding:var(--s3);overscroll-behavior:contain}
+.tgrid,.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--s2)}
+.tile{flex-direction:column;align-items:stretch;justify-content:flex-start;height:auto;padding:var(--s2);gap:var(--s2);text-align:left;font-size:var(--text-sm);line-height:1.25}
+.tile .pic{aspect-ratio:1;border-radius:var(--r-sm);background:color-mix(in srgb,var(--stage) 55%,transparent);display:grid;place-items:center;padding:var(--s2)}
+.tile img{width:100%;height:100%;object-fit:contain}
+.tile small{color:var(--mute);display:block}
+.tile[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.lb-crumb{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) 0}
+.lb-crumb select{flex:1;font-size:var(--text-md)}
+.lb-team{font-size:var(--text-xl);margin:0 0 var(--s3)}
+.lb-group+.lb-group{margin-top:var(--s5)}
+.lb-group h3{font:600 var(--text-sm) var(--font-ui);color:var(--mute);margin:0 0 var(--s2);text-transform:uppercase;letter-spacing:.04em}
+.lb-state{margin:var(--s4);text-align:center}
+.lb-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s3);border-top:1px solid var(--line)}
+.lb-foot .sub{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:860px){#lb{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:min(52vh,560px);border-radius:var(--r-lg) var(--r-lg) 0 0;z-index:5}}
+@media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .18s ease-out}@keyframes lbIn{from{opacity:0;transform:translateY(8px)}}}
 #toast{position:fixed;left:50%;bottom:var(--s5);transform:translate(-50%,var(--s5));background:var(--ink);color:var(--surface);padding:var(--s3) var(--s4);border-radius:var(--r-md);opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -90,6 +134,29 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
   <canvas id="c" aria-label="3D model. Click a part to select it, drag to rotate, scroll to zoom"></canvas>
   <div id="drop">Drop a .glb, .gltf or exported viewer .html</div>
   <div id="hint" role="status">Loading 3D engine…</div>
+  <div id="lb" role="dialog" aria-modal="false" aria-labelledby="lbTitle" hidden>
+    <div class="lb-head">
+      <h2 id="lbTitle" class="vh">Choose a logo</h2>
+      <div class="seg" role="tablist" aria-label="Where on the cap">
+        <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front logo</button>
+        <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side patch</button>
+      </div>
+      <button class="icon" id="lbClose" aria-label="Close logo browser">✕</button>
+    </div>
+    <div id="lbTeams">
+      <label class="search"><span class="vh">Search teams</span><input type="search" id="lbQ" placeholder="Search teams, incl. past names" autocomplete="off"></label>
+      <div class="pills" id="lbLeagues" role="group" aria-label="League"></div>
+      <p class="sub lb-count" id="lbCount" aria-live="polite"></p>
+      <div class="lb-scroll"><div class="tgrid" id="lbTeamGrid"></div></div>
+    </div>
+    <div id="lbTeam" hidden>
+      <div class="lb-crumb"><button class="ghost" id="lbBack">← All teams</button><select id="lbEra" aria-label="Team name and years"></select></div>
+      <div class="pills" id="lbKinds" role="group" aria-label="Logo type"></div>
+      <div class="lb-scroll" id="lbLogoScroll"><div id="lbLogos"></div></div>
+    </div>
+    <p class="lb-state" id="lbState" hidden></p>
+    <div class="lb-foot"><span class="sub" id="lbPicked"></span><button class="pri" id="lbDone">Done</button></div>
+  </div>
 </div>
 <aside id="sheet">
   <section>
@@ -97,6 +164,14 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
       <label class="btn pri">Open model<input id="file" type="file" accept=".glb,.gltf,.html,.htm"></label></div>
     <p class="sub" id="modelName">Sample: table lamp. Open or drop your own GLB.</p>
     <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option></select><span></span></label>
+  </section>
+  <section id="logoSec">
+    <h2>Logos &amp; patches</h2>
+    <p class="sub" id="logoHint">Open the strapback cap example to add team logos and side patches.</p>
+    <div id="logoBody" hidden>
+      <div class="slot" data-slot="front"></div>
+      <div class="slot" data-slot="side"></div>
+    </div>
   </section>
   <section><h2>Parts</h2><label class="ck" id="splitRow" hidden><input type="checkbox" id="split"> <span id="splitText">Colour panels separately</span></label><div class="parts" id="parts"></div></section>
   <section id="edit">
@@ -142,6 +217,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
 
 const VIEWER = "__VIEWER_TEMPLATE__";
 const $ = id => document.getElementById(id);
@@ -198,7 +274,16 @@ const sc = document.createElement('canvas'); sc.width = sc.height = 128;
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
 shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const stage = $('stage');
-function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  // while the logo browser covers the left of the stage (wide screens), centre the model in the space that is left
+  // (wide screens), or the bottom of the stage (phones, where it is a bottom sheet)
+  const lbEl = document.getElementById('lb'), open = lbEl && !lbEl.hidden, side = open && getComputedStyle(lbEl).position === 'absolute';
+  const cover = side ? lbEl.offsetWidth + 16 : 0, under = open && !side ? Math.max(0, stage.getBoundingClientRect().bottom - lbEl.getBoundingClientRect().top) : 0;
+  if (cover && w - cover > 200) camera.setViewOffset(w, h, -cover / 2, 0, w, h);
+  else if (under && h - under > 120) camera.setViewOffset(w, h, 0, under / 2, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
 new ResizeObserver(resize).observe(stage);
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
@@ -337,6 +422,7 @@ function setModel(obj, name){
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
   $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
+  logosForModel();
   select(shown()[0]);
 }
 
@@ -481,6 +567,296 @@ function syncScene(){
 ['auto','speed','clear','title'].forEach(id => $(id).addEventListener('input', syncScene));
 $('bg').oninput = e => { $('bgHex').value = e.target.value; $('clear').checked = false; syncScene(); };
 $('bgHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)){ $('bg').value = e.target.value; syncScene(); } };
+
+// <logo-mask> pure function, no DOM: tests/logo-mask.test.mjs runs this block in Node
+// Many logo images (cap logos, batting practice, alt on dark) are drawn on a card in the cap's fabric colours with a thin frame.
+// backgroundMask finds that card: the colours covering a good share of a ring just inside the frame are background, and only
+// pixels of those colours connected to the ring are cut away, so the same colour inside the logo stays. Returns alpha
+// (0-255, one byte per pixel, rows top to bottom) or null when the image has no solid background (a transparent PNG).
+// The image itself is never changed: the mask is a separate alpha map.
+function backgroundMask(rgba, w, h){
+  const k = Math.max(4, Math.round(Math.min(w, h) * 0.012)), LO = 40, HI = 90; // ring inset (px); colour distance: cut below LO, keep above HI
+  if (w <= 2 * k + 2 || h <= 2 * k + 2) return null;
+  const ring = [];
+  for (let x = k; x < w - k; x++) ring.push(k * w + x, (h - 1 - k) * w + x);
+  for (let y = k + 1; y < h - 1 - k; y++) ring.push(y * w + k, y * w + w - 1 - k);
+  if (ring.filter(i => rgba[i * 4 + 3] > 200).length < ring.length * 0.9) return null; // the edge is mostly see-through already
+  const buckets = new Map(); // colours along the ring, 4 bits per channel
+  for (const i of ring){ const key = (rgba[i*4] >> 4) << 8 | (rgba[i*4+1] >> 4) << 4 | rgba[i*4+2] >> 4; const b = buckets.get(key) || {n:0, r:0, g:0, b:0}; b.n++; b.r += rgba[i*4]; b.g += rgba[i*4+1]; b.b += rgba[i*4+2]; buckets.set(key, b); }
+  const refs = [...buckets.values()].filter(b => b.n >= ring.length * 0.08).map(b => [b.r / b.n, b.g / b.n, b.b / b.n]);
+  if (!refs.length) return null;
+  const dist = (i, c) => Math.hypot(rgba[i*4] - c[0], rgba[i*4+1] - c[1], rgba[i*4+2] - c[2]);
+  const alpha = new Uint8Array(w * h), seen = new Uint8Array(w * h);
+  for (let y = k; y < h - k; y++) alpha.fill(255, y * w + k, y * w + w - k); // the frame outside the ring is cut
+  const queue = new Int32Array(w * h);
+  for (const c of refs){
+    seen.fill(0); let qn = 0;
+    for (const i of ring) if (dist(i, c) < LO){ seen[i] = 1; queue[qn++] = i; }
+    for (let q = 0; q < qn; q++){
+      const i = queue[q], d = dist(i, c), x = i % w, y = (i - x) / w;
+      const a = d <= LO ? 0 : Math.round(255 * (d - LO) / (HI - LO)); if (a < alpha[i]) alpha[i] = a; // soft edge where the logo's antialiasing meets the card
+      if (d > LO) continue; // only grow through background, not through the soft edge
+      for (const j of [x > k ? i - 1 : -1, x < w - 1 - k ? i + 1 : -1, y > k ? i - w : -1, y < h - 1 - k ? i + w : -1])
+        if (j >= 0 && !seen[j] && dist(j, c) < HI){ seen[j] = 1; queue[qn++] = j; }
+    }
+  }
+  return alpha;
+}
+// smallest box holding every pixel with alpha above 8 (alpha read every `step` bytes from `at`), or null when all are clear
+function contentBox(a, w, h, step = 1, at = 0){
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * step + at] > 8){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : {x0, y0, x1:x1 + 1, y1:y1 + 1};
+}
+// </logo-mask>
+
+// ---------- logos & patches on the cap ----------
+// Logos come from dist/data/logo-catalog.json (built from data/seed by build.mjs) and are drawn as decals: the image file is
+// used as is (full size, its own bytes) and projected onto the crown panels. The model and its materials are not changed.
+const picks = {front:null, side:null}; // per slot: a catalog logo or null
+const decals = new THREE.Group(); decals.name = 'logo decals'; scene.add(decals);
+let cap = null, catalog = null, catalogLoad = null;
+// a cap = a model with crown and brim parts (by glTF extras group, else by material name); the lining is never a target
+function findCap(){
+  const crown = [], brim = [], grp = m => m.userData?.group || m.name.match(/^(crown|brim)/i)?.[1]?.toLowerCase();
+  root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; const g = grp(o.material);
+    if (g === 'crown' && !/lining/i.test(o.material.name)) crown.push(o); else if (g === 'brim') brim.push(o); });
+  if (!crown.length || !brim.length) return null;
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3(), bb = new THREE.Box3(); crown.forEach(o => box.expandByObject(o)); brim.forEach(o => bb.expandByObject(o));
+  const center = box.getCenter(new THREE.Vector3()), fwd = bb.getCenter(new THREE.Vector3()).sub(center).setY(0).normalize();
+  return {crown, box, center, fwd, size:box.getSize(new THREE.Vector3())};
+}
+// where a slot sits on the crown: front = over the brim, side = the wearer's left (where caps carry side patches)
+const SLOT = {front:{h:0.45, maxW:0.5, maxH:0.36}, side:{h:0.42, maxW:0.32, maxH:0.33}};
+const caster = new THREE.Raycaster();
+function slotSpot(slot){
+  const {crown, box, center, fwd, size} = cap, S = SLOT[slot];
+  const dir = slot === 'front' ? fwd.clone() : new THREE.Vector3(0, 1, 0).cross(fwd).normalize();
+  const across = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), far = Math.max(size.x, size.z) * 2, y0 = box.min.y + size.y * S.h;
+  // average the surface over a small grid so a bumpy scan does not tilt the logo
+  let p = null; const n = new THREE.Vector3();
+  for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]){
+    const o = new THREE.Vector3(center.x, y0 + dv * size.y * 0.06, center.z).addScaledVector(across, du * size.x * 0.08).addScaledVector(dir, far);
+    caster.set(o, dir.clone().negate()); const hit = caster.intersectObjects(crown, false)[0]; if (!hit) continue;
+    n.add(hit.face.normal.clone().transformDirection(hit.object.matrixWorld)); if (!du && !dv) p = hit.point.clone();
+  }
+  return p && {p, n:n.lengthSq() ? n.normalize() : dir};
+}
+const logoTex = new Map();
+function loadLogoTex(src){
+  if (!logoTex.has(src)) logoTex.set(src, new Promise((ok, no) => new THREE.TextureLoader().load(src, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
+    for (const x of [t, cut.mask]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
+    ok({map:t, mask:cut.mask, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)});
+  }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
+  return logoTex.get(src);
+}
+// the card behind a logo as an alpha map at the image's own size (the logo's pixels are only read, never re-encoded)
+function cutoutTex(im){
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
+  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null}; }
+  a = backgroundMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3)};
+  const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
+  for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
+  const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return {mask:t, box:contentBox(a, w, h)};
+}
+let decalRun = 0;
+async function drawDecals(){
+  const run = ++decalRun;
+  const tex = await Promise.all(['front', 'side'].map(s => picks[s] && cap ? loadLogoTex(picks[s].src).catch(e => { toast('Logo image not available'); return null; }) : null));
+  if (run !== decalRun) return; // a newer pick won
+  decals.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); decals.clear();
+  if (!cap) return;
+  ['front', 'side'].forEach((slot, i) => {
+    const t = tex[i]; if (!t) return;
+    const spot = slotSpot(slot); if (!spot) return;
+    const S = SLOT[slot], aspect = t.aspect;
+    let w = cap.size.x * S.maxW, h = w / aspect; if (h > cap.size.y * S.maxH){ h = cap.size.y * S.maxH; w = h * aspect; }
+    const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
+    const mat = new THREE.MeshStandardMaterial({map:t.map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, roughness:0.85, metalness:0});
+    for (const mesh of cap.crown){
+      const g = new DecalGeometry(mesh, spot.p, o.rotation, new THREE.Vector3(w, h, Math.max(w, h)));
+      if (g.attributes.position.count){ const d = new THREE.Mesh(g, mat); d.name = slot + ' logo'; d.renderOrder = 1; decals.add(d); } else g.dispose();
+    }
+  });
+}
+async function getCatalog(){
+  return catalogLoad ??= fetch('data/logo-catalog.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(c => catalog = c).catch(e => { catalogLoad = null; throw e; });
+}
+const teamName = t => [t.city, t.name].filter(Boolean).join(' ');
+const years = l => l.open ? `from ${l.from}` : l.from == null && l.to == null ? '' : l.from === l.to ? String(l.from) : `${l.from ?? '?'}–${l.to ?? 'present'}`;
+const kindLabel = l => catalog.kinds[l.kind]?.label ?? l.kind;
+const logoTeam = l => l.as || teamName(idx.teams.get(l.team)); // the name the team had when it used this logo
+const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ');
+const SLOT_TEXT = {front:{name:'Front logo', none:'Team logo over the brim'}, side:{name:'Side patch', none:'Patch on the wearer’s left side'}};
+const scale = {front:1, side:1};
+function logosForModel(){
+  cap = root ? findCap() : null;
+  $('logoBody').hidden = !cap;
+  $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open the strapback cap example to add team logos and side patches.';
+  if (!cap) closeBrowser(false);
+  else if (!idx) getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
+  renderSlots(); drawDecals();
+}
+// ---- slot cards in the sheet ----
+function renderSlots(){
+  for (const el of document.querySelectorAll('.slot')){
+    const slot = el.dataset.slot, l = picks[slot], T = SLOT_TEXT[slot];
+    el.innerHTML = `<button class="slot-main" data-open aria-haspopup="dialog"><span class="thumb" aria-hidden="true">${l ? `<img src="${esc(l.src)}" alt="">` : '+'}</span>
+      <span class="txt"><b>${T.name}</b><span class="what">${esc(l ? describe(l) : T.none)}</span></span><span class="go">${l ? 'Change' : 'Choose'}</span></button>
+      ${l ? `<button class="icon" data-rm aria-label="Remove ${T.name.toLowerCase()}">✕</button>
+      <label class="f size"><span>Size</span><input type="range" min="0.6" max="1.4" step="0.05" value="${scale[slot]}" data-size><output>${Math.round(scale[slot] * 100)}%</output></label>` : ''}`;
+  }
+}
+function setPick(slot, l){ picks[slot] = l; renderSlots(); drawDecals(); renderPicked(); }
+$('logoBody').addEventListener('click', e => {
+  const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
+  if (e.target.closest('[data-open]')) openBrowser(slot, e.target.closest('[data-open]'));
+  else if (e.target.closest('[data-rm]')){ setPick(slot, null); toast(SLOT_TEXT[slot].name + ' removed'); }
+});
+let sizeFrame = 0;
+$('logoBody').addEventListener('input', e => {
+  if (!e.target.matches('[data-size]')) return; const slot = e.target.closest('.slot').dataset.slot;
+  scale[slot] = +e.target.value; e.target.nextElementSibling.textContent = Math.round(scale[slot] * 100) + '%';
+  cancelAnimationFrame(sizeFrame); sizeFrame = requestAnimationFrame(drawDecals);
+});
+
+// turn the camera round the cap to look at a slot (keeps height and distance); a jump with reduced motion
+let faceRun = 0;
+function faceSlot(slot){
+  if (!cap) return;
+  const left = new THREE.Vector3(0, 1, 0).cross(cap.fwd).normalize();
+  const d = slot === 'front' ? cap.fwd : left.multiplyScalar(0.94).addScaledVector(cap.fwd, 0.34); // side: a little from the front
+  const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  let delta = Math.atan2(d.x, d.z) - sph.theta; delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  const run = ++faceRun, t0 = performance.now(), th0 = sph.theta, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
+  const step = () => {
+    if (run !== faceRun) return;
+    const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1, e = 1 - (1 - k) ** 3;
+    sph.theta = th0 + delta * e; camera.position.setFromSpherical(sph).add(controls.target);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+canvas.addEventListener('pointerdown', () => faceRun++); // a drag takes over from the turn
+
+// ---- logo browser: teams -> one team's logos, grouped by kind ----
+let idx = null; // catalog indexed by franchise
+const lb = {slot:'front', league:'all', q:'', fr:null, kind:'suggested', era:'all', opener:null};
+const eraKey = l => l.as ? 'as:' + l.as : 't:' + l.team;
+function indexCatalog(){
+  const teams = new Map(catalog.teams.map(t => [t.id, t])), frs = new Map();
+  for (const t of catalog.teams) (frs.get(t.franchise) ?? frs.set(t.franchise, {id:t.franchise, rows:[], logos:[]}).get(t.franchise)).rows.push(t);
+  for (const l of catalog.logos) frs.get(teams.get(l.team).franchise).logos.push(l);
+  idx = {teams, frs, list:[]};
+  for (const f of frs.values()){
+    if (!f.logos.length) continue;
+    f.team = teams.get(f.id); f.name = teamName(f.team); f.league = f.team.league;
+    f.names = [...new Set([f.name, ...f.rows.map(teamName), ...f.logos.filter(l => l.as).map(l => l.as)])];
+    f.n = {front:f.logos.filter(l => l.slot === 'front').length, side:f.logos.filter(l => l.slot === 'side').length};
+    const newest = (a, b) => (a.to == null ? 1 : 0) - (b.to == null ? 1 : 0) || (a.from ?? 0) - (b.from ?? 0);
+    f.cover = f.logos.filter(l => l.kind === 'primary' && l.team === f.id).sort(newest).pop() || f.logos.filter(l => l.kind === 'primary').sort(newest).pop() || f.logos[0];
+    idx.list.push(f);
+  }
+  idx.list.sort((a, b) => a.name.localeCompare(b.name));
+}
+function openBrowser(slot, opener){
+  lb.slot = slot; lb.opener = opener || null; lb.kind = 'suggested'; lb.era = 'all';
+  const wasOpen = !$('lb').hidden;
+  $('lb').hidden = false; resize();
+  if (!wasOpen){ lb.rotate = controls.autoRotate; controls.autoRotate = false; } // hold the cap still while choosing
+  if (matchMedia('(max-width:860px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
+  faceSlot(slot);
+  if (!idx){
+    showState('Loading logos…');
+    getCatalog().then(() => { idx || indexCatalog(); startBrowser(); }).catch(() => showState('The logo catalog could not be loaded. Check your connection and try again.', true));
+  } else startBrowser();
+}
+function startBrowser(){
+  // open on the team already picked for this spot (or the other spot), else on the team list
+  const cur = picks[lb.slot] || picks[lb.slot === 'front' ? 'side' : 'front'];
+  lb.fr = cur ? idx.teams.get(cur.team).franchise : null;
+  showState(null); renderBrowser(true);
+}
+function closeBrowser(refocus = true){
+  if ($('lb').hidden) return; $('lb').hidden = true; resize();
+  controls.autoRotate = lb.rotate ?? $('auto').checked;
+  if (refocus) (document.querySelector(`.slot[data-slot="${lb.slot}"] [data-open]`) || lb.opener)?.focus();
+}
+function showState(text, retry){
+  $('lbState').hidden = !text; $('lbTeams').hidden = $('lbTeam').hidden = !!text;
+  $('lbState').innerHTML = text ? esc(text) + (retry ? ' <button id="lbRetry">Try again</button>' : '') : '';
+}
+function renderBrowser(focus){
+  for (const b of document.querySelectorAll('.seg [role=tab]')) b.setAttribute('aria-selected', b.dataset.slot === lb.slot);
+  $('lbTitle').textContent = 'Choose a ' + SLOT_TEXT[lb.slot].name.toLowerCase();
+  if (!idx) return;
+  $('lbTeams').hidden = !!lb.fr; $('lbTeam').hidden = !lb.fr;
+  if (lb.fr) renderTeam(); else renderTeams();
+  renderPicked();
+  if (focus) (lb.fr ? $('lbBack') : $('lbQ')).focus({preventScroll:true});
+}
+const pic = (l, alt = '') => `<span class="pic"><img src="${esc(l.src)}" alt="${esc(alt)}" loading="lazy" decoding="async"${l.w && l.h ? ` width="${l.w}" height="${l.h}"` : ''}></span>`;
+function renderTeams(){
+  $('lbLeagues').innerHTML = [['all', 'All'], ...catalog.leagues.map(L => [L.abbr, L.abbr])].map(([v, t]) => `<button data-league="${esc(v)}" aria-pressed="${lb.league === v}">${esc(t)}</button>`).join('');
+  const q = lb.q.trim().toLowerCase(), hit = f => f.names.find(n => n.toLowerCase().includes(q));
+  const list = idx.list.filter(f => (lb.league === 'all' || f.league === lb.league) && (!q || hit(f)));
+  $('lbCount').textContent = list.length ? `${list.length} team${list.length > 1 ? 's' : ''}` : '';
+  $('lbTeamGrid').innerHTML = list.map(f => {
+    const was = q && !f.name.toLowerCase().includes(q) ? hit(f) : null;
+    return `<button class="tile" data-fr="${f.id}">${pic(f.cover)}<span>${esc(f.name)}<small>${was ? 'Formerly ' + esc(was) : `${f.league} · ${f.n[lb.slot]} ${lb.slot === 'front' ? 'logos' : 'patches'}`}</small></span></button>`;
+  }).join('') || `<p class="empty">No teams match “${esc(lb.q.trim())}”. Try a city, a nickname or a past name.</p>`;
+}
+function renderTeam(){
+  const f = idx.frs.get(lb.fr);
+  // eras: each team name the franchise used, newest first
+  const eras = new Map();
+  for (const l of f.logos){ const k = eraKey(l); const e = eras.get(k) ?? eras.set(k, {k, name:logoTeam(l), from:Infinity, to:-Infinity, open:false}).get(k);
+    if (l.from != null) e.from = Math.min(e.from, l.from); if (l.to == null && !l.open) e.open = true; else e.to = Math.max(e.to, l.to ?? l.from ?? -Infinity); }
+  const eraList = [...eras.values()].sort((a, b) => b.from - a.from);
+  if (lb.era !== 'all' && !eras.has(lb.era)) lb.era = 'all';
+  $('lbEra').hidden = eraList.length < 2;
+  $('lbEra').innerHTML = `<option value="all">${esc(f.name)}: all names</option>` + eraList.map(e => `<option value="${esc(e.k)}"${e.k === lb.era ? ' selected' : ''}>${esc(e.name)} (${e.from === Infinity ? '?' : e.from}${e.open ? '–' : e.to > e.from ? '–' + e.to : ''})</option>`).join('');
+  const inEra = f.logos.filter(l => lb.era === 'all' || eraKey(l) === lb.era);
+  const counts = new Map(); for (const l of inEra) counts.set(l.kind, (counts.get(l.kind) || 0) + 1);
+  const kinds = [...counts.keys()].sort((a, b) => catalog.kinds[a].order - catalog.kinds[b].order);
+  const suggested = inEra.filter(l => l.slot === lb.slot);
+  if (lb.kind !== 'suggested' && !counts.has(lb.kind)) lb.kind = 'suggested';
+  $('lbKinds').innerHTML = `<button data-kind="suggested" aria-pressed="${lb.kind === 'suggested'}">${lb.slot === 'front' ? 'Team logos' : 'Patches'} <small>${suggested.length}</small></button>`
+    + kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="${lb.kind === k}">${esc(catalog.kinds[k].label)} <small>${counts.get(k)}</small></button>`).join('');
+  let shownLogos = lb.kind === 'suggested' ? suggested : inEra.filter(l => l.kind === lb.kind), note = '';
+  if (lb.kind === 'suggested' && !suggested.length){ shownLogos = inEra; note = `<p class="empty">No ${lb.slot === 'front' ? 'team logos' : 'side patches'} for ${esc(f.name)}${lb.era === 'all' ? '' : ' in these years'}. Any of its logos can go here instead:</p>`; }
+  const groups = new Map(); for (const l of shownLogos) (groups.get(l.kind) ?? groups.set(l.kind, []).get(l.kind)).push(l);
+  const manyNames = eraList.length > 1 && lb.era === 'all';
+  $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + [...groups].sort((a, b) => catalog.kinds[a[0]].order - catalog.kinds[b[0]].order).map(([k, ls]) =>
+    `<div class="lb-group"><h3>${esc(catalog.kinds[k].label)}</h3><div class="lgrid">${ls.sort((a, b) => (b.from ?? -1) - (a.from ?? -1)).map(l =>
+      `<button class="tile" data-id="${l.id}" aria-pressed="${picks[lb.slot]?.id === l.id}" title="${esc(describe(l))}">${pic(l, describe(l))}<span>${esc(years(l) || 'Year unknown')}${manyNames ? `<small>${esc(logoTeam(l))}</small>` : ''}</span></button>`).join('')}</div></div>`).join('');
+}
+function renderPicked(){
+  const l = picks[lb.slot]; $('lbPicked').textContent = l ? `${SLOT_TEXT[lb.slot].name}: ${describe(l)}` : `No ${SLOT_TEXT[lb.slot].name.toLowerCase()} yet. Tap a logo to try it on.`;
+}
+$('lbClose').onclick = $('lbDone').onclick = () => closeBrowser();
+$('lb').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); closeBrowser(); } });
+document.querySelector('.seg').onclick = e => { const b = e.target.closest('[role=tab]'); if (b && b.dataset.slot !== lb.slot){ lb.slot = b.dataset.slot; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); } };
+document.querySelector('.seg').onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ lb.slot = lb.slot === 'front' ? 'side' : 'front'; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); document.querySelector(`.seg [data-slot="${lb.slot}"]`).focus(); } };
+$('lbQ').oninput = e => { lb.q = e.target.value; renderTeams(); };
+$('lbLeagues').onclick = e => { const b = e.target.closest('[data-league]'); if (b){ lb.league = b.dataset.league; renderTeams(); } };
+$('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; lb.kind = 'suggested'; lb.era = 'all'; renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
+$('lbBack').onclick = () => { const from = lb.fr; lb.fr = null; renderBrowser(); $('lbTeamGrid').querySelector(`[data-fr="${from}"]`)?.focus({preventScroll:false}); };
+$('lbEra').onchange = e => { lb.era = e.target.value; renderTeam(); };
+$('lbKinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b){ lb.kind = b.dataset.kind; renderTeam(); $('lbLogoScroll').scrollTop = 0; } };
+$('lbLogos').onclick = e => {
+  const b = e.target.closest('[data-id]'); if (!b) return;
+  const l = catalog.logos.find(x => x.id === +b.dataset.id), off = picks[lb.slot]?.id === l.id; // tapping the picked logo again takes it off
+  setPick(lb.slot, off ? null : l);
+  for (const t of $('lbLogos').querySelectorAll('[data-id]')) t.setAttribute('aria-pressed', !off && +t.dataset.id === l.id);
+};
+$('lbState').onclick = e => { if (e.target.id === 'lbRetry') openBrowser(lb.slot, lb.opener); };
 
 // ---------- export ----------
 // A model opened from a .glb is written back from its own bytes (Draco and original textures untouched) with only the edited

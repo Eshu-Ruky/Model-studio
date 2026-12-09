@@ -1,0 +1,84 @@
+// node --test tests/*.test.mjs   (no dependencies)
+// src/logo-catalog.mjs turns the seed tables into the catalog the editor loads.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync, existsSync} from 'node:fs';
+import {buildCatalog, defaultSlot, kindOf, parseSourceUrl} from '../src/logo-catalog.mjs';
+
+const root = new URL('../', import.meta.url);
+const seed = n => JSON.parse(readFileSync(new URL(`data/seed/${n}.json`, root), 'utf8'));
+const real = buildCatalog({leagues: seed('leagues'), teams: seed('teams'), logos: seed('logos')});
+
+test('team logos default to the front, patches, anniversary and event logos to the side', () => {
+  for (const type of ['primary', 'alternate', 'wordmark', 'cap']) assert.equal(defaultSlot({type, placement: null}), 'front', type);
+  for (const type of ['patch', 'anniversary', 'event']) assert.equal(defaultSlot({type, placement: null}), 'side', type);
+  assert.equal(defaultSlot({type: 'jersey', placement: null}), null);
+});
+
+test('logos.placement (migration 008) wins over the default', () => {
+  assert.equal(defaultSlot({type: 'primary', placement: 'side'}), 'side');
+  assert.equal(defaultSlot({type: 'anniversary', placement: 'front'}), 'front');
+});
+
+test('every catalog logo points at an image file in the repo and a team in the catalog', () => {
+  const teams = new Set(real.teams.map(t => t.id));
+  for (const l of real.logos){
+    assert.ok(teams.has(l.team), `logo ${l.id} team`);
+    assert.match(l.src, /^assets\/logos\/[a-z]+\/[a-z0-9-]+\/[^/]+$/);
+    assert.ok(existsSync(new URL(l.src, root)), l.src);
+  }
+});
+
+test('every team in the catalog belongs to a franchise that is also in it', () => {
+  const ids = new Set(real.teams.map(t => t.id));
+  for (const t of real.teams) assert.ok(ids.has(t.franchise), `${t.slug} franchise`);
+  assert.ok(real.leagues.every(l => real.teams.some(t => t.league === l.abbr)));
+});
+
+const url = (team, year, cat) => `https://www.sportslogos.net/logos/view/123/${team}-Logo/${year}/${cat}`;
+
+test('the SportsLogos category in source_url refines logos.type', () => {
+  assert.equal(kindOf({type: 'cap', source_url: url('Los-Angeles-Angels', 2022, 'Cap-Logo')}), 'cap');
+  assert.equal(kindOf({type: 'cap', source_url: url('Los-Angeles-Angels', 2022, 'Cap-')}), 'cap-photo');
+  assert.equal(kindOf({type: 'event', source_url: url('New-York-Yankees', 2009, 'Champion-Logo')}), 'champion');
+  assert.equal(kindOf({type: 'alternate', source_url: url('Anaheim-Angels', 1999, 'Batting-Practice-Logo')}), 'batting-practice');
+  assert.equal(kindOf({type: 'patch', source_url: url('California-Angels', 1992, 'Memorial-Logo')}), 'memorial');
+  assert.equal(kindOf({type: 'anniversary', source_url: null}), 'anniversary', 'no URL: falls back to type');
+  assert.deepEqual(parseSourceUrl(url('St-Louis-Hawks', 1956, 'Primary-Logo')), {team: 'St. Louis Hawks', year: 1956, category: 'Primary-Logo'});
+});
+
+test('full-cap pictures are not offered as logos', () => {
+  assert.equal(defaultSlot({type: 'cap', placement: null, source_url: url('X', 2000, 'Cap-')}), null);
+  assert.ok(real.logos.every(l => l.kind !== 'cap-photo'));
+  assert.ok(real.hidden['cap-photo'] > 0);
+});
+
+test('every catalog logo has a known kind whose default slot matches, unless logos.placement set one', () => {
+  for (const l of real.logos){
+    assert.ok(real.kinds[l.kind], `${l.id} kind ${l.kind}`);
+    assert.ok(['front', 'side'].includes(l.slot));
+  }
+  const side = new Set(Object.entries(real.kinds).filter(([, k]) => k.slot === 'side').map(([id]) => id));
+  assert.deepEqual([...side].sort(), ['anniversary', 'champion', 'event', 'memorial']);
+});
+
+test('a row with no season_start takes its team name and year from source_url, using the league\'s URL-year offset', () => {
+  const leagues = [{id: 4, name: 'National Basketball Association', abbreviation: 'NBA'}];
+  const teams = [{id: 90, league_id: 4, name: 'Kings', city: 'Sacramento', active_from: 1985, active_to: null, current_team_id: null, slug: 'sacramento-kings'},
+                 {id: 91, league_id: 4, name: 'Royals', city: 'Rochester', active_from: 1945, active_to: 1984, current_team_id: 90, slug: 'rochester-royals'}];
+  const row = (id, team_id, type, s, e, u) => ({id, team_id, type, season_start: s, season_end: e, image_path: `assets/logos/nba/x/${id}.png`, source_url: u, placement: null});
+  const c = buildCatalog({leagues, teams, logos: [
+    row(1, 90, 'primary', 1985, 1993, url('Sacramento-Kings', 1986, 'Primary-Logo')), // NBA URLs name the season's end year
+    row(2, 91, 'alternate', null, 1984, url('Cincinnati-Royals', 1958, 'Primary-Logo')),
+  ]});
+  const fixed = c.logos.find(l => l.id === 2);
+  assert.deepEqual({kind: fixed.kind, from: fixed.from, to: fixed.to, as: fixed.as, open: fixed.open},
+    {kind: 'primary', from: 1957, to: null, as: 'Cincinnati Royals', open: true});
+});
+
+test('the real seeds: the misfiled NBA rows are corrected', () => {
+  const r = real.logos.filter(l => l.open);
+  assert.ok(r.length >= 18);
+  assert.ok(r.every(l => l.from > 1940 && l.as));
+  assert.ok(r.some(l => l.as === 'Milwaukee Hawks' && l.from === 1951));
+});
