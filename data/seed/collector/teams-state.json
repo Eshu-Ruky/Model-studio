@@ -534,5 +534,859 @@
     "listed_from": 2005,
     "listed_to": null,
     "listed_current": true
+  },
+  {
+    "id": 45,
+    "league": "NBA",
+    "slug": "oklahoma-city-thunder",
+    "display_name": "Oklahoma City Thunder",
+    "city": "Oklahoma City",
+    "name": "Thunder",
+    "franchise_slug": "oklahoma-city-thunder",
+    "site_team_id": "2687",
+    "listed_from": 2008,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "241",
+        "Seattle Supersonics",
+        "https://www.sportslogos.net/logos/list_by_team/241/Seattle-Supersonics-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 46,
+    "league": "NBA",
+    "slug": "seattle-supersonics",
+    "display_name": "Seattle Supersonics",
+    "city": "Seattle",
+    "name": "Supersonics",
+    "franchise_slug": "oklahoma-city-thunder",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 47,
+    "league": "NBA",
+    "slug": "atlanta-hawks",
+    "display_name": "Atlanta Hawks",
+    "city": "Atlanta",
+    "name": "Hawks",
+    "franchise_slug": "atlanta-hawks",
+    "site_team_id": "220",
+    "listed_from": 1968,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "1124",
+        "Tri-Cities Blackhawks",
+        "https://www.sportslogos.net/logos/list_by_team/1124/Tri-Cities-Blackhawks-Logos/"
+      ],
+      [
+        "242",
+        "Milwaukee Hawks",
+        "https://www.sportslogos.net/logos/list_by_team/242/Milwaukee-Hawks-Logos/"
+      ],
+      [
+        "243",
+        "St. Louis Hawks",
+        "https://www.sportslogos.net/logos/list_by_team/243/St-Louis-Hawks-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 48,
+    "league": "NBA",
+    "slug": "tri-cities-blackhawks",
+    "display_name": "Tri-Cities Blackhawks",
+    "city": "Tri-Cities",
+    "name": "Blackhawks",
+    "franchise_slug": "atlanta-hawks",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 49,
+    "league": "NBA",
+    "slug": "boston-celtics",
+    "display_name": "Boston Celtics",
+    "city": "Boston",
+    "name": "Celtics",
+    "franchise_slug": "boston-celtics",
+    "site_team_id": "213",
+    "listed_from": 1946,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 50,
+    "league": "NBA",
+    "slug": "brooklyn-nets",
+    "display_name": "Brooklyn Nets",
+    "city": "Brooklyn",
+    "name": "Nets",
+    "franchise_slug": "brooklyn-nets",
+    "site_team_id": "3786",
+    "listed_from": 2012,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "1428",
+        "New York Nets",
+        "https://www.sportslogos.net/logos/list_by_team/1428/New-York-Nets-Logos/"
+      ],
+      [
+        "215",
+        "New Jersey Nets",
+        "https://www.sportslogos.net/logos/list_by_team/215/New-Jersey-Nets-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 51,
+    "league": "NBA",
+    "slug": "new-york-nets-aba",
+    "display_name": "New York Nets(ABA)",
+    "city": "New York",
+    "name": "Nets(ABA)",
+    "franchise_slug": "brooklyn-nets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 52,
+    "league": "NBA",
+    "slug": "new-york-nets-aba-nba",
+    "display_name": "New York Nets(ABA/NBA)",
+    "city": "New York",
+    "name": "Nets(ABA/NBA)",
+    "franchise_slug": "brooklyn-nets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 53,
+    "league": "NBA",
+    "slug": "new-jersey-nets",
+    "display_name": "New Jersey Nets",
+    "city": "New Jersey",
+    "name": "Nets",
+    "franchise_slug": "brooklyn-nets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 54,
+    "league": "NBA",
+    "slug": "charlotte-hornets",
+    "display_name": "Charlotte Hornets",
+    "city": "Charlotte",
+    "name": "Hornets",
+    "franchise_slug": "charlotte-hornets",
+    "site_team_id": "5120",
+    "listed_from": 2014,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "256",
+        "Charlotte Hornets",
+        "https://www.sportslogos.net/logos/list_by_team/256/Charlotte-Hornets-Logos/"
+      ],
+      [
+        "258",
+        "Charlotte Bobcats",
+        "https://www.sportslogos.net/logos/list_by_team/258/Charlotte-Bobcats-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 55,
+    "league": "NBA",
+    "slug": "charlotte-bobcats",
+    "display_name": "Charlotte Bobcats",
+    "city": "Charlotte",
+    "name": "Bobcats",
+    "franchise_slug": "charlotte-hornets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 56,
+    "league": "NBA",
+    "slug": "charlotte-hornets-1988",
+    "display_name": "Charlotte Hornets",
+    "city": "Charlotte",
+    "name": "Hornets"
+  },
+  {
+    "id": 57,
+    "league": "NBA",
+    "slug": "chicago-bulls",
+    "display_name": "Chicago Bulls",
+    "city": "Chicago",
+    "name": "Bulls",
+    "franchise_slug": "chicago-bulls",
+    "site_team_id": "221",
+    "listed_from": 1966,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 58,
+    "league": "NBA",
+    "slug": "cleveland-cavaliers",
+    "display_name": "Cleveland Cavaliers",
+    "city": "Cleveland",
+    "name": "Cavaliers",
+    "franchise_slug": "cleveland-cavaliers",
+    "site_team_id": "222",
+    "listed_from": 1970,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 59,
+    "league": "NBA",
+    "slug": "dallas-mavericks",
+    "display_name": "Dallas Mavericks",
+    "city": "Dallas",
+    "name": "Mavericks",
+    "franchise_slug": "dallas-mavericks",
+    "site_team_id": "228",
+    "listed_from": 1980,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 60,
+    "league": "NBA",
+    "slug": "denver-nuggets",
+    "display_name": "Denver Nuggets",
+    "city": "Denver",
+    "name": "Nuggets",
+    "franchise_slug": "denver-nuggets",
+    "site_team_id": "229",
+    "listed_from": 1976,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 61,
+    "league": "NBA",
+    "slug": "denver-nuggets-aba",
+    "display_name": "Denver Nuggets(ABA)",
+    "city": "Denver",
+    "name": "Nuggets(ABA)",
+    "franchise_slug": "denver-nuggets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 62,
+    "league": "NBA",
+    "slug": "detroit-pistons",
+    "display_name": "Detroit Pistons",
+    "city": "Detroit",
+    "name": "Pistons",
+    "franchise_slug": "detroit-pistons",
+    "site_team_id": "223",
+    "listed_from": 1957,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "244",
+        "Fort Wayne Pistons",
+        "https://www.sportslogos.net/logos/list_by_team/244/Fort-Wayne-Pistons-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 63,
+    "league": "NBA",
+    "slug": "fort-wayne-pistons",
+    "display_name": "Fort Wayne Pistons",
+    "city": "Fort Wayne",
+    "name": "Pistons",
+    "franchise_slug": "detroit-pistons",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 64,
+    "league": "NBA",
+    "slug": "golden-state-warriors",
+    "display_name": "Golden State Warriors",
+    "city": "Golden State",
+    "name": "Warriors",
+    "franchise_slug": "golden-state-warriors",
+    "site_team_id": "235",
+    "listed_from": 1971,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "249",
+        "Philadelphia Warriors",
+        "https://www.sportslogos.net/logos/list_by_team/249/Philadelphia-Warriors-Logos/"
+      ],
+      [
+        "1429",
+        "San Francisco Warriors",
+        "https://www.sportslogos.net/logos/list_by_team/1429/San-Francisco-Warriors-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 65,
+    "league": "NBA",
+    "slug": "san-francisco-warriors",
+    "display_name": "San Francisco Warriors",
+    "city": "San Francisco",
+    "name": "Warriors",
+    "franchise_slug": "golden-state-warriors",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 66,
+    "league": "NBA",
+    "slug": "philadelphia-warriors",
+    "display_name": "Philadelphia Warriors",
+    "city": "Philadelphia",
+    "name": "Warriors",
+    "franchise_slug": "golden-state-warriors",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 67,
+    "league": "NBA",
+    "slug": "houston-rockets",
+    "display_name": "Houston Rockets",
+    "city": "Houston",
+    "name": "Rockets",
+    "franchise_slug": "houston-rockets",
+    "site_team_id": "230",
+    "listed_from": 1971,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "252",
+        "San Diego Rockets",
+        "https://www.sportslogos.net/logos/list_by_team/252/San-Diego-Rockets-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 68,
+    "league": "NBA",
+    "slug": "san-diego-rockets",
+    "display_name": "San Diego Rockets",
+    "city": "San Diego",
+    "name": "Rockets",
+    "franchise_slug": "houston-rockets",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 69,
+    "league": "NBA",
+    "slug": "indiana-pacers",
+    "display_name": "Indiana Pacers",
+    "city": "Indiana",
+    "name": "Pacers",
+    "franchise_slug": "indiana-pacers",
+    "site_team_id": "224",
+    "listed_from": 1976,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 70,
+    "league": "NBA",
+    "slug": "indiana-pacers-aba",
+    "display_name": "Indiana Pacers(ABA)",
+    "city": "Indiana",
+    "name": "Pacers(ABA)",
+    "franchise_slug": "indiana-pacers",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 71,
+    "league": "NBA",
+    "slug": "los-angeles-clippers",
+    "display_name": "Los Angeles Clippers",
+    "city": "Los Angeles",
+    "name": "Clippers",
+    "franchise_slug": "los-angeles-clippers",
+    "site_team_id": "236",
+    "listed_from": 1984,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "253",
+        "Buffalo Braves",
+        "https://www.sportslogos.net/logos/list_by_team/253/Buffalo-Braves-Logos/"
+      ],
+      [
+        "254",
+        "San Diego Clippers",
+        "https://www.sportslogos.net/logos/list_by_team/254/San-Diego-Clippers-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 72,
+    "league": "NBA",
+    "slug": "buffalo-braves",
+    "display_name": "Buffalo Braves",
+    "city": "Buffalo",
+    "name": "Braves",
+    "franchise_slug": "los-angeles-clippers",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 73,
+    "league": "NBA",
+    "slug": "los-angeles-lakers",
+    "display_name": "Los Angeles Lakers",
+    "city": "Los Angeles",
+    "name": "Lakers",
+    "franchise_slug": "los-angeles-lakers",
+    "site_team_id": "237",
+    "listed_from": 1960,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "245",
+        "Minneapolis Lakers",
+        "https://www.sportslogos.net/logos/list_by_team/245/Minneapolis-Lakers-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 74,
+    "league": "NBA",
+    "slug": "minneapolis-lakers",
+    "display_name": "Minneapolis Lakers",
+    "city": "Minneapolis",
+    "name": "Lakers",
+    "franchise_slug": "los-angeles-lakers",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 75,
+    "league": "NBA",
+    "slug": "memphis-grizzlies",
+    "display_name": "Memphis Grizzlies",
+    "city": "Memphis",
+    "name": "Grizzlies",
+    "franchise_slug": "memphis-grizzlies",
+    "site_team_id": "231",
+    "listed_from": 2001,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "257",
+        "Vancouver Grizzlies",
+        "https://www.sportslogos.net/logos/list_by_team/257/Vancouver-Grizzlies-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 76,
+    "league": "NBA",
+    "slug": "vancouver-grizzlies",
+    "display_name": "Vancouver Grizzlies",
+    "city": "Vancouver",
+    "name": "Grizzlies",
+    "franchise_slug": "memphis-grizzlies",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 77,
+    "league": "NBA",
+    "slug": "miami-heat",
+    "display_name": "Miami Heat",
+    "city": "Miami",
+    "name": "Heat",
+    "franchise_slug": "miami-heat",
+    "site_team_id": "214",
+    "listed_from": 1988,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 78,
+    "league": "NBA",
+    "slug": "milwaukee-bucks",
+    "display_name": "Milwaukee Bucks",
+    "city": "Milwaukee",
+    "name": "Bucks",
+    "franchise_slug": "milwaukee-bucks",
+    "site_team_id": "225",
+    "listed_from": 1968,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 79,
+    "league": "NBA",
+    "slug": "minnesota-timberwolves",
+    "display_name": "Minnesota Timberwolves",
+    "city": "Minnesota",
+    "name": "Timberwolves",
+    "franchise_slug": "minnesota-timberwolves",
+    "site_team_id": "232",
+    "listed_from": 1989,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 80,
+    "league": "NBA",
+    "slug": "new-orleans-pelicans",
+    "display_name": "New Orleans Pelicans",
+    "city": "New Orleans",
+    "name": "Pelicans",
+    "franchise_slug": "new-orleans-pelicans",
+    "site_team_id": "4962",
+    "listed_from": 2013,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "226",
+        "New Orleans Hornets",
+        "https://www.sportslogos.net/logos/list_by_team/226/New-Orleans-Hornets-Logos/"
+      ],
+      [
+        "990",
+        "NO/Oklahoma City Hornets",
+        "https://www.sportslogos.net/logos/list_by_team/990/NOOklahoma-City-Hornets-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 81,
+    "league": "NBA",
+    "slug": "new-orleans-hornets",
+    "display_name": "New Orleans Hornets",
+    "city": "New Orleans",
+    "name": "Hornets",
+    "franchise_slug": "new-orleans-pelicans",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 82,
+    "league": "NBA",
+    "slug": "no-oklahoma-city-hornets",
+    "display_name": "NO/Oklahoma City Hornets",
+    "city": "NO/Oklahoma",
+    "name": "City Hornets",
+    "franchise_slug": "new-orleans-pelicans",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 83,
+    "league": "NBA",
+    "slug": "new-orleans-hornets-2007",
+    "display_name": "New Orleans Hornets",
+    "city": "New Orleans",
+    "name": "Hornets"
+  },
+  {
+    "id": 84,
+    "league": "NBA",
+    "slug": "new-york-knicks",
+    "display_name": "New York Knicks",
+    "city": "New York",
+    "name": "Knicks",
+    "franchise_slug": "new-york-knicks",
+    "site_team_id": "216",
+    "listed_from": 1946,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 85,
+    "league": "NBA",
+    "slug": "orlando-magic",
+    "display_name": "Orlando Magic",
+    "city": "Orlando",
+    "name": "Magic",
+    "franchise_slug": "orlando-magic",
+    "site_team_id": "217",
+    "listed_from": 1989,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 86,
+    "league": "NBA",
+    "slug": "philadelphia-76ers",
+    "display_name": "Philadelphia 76ers",
+    "city": "Philadelphia",
+    "name": "76ers",
+    "franchise_slug": "philadelphia-76ers",
+    "site_team_id": "218",
+    "listed_from": 1963,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "250",
+        "Syracuse Nationals",
+        "https://www.sportslogos.net/logos/list_by_team/250/Syracuse-Nationals-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 87,
+    "league": "NBA",
+    "slug": "syracuse-nationals",
+    "display_name": "Syracuse Nationals",
+    "city": "Syracuse",
+    "name": "Nationals",
+    "franchise_slug": "philadelphia-76ers",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 88,
+    "league": "NBA",
+    "slug": "phoenix-suns",
+    "display_name": "Phoenix Suns",
+    "city": "Phoenix",
+    "name": "Suns",
+    "franchise_slug": "phoenix-suns",
+    "site_team_id": "238",
+    "listed_from": 1968,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 89,
+    "league": "NBA",
+    "slug": "portland-trail-blazers",
+    "display_name": "Portland Trail Blazers",
+    "city": "Portland",
+    "name": "Trail Blazers",
+    "franchise_slug": "portland-trail-blazers",
+    "site_team_id": "239",
+    "listed_from": 1970,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 90,
+    "league": "NBA",
+    "slug": "sacramento-kings",
+    "display_name": "Sacramento Kings",
+    "city": "Sacramento",
+    "name": "Kings",
+    "franchise_slug": "sacramento-kings",
+    "site_team_id": "240",
+    "listed_from": 1985,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "246",
+        "Rochester Royals",
+        "https://www.sportslogos.net/logos/list_by_team/246/Rochester-Royals-Logos/"
+      ],
+      [
+        "247",
+        "Cincinnati Royals",
+        "https://www.sportslogos.net/logos/list_by_team/247/Cincinnati-Royals-Logos/"
+      ],
+      [
+        "2688",
+        "Kansas City-Omaha Kings",
+        "https://www.sportslogos.net/logos/list_by_team/2688/Kansas-City-Omaha-Kings-Logos/"
+      ],
+      [
+        "248",
+        "Kansas City Kings",
+        "https://www.sportslogos.net/logos/list_by_team/248/Kansas-City-Kings-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 91,
+    "league": "NBA",
+    "slug": "rochester-royals",
+    "display_name": "Rochester Royals",
+    "city": "Rochester",
+    "name": "Royals",
+    "franchise_slug": "sacramento-kings",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 92,
+    "league": "NBA",
+    "slug": "san-antonio-spurs",
+    "display_name": "San Antonio Spurs",
+    "city": "San Antonio",
+    "name": "Spurs",
+    "franchise_slug": "san-antonio-spurs",
+    "site_team_id": "233",
+    "listed_from": 1976,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 93,
+    "league": "NBA",
+    "slug": "toronto-raptors",
+    "display_name": "Toronto Raptors",
+    "city": "Toronto",
+    "name": "Raptors",
+    "franchise_slug": "toronto-raptors",
+    "site_team_id": "227",
+    "listed_from": 1995,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 94,
+    "league": "NBA",
+    "slug": "utah-jazz",
+    "display_name": "Utah Jazz",
+    "city": "Utah",
+    "name": "Jazz",
+    "franchise_slug": "utah-jazz",
+    "site_team_id": "234",
+    "listed_from": 1979,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "255",
+        "New Orleans Jazz",
+        "https://www.sportslogos.net/logos/list_by_team/255/New-Orleans-Jazz-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 95,
+    "league": "NBA",
+    "slug": "new-orleans-jazz",
+    "display_name": "New Orleans Jazz",
+    "city": "New Orleans",
+    "name": "Jazz",
+    "franchise_slug": "utah-jazz",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 96,
+    "league": "NBA",
+    "slug": "washington-wizards",
+    "display_name": "Washington Wizards",
+    "city": "Washington",
+    "name": "Wizards",
+    "franchise_slug": "washington-wizards",
+    "site_team_id": "219",
+    "listed_from": 1997,
+    "listed_to": null,
+    "listed_current": true,
+    "predecessor_pages": [
+      [
+        "590",
+        "Chicago Packers",
+        "https://www.sportslogos.net/logos/list_by_team/590/Chicago-Packers-Logos/"
+      ],
+      [
+        "251",
+        "Chicago Zephyrs",
+        "https://www.sportslogos.net/logos/list_by_team/251/Chicago-Zephyrs-Logos/"
+      ],
+      [
+        "589",
+        "Baltimore Bullets",
+        "https://www.sportslogos.net/logos/list_by_team/589/Baltimore-Bullets-Logos/"
+      ],
+      [
+        "588",
+        "Capital Bullets",
+        "https://www.sportslogos.net/logos/list_by_team/588/Capital-Bullets-Logos/"
+      ],
+      [
+        "587",
+        "Washington Bullets",
+        "https://www.sportslogos.net/logos/list_by_team/587/Washington-Bullets-Logos/"
+      ]
+    ]
+  },
+  {
+    "id": 97,
+    "league": "NBA",
+    "slug": "chicago-packers",
+    "display_name": "Chicago Packers",
+    "city": "Chicago",
+    "name": "Packers",
+    "franchise_slug": "washington-wizards",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
   }
 ]

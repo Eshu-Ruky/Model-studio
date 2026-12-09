@@ -23,7 +23,7 @@ Cap Studio is a custom hat maker web app with 3D models (GLB/Draco), deployed on
 - Logo path: `assets/logos/{league}/{team-slug}/{type}-{start}-{end}.{ext}`.
 
 ## In flight / paused
-- NBA (Gus): 29/30 teams done, Wizards finishing. 803 images, ~52 MB, 0 failures. Branch `gus/nba-full-run` in /workspace/cap-studio-nba. Resume steps are in /workspace/cap-studio-logo-run.log. Next: verify, commit, bundle, PR, review, then Ruky's OK to merge.
+- NBA: collected and waiting to merge. 30 franchises, 53 team names, 803 logos (51.7 MB, original quality, 0 failures). verify_seed: 95 teams, 2,893 logos (MLB + NBA). Open call for Ruky: whether to include the NBA 'Throwback Logos' section (skipped).
 - NHL: not started. Needs Ruky's call on the Coyotes/Utah lineage.
 - NFL: on hold (only a Raiders sample exists, not bundled).
 - Logo picker: Lori's mockup is in /workspace/cap-studio-design/ (not in the repo), waiting for Ruky's OK before it's built.
