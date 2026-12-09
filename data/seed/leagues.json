@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "National Hockey League",
+    "abbreviation": "NHL",
+    "created_at": "2026-12-09 06:42:19"
+  },
+  {
+    "id": 2,
+    "name": "National Football League",
+    "abbreviation": "NFL",
+    "created_at": "2026-12-09 06:42:19"
+  },
+  {
+    "id": 3,
+    "name": "Major League Baseball",
+    "abbreviation": "MLB",
+    "created_at": "2026-12-09 06:42:19"
+  },
+  {
+    "id": 4,
+    "name": "National Basketball Association",
+    "abbreviation": "NBA",
+    "created_at": "2026-12-09 06:42:19"
+  }
+]
