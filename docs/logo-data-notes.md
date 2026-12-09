@@ -1,0 +1,76 @@
+# Logo data: seed mapping, storage sizing, suggested additions
+
+Adds to [`docs/database.md`](database.md) without repeating it. That doc and `migrations/001`-`005` are the schema of record. This page covers how the collector's output maps onto them, what the first sample tells us about storage, and small optional additions. The site map is in [`docs/scraper/site-structure.md`](scraper/site-structure.md).
+
+## How the collector seed maps to the migrations
+
+`scripts/logo_collector/` writes `data/seed/{leagues,teams,logos}.{json,csv}` with **exactly** the columns of `migrations/001`-`003`, and `verify_seed.py` loads them into an in-memory SQLite built from `migrations/` to prove it.
+
+| Column | What the collector puts there |
+|---|---|
+| `leagues.id` | The ids `005_seed_leagues.sql` produces (NHL 1, NFL 2, MLB 3, NBA 4) |
+| `teams.name` / `teams.city` | Nickname / place, split from the site's display name by a heuristic (`split_city_name`). Review edge cases such as "Los Angeles Angels of Anaheim" → city `Los Angeles`, name `Angels of Anaheim` |
+| `teams.slug` | slug of the full display name, e.g. `california-angels` |
+| `teams.current_team_id` | Earlier identities found on a franchise page point at the current team's row |
+| `teams.active_from/to` | Teams listed on the league page: the listed range, with `active_from` pulled earlier if logos predate it. Earlier identities: derived from their logos' seasons (approximate) |
+| `logos.season_start/end` | **Season start years**. The site's `1993/94` becomes 1993, `Pres` becomes NULL, and the file name says `present` |
+| `logos.type` | One of the 8 CHECK values. The site's uniform drawings (home, road, alternate, practice, special-event) are stored as `jersey` |
+| `logos.image_path` | `assets/logos/{league}/{team-slug}/{type}-{start}-{end or present}[-n].{ext}`. A `-2`, `-3` suffix appears when a team has several logos of one type and range |
+| `logos.image_hash` | sha256 of the stored file bytes. The file is saved once per hash. See "Reused images" below for how rows are written |
+| `attribution` / `license_notes` | `Chris Creamer's SportsLogos.Net` / trademark + personal-use note |
+| `created_at` | UTC, in SQLite `datetime('now')` format |
+
+The extra data that has no column (site logo id, site category such as "Road Uniforms", the season label as shown, the image URL, file size, perceptual hash) goes in `data/seed/collector/logos-provenance.jsonl`, keyed by the same `id`/`image_path`/`image_hash`.
+
+## Reused images (`--dedupe`)
+
+The site often lists the same artwork for several seasons or identities (for example a jersey crest used 1961-64 by the Los Angeles Angels and 1965-70 by the California Angels). The collector **always saves the file once** and always keeps every listing in `collector/logos-provenance.jsonl` (`shares_image_with` marks reuse; `collector/shared-images.csv` lists the groups). The seed rows depend on the flag:
+
+| Mode | `logos.json` rows | Loads into | Trade-off |
+|---|---|---|---|
+| `--dedupe keep-one` (default) | one per unique image. The season range is **widened** to the earliest start and latest end of every listing (`NULL` end if any listing is current) | the migrations **as merged** (`image_hash UNIQUE`) | season gaps inside the widened range read as "in use", and the row keeps the first listing's team identity and file name (e.g. `jersey-1961-1964-2.png` now covers 1961-1970) |
+| `--dedupe per-season` | one per site listing. Reused rows share `image_path` and `image_hash` | only if `image_hash` is **not** UNIQUE (and not with a UNIQUE `image_path` such as the proposed `006`). `verify_seed.py` detects this and checks against that variant | exact seasons and identities, more rows |
+
+Angels sample: **142 rows (keep-one) vs 152 rows (per-season)**, from 152 listings and 142 files. The 10 extra rows are 9 `jersey` + 1 `alternate`. Under keep-one, 7 rows had their range widened.
+
+If UNIQUE is dropped later, a re-render from cache (`--dedupe per-season`, 0 network requests) is enough. The image files don't change.
+
+## Suggested optional additions (additive, for the migration owner to decide)
+
+```sql
+-- Idempotent re-imports and keeping uniforms apart from jersey crests
+ALTER TABLE logos ADD COLUMN source_logo_id  TEXT;   -- SportsLogos.Net logo id
+ALTER TABLE logos ADD COLUMN source_category TEXT;   -- e.g. 'Road Uniforms', 'Memorial Logos'
+CREATE UNIQUE INDEX IF NOT EXISTS idx_logos_source_logo_id ON logos (source_logo_id);
+-- One file per row
+CREATE UNIQUE INDEX IF NOT EXISTS idx_logos_image_path ON logos (image_path);
+
+-- Postgres only: exact "current logo" lookups and season-overlap queries at scale
+CREATE INDEX IF NOT EXISTS idx_logos_current ON logos (team_id, type) WHERE season_end IS NULL;
+CREATE INDEX IF NOT EXISTS idx_logos_season_range ON logos
+  USING gist (int4range(season_start, COALESCE(season_end, 9999), '[]'));
+```
+
+None of these are needed to load the current seed.
+
+## Storage sizing from the first sample
+
+`docs/database.md` picks **files in the repo** (the owner's decision). Measured on the Angels sample (4 identities, 142 files):
+
+| Variant | Size | How |
+|---|---|---|
+| Originals (default) | **12.3 MB** (cap 4.65, jersey/uniform 4.15, primary 2.14, other 1.4) | `--league MLB` |
+| Downscaled to 512 px, WebP | **3.4 MB** (about 28 %) | `--max-dimension 512` |
+| Originals without jersey/uniform, event, anniversary | **7.4 MB** (about 60 %) | `--skip-type jersey --skip-type event --skip-type anniversary` |
+
+Estimate for **all 30 MLB franchises** (not measured; franchises with longer histories, such as the oldest clubs, will be larger than the Angels): **about 300-600 MB with originals**, about 85-170 MB with `--max-dimension 512`, and about 180-360 MB without jersey/event/anniversary. All four leagues at originals would be roughly 1-2 GB.
+
+Limits: GitHub Pages sites max 1 GB, GitHub recommends repos under 1 GB, and history keeps every version for good. `dist/` is committed and `build.mjs` copies `models/` into it. If the build is later changed to copy `assets/logos/` into `dist/` too, every image would be stored **twice** in the repo. Serving `assets/` from the Pages artifact without committing `dist/` avoids that. That is a build decision, not made here.
+
+Options, from least to most change:
+
+1. **Downscale** (`--max-dimension 512`, or 256 for a picker) and/or **skip types** a cap maker doesn't need (`--skip-type`).
+2. **Git LFS** for `assets/logos/`: keeps the clone small. Pages does not serve LFS objects, though, so the app would need another image host.
+3. **Object storage + CDN (Cloudflare R2 recommended: no egress fees)**: upload the same `assets/logos/` tree and prefix `image_path` with a base URL in the app. Because `image_path` is a relative key, this needs no schema or data change.
+
+Recommendation: decide downscale/skip before the full MLB run. With originals, MLB alone could use half the Pages budget.

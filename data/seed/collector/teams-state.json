@@ -1,0 +1,54 @@
+[
+  {
+    "id": 1,
+    "league": "MLB",
+    "slug": "los-angeles-angels",
+    "display_name": "Los Angeles Angels",
+    "city": "Los Angeles",
+    "name": "Angels",
+    "franchise_slug": "los-angeles-angels",
+    "site_team_id": "6521",
+    "listed_from": 2016,
+    "listed_to": null,
+    "listed_current": true
+  },
+  {
+    "id": 2,
+    "league": "MLB",
+    "slug": "california-angels",
+    "display_name": "California Angels",
+    "city": "California",
+    "name": "Angels",
+    "franchise_slug": "los-angeles-angels",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 3,
+    "league": "MLB",
+    "slug": "anaheim-angels",
+    "display_name": "Anaheim Angels",
+    "city": "Anaheim",
+    "name": "Angels",
+    "franchise_slug": "los-angeles-angels",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  },
+  {
+    "id": 4,
+    "league": "MLB",
+    "slug": "los-angeles-angels-of-anaheim",
+    "display_name": "Los Angeles Angels of Anaheim",
+    "city": "Los Angeles",
+    "name": "Angels of Anaheim",
+    "franchise_slug": "los-angeles-angels",
+    "site_team_id": null,
+    "listed_from": null,
+    "listed_to": null,
+    "listed_current": false
+  }
+]

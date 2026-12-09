@@ -1,2 +1,6 @@
 node_modules/
 tools/cap-repair/work/
+
+# logo collector HTTP cache and state (rebuildable)
+local-cache/
+__pycache__/
