@@ -8,7 +8,7 @@ import {join} from 'node:path';
 
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
-rmSync(p('dist/icon.svg'), {force: true});
+for (const name of ['icon.svg', 'icon-maskable.svg']) rmSync(p('dist/' + name), {force: true});
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
 const html = readFileSync(p('dist/index.html'), 'utf8');
 
@@ -47,10 +47,18 @@ test('icon files are copied next to the editor and linked from its head', () => 
   ]) assert.ok(head.includes(tag), tag);
   for (const f of [
     'apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg',
-    'icon-192.png', 'icon-512.png', 'site.webmanifest',
+    'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest',
   ]) assert.equal(statSync(p('dist/' + f)).size, statSync(p('src/icons/' + f)).size);
-  assert.equal(existsSync(p('dist/icon.svg')), false);
-  assert.equal(statSync(p('src/icons/icon.svg')).isFile(), true);
+  const manifest = JSON.parse(readFileSync(p('dist/site.webmanifest'), 'utf8'));
+  assert.deepEqual(manifest.icons, [
+    {src: 'icon-192.png', sizes: '192x192', type: 'image/png'},
+    {src: 'icon-512.png', sizes: '512x512', type: 'image/png'},
+    {src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+  ]);
+  for (const name of ['icon.svg', 'icon-maskable.svg']) {
+    assert.equal(existsSync(p('dist/' + name)), false);
+    assert.equal(statSync(p('src/icons/' + name)).isFile(), true);
+  }
 });
 
 test('every model referenced by an example exists', () => {

@@ -4,7 +4,7 @@ const viewer = readFileSync(new URL('./src/viewer.html', import.meta.url), 'utf8
 const editor = readFileSync(new URL('./src/editor.html', import.meta.url), 'utf8');
 for (const [name, src, token] of [['editor', editor, '"__VIEWER_TEMPLATE__"'], ['viewer', viewer, '__TITLE__'], ['viewer', viewer, '__DATA__']])
   if (!src.includes(token)) throw new Error(`build: ${name} template is missing ${token}`);
-const icons = ['apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'site.webmanifest'];
+const icons = ['apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest'];
 for (const name of icons)
   if (!existsSync(new URL(`./src/icons/${name}`, import.meta.url))) throw new Error(`build: missing src/icons/${name}`);
 const lit = JSON.stringify(viewer).replace(/</g, '\\u003c');
