@@ -93,7 +93,7 @@ TEAM_COLUMNS = ["id", "league_id", "name", "city", "active_from", "active_to",
                 "current_team_id", "slug", "created_at"]
 LOGO_COLUMNS = ["id", "team_id", "type", "season_start", "season_end", "image_path",
                 "width", "height", "file_format", "source_url", "attribution",
-                "license_notes", "image_hash", "created_at"]
+                "license_notes", "image_hash", "created_at", "placement"]
 # leagues.id as assigned by migrations/005_seed_leagues.sql (insert order).
 LEAGUE_IDS = {"NHL": 1, "NFL": 2, "MLB": 3, "NBA": 4}
 
@@ -770,6 +770,9 @@ class Collector:
                 "file_format": r["file_format"], "source_url": r["source_url"],
                 "attribution": r["attribution"], "license_notes": r["license_notes"],
                 "image_hash": r["image_hash"], "created_at": r["created_at"],
+                # migration 008: default spot on a cap (front/side/back). The site
+                # does not say, so it stays NULL; never guessed.
+                "placement": None,
             })
         return leagues, teams, logos
 
