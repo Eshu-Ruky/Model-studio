@@ -11,10 +11,10 @@
 --
 -- SQLite 3.45 has no ADD COLUMN IF NOT EXISTS. Apply this file once.
 -- A second run of this file alone fails with "duplicate column name".
--- Re-running 007 after this file rebuilds logos without placement and
--- drops the values, because 007's copy list does not include it.
--- Do not re-run 007 on a database that has placement data unless that
--- copy list is updated first.
+-- Re-running 007 after this file fails 007's precheck with
+-- CHECK constraint failed: ok = 1 and does not rebuild logos, so
+-- placement and its values stay. Do not re-run 007 once this column
+-- exists unless that file's precheck and copy list both include it.
 --
 -- Postgres: the same statement works. No table rebuild.
 
