@@ -61,7 +61,6 @@ test('the cap model: its 2048px texture is read back byte for byte', () => {
   const file = readFileSync(new URL('models/cap-strapback.glb', root));
   const buf = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
   const parts = glbParts(buf);
-  assert.ok(parts.json.extensionsUsed.includes('KHR_draco_mesh_compression'));
   const im = parts.json.images[parts.json.textures[0].source], bv = parts.json.bufferViews[im.bufferView];
   const orig = file.subarray(20 + parts.jsonLen + 8 + (bv.byteOffset || 0), 20 + parts.jsonLen + 8 + (bv.byteOffset || 0) + bv.byteLength);
   const url = glbTextureURL(parts, 0);
@@ -94,7 +93,7 @@ test('colour/roughness/metal edit: only the JSON chunk changes, Draco geometry a
   assert.equal(m.pbrMetallicRoughness.roughnessFactor, 0.25);
   assert.equal(m.pbrMetallicRoughness.metallicFactor, 0.5);
   assert.equal(m.name, 'Renamed');
-  assert.ok(p.json.extensionsUsed.includes('KHR_draco_mesh_compression'), 'Draco kept');
+  assert.deepEqual(p.json.extensionsUsed, capParts.json.extensionsUsed, 'extensions (Draco, if any) kept');
   assert.equal(sha(Buffer.from(tail(out, p))), sha(Buffer.from(tail(capBuf, capParts))), 'BIN chunk byte-identical');
   assert.equal(new DataView(out).getUint32(8, true), out.byteLength, 'header length matches');
   assert.equal(p.json.images.length, capParts.json.images.length);

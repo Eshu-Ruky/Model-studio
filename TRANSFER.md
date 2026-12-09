@@ -73,7 +73,7 @@ node build.mjs
 ```
 
 `run.sh` takes `source/cap-strapback-scan.glb` (the original scan) through every repair in order and writes
-`models/cap-strapback.glb`. It takes about 2 minutes and reproduced the live model byte for byte when its last step was a Draco re-encode. That step is gone (full-quality rule), so a re-run now writes an uncompressed model (about 15.6 MB, not 3.2 MB); the committed `models/cap-strapback.glb` is still the older Draco one until someone re-runs the pipeline and commits the result.
+`models/cap-strapback.glb`. It takes about 2 minutes. Its last step used to be a Draco re-encode; that step is gone (full-quality rule). The pipeline now ends with a normals step (unit-length normals) and writes the uncompressed model (about 16.0 MB, not 3.2 MB). The committed `models/cap-strapback.glb` is this uncompressed model.
 Intermediate files go to `tools/cap-repair/work/` (git-ignored).
 
 | Step | Script | What it does |
@@ -88,7 +88,8 @@ Intermediate files go to `tools/cap-repair/work/` (git-ignored).
 | 7 | rayfix.mjs | lining visible from outside (ray-cast from 96 directions) → nearest crown panel |
 | 8 | button.mjs | new domed button, crown pressed flat under it |
 | 9 | brimbuild.mjs | replaces the scanned brim, underbrim, edge binding and brim stitching with one smooth closed solid: outline = smooth curve r(angle) fitted to the scanned edge and pinned to the crown at ±`PH_END` (1.11 rad); top/underside = polynomial fits of the scan (keeps its downward curve); edge = half-round fold, slightly thicker (`BULGE`); new stitch rows top and underneath |
-| 10 | `cp` | writes the result as is, uncompressed (no Draco re-encode; full-quality rule) |
+| 10 | normals.mjs | makes every NORMAL unit length; a zero-length normal is replaced by the area-weighted normal of its triangles, or by the normal of a vertex at the same position, or by (0,0,1). Only normal bytes change |
+| 11 | `cp` | writes the result as is, uncompressed (no Draco re-encode; full-quality rule) |
 
 Tuning is via environment variables set in `run.sh` (e.g. `ARCH_W`, `HALF`; for the brim: `PH_END`, `BULGE`, `INSET`, `ROWS`); defaults are in each script.
 
