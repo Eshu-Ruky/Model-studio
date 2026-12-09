@@ -219,6 +219,41 @@ function glbTextureURL(parts, i){
   const bv = J.bufferViews?.[im.bufferView]; if (!bv || bv.buffer !== 0 || !parts.bin || !im.mimeType) return null;
   return `data:${im.mimeType};base64,` + b64(parts.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength));
 }
+// Same GLB with only the edited material values changed. Everything else (Draco geometry, the BIN chunk, original
+// images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}]; tex: undefined = untouched,
+// null = remove, data: URL = use that image. Returns buf itself when nothing changed.
+function patchGLB(buf, edits){
+  const parts = glbParts(buf); if (!parts) return buf;
+  const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
+  const textureFor = url => {
+    for (let i = 0; i < (J.textures || []).length; i++) if ((urls[i] ??= glbTextureURL(parts, i)) === url) return i; // already in the file
+    if (!added.has(url)){ (J.images ||= []).push({uri:url}); (J.textures ||= []).push({source:J.images.length - 1}); added.set(url, J.textures.length - 1); }
+    return added.get(url);
+  };
+  for (const e of edits){
+    const m = J.materials?.[e.material]; if (!m) continue;
+    const pbr = {...m.pbrMetallicRoughness}, bc = pbr.baseColorFactor || [1, 1, 1, 1]; let ch = false;
+    if (e.name != null && m.name !== e.name){ m.name = e.name; ch = true; } // the editor's de-duplicated names, which the viewer looks parts up by
+    if (e.color.some((v, i) => !same(bc[i], v))){ pbr.baseColorFactor = [...e.color, bc[3]]; ch = true; }
+    if (e.rough != null && !same(pbr.roughnessFactor ?? 1, e.rough)){ pbr.roughnessFactor = e.rough; ch = true; }
+    if (e.metal != null && !same(pbr.metallicFactor ?? 1, e.metal)){ pbr.metallicFactor = e.metal; ch = true; }
+    if (e.tex === null && pbr.baseColorTexture){ delete pbr.baseColorTexture; ch = true; }
+    else if (e.tex){
+      const info = {index:textureFor(e.tex)}, rep = e.repeat && e.repeat !== 1;
+      if (info.index !== pbr.baseColorTexture?.index || rep){ // same image as the file's own texture and no tiling change: leave it as is
+        if (rep){ info.extensions = {KHR_texture_transform:{scale:[e.repeat, e.repeat]}}; (J.extensionsUsed ||= []).includes('KHR_texture_transform') || J.extensionsUsed.push('KHR_texture_transform'); }
+        pbr.baseColorTexture = info; ch = true;
+      }
+    }
+    if (ch){ m.pbrMetallicRoughness = pbr; dirty = true; }
+  }
+  if (!dirty) return buf;
+  const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, rest = buf.byteLength - (20 + parts.jsonLen);
+  const out = new Uint8Array(20 + js.length + padN + rest), dv = new DataView(out.buffer);
+  out.set(new Uint8Array(buf, 0, 20)); out.set(js, 20); out.fill(0x20, 20 + js.length, 20 + js.length + padN); out.set(new Uint8Array(buf, 20 + parts.jsonLen), 20 + js.length + padN);
+  dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
+  return out.buffer;
+}
 // </glb-bytes>
 
 // ---------- model & parts ----------
@@ -443,7 +478,19 @@ $('bg').oninput = e => { $('bgHex').value = e.target.value; $('clear').checked =
 $('bgHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)){ $('bg').value = e.target.value; syncScene(); } };
 
 // ---------- export ----------
-const exportGLB = () => new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, {binary:true}));
+// A model opened from a .glb is written back from its own bytes (Draco and original textures untouched) with only the edited
+// material values patched in. GLTFExporter, which re-encodes every texture and drops Draco, is only for the built-in sample lamp and .gltf files.
+function glbEdits(){
+  const out = [], seen = new Set(), assoc = o => srcGLB.parser.associations.get(o);
+  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => {
+    const i = assoc(m)?.materials; if (i == null || seen.has(i)) return; seen.add(i);
+    out.push({material:i, name:m.name, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x,
+      tex:m.map ? (assoc(m.map)?.textures != null ? undefined : m.map.userData.src) : null});
+  }); });
+  return out;
+}
+const exportGLB = () => srcGLB?.root === root ? Promise.resolve(patchGLB(srcGLB.buf, glbEdits()))
+  : new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, {binary:true}));
 $('exGlb').onclick = async () => { if (!root) return; toast('Building GLB…'); try { saveFile(fileBase + '.glb', new Blob([await exportGLB()], {type:'model/gltf-binary'})); } catch (e){ toast('Export failed: ' + e.message); } };
 $('exPng').onclick = () => canvas.toBlob(b => saveFile(fileBase + '.png', b));
 $('exHtml').onclick = async () => {

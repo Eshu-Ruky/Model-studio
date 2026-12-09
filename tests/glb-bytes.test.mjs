@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 const root = new URL('../', import.meta.url);
 const editor = readFileSync(new URL('src/editor.html', root), 'utf8');
 const code = editor.match(/\/\/ <glb-bytes>[^\n]*\n([\s\S]*?)\/\/ <\/glb-bytes>/)[1];
-const {glbParts, glbTextureURL} = new Function(code + '\nreturn {glbParts, glbTextureURL};')();
+const {glbParts, glbTextureURL, patchGLB} = new Function(code + '\nreturn {glbParts, glbTextureURL, patchGLB};')();
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const pad = (u, fill) => { const n = (4 - u.length % 4) % 4; return Buffer.concat([u, Buffer.alloc(n, fill)]); };
@@ -63,4 +63,58 @@ test('the cap model: its 2048px texture is read back byte for byte', () => {
 test('editor no longer caps texture size at 1024px', () => {
   assert.ok(!/1024\s*\//.test(editor), 'no Math.min(1, 1024 / …) downscale left');
   assert.ok(!/uploadTex[\s\S]{0,900}\.drawImage\(img, 0, 0, c\.width, c\.height\)/.test(editor));
+});
+
+// ---- export keeps the original bytes ----
+const capFile = readFileSync(new URL('models/cap-strapback.glb', root));
+const capBuf = capFile.buffer.slice(capFile.byteOffset, capFile.byteOffset + capFile.length);
+const capParts = glbParts(capBuf);
+const capEdit = (o = {}) => ({material: 0, name: capParts.json.materials[0].name, color: capParts.json.materials[0].pbrMetallicRoughness?.baseColorFactor?.slice(0, 3) || [1, 1, 1], ...o});
+const tail = (b, parts) => Buffer.from(b, 20 + parts.jsonLen); // everything after the JSON chunk: BIN with Draco geometry + images
+
+test('export with no edits returns the very same bytes', () => {
+  assert.equal(patchGLB(capBuf, [capEdit()]), capBuf);
+  assert.equal(patchGLB(capBuf, []), capBuf);
+});
+
+test('colour/roughness/metal edit: only the JSON chunk changes, Draco geometry and texture bytes are untouched', () => {
+  const out = patchGLB(capBuf, [capEdit({color: [0.8, 0.1, 0.1], rough: 0.25, metal: 0.5, name: 'Renamed'})]);
+  assert.notEqual(out, capBuf);
+  const p = glbParts(out), m = p.json.materials[0];
+  assert.deepEqual(m.pbrMetallicRoughness.baseColorFactor.slice(0, 3), [0.8, 0.1, 0.1]);
+  assert.equal(m.pbrMetallicRoughness.roughnessFactor, 0.25);
+  assert.equal(m.pbrMetallicRoughness.metallicFactor, 0.5);
+  assert.equal(m.name, 'Renamed');
+  assert.ok(p.json.extensionsUsed.includes('KHR_draco_mesh_compression'), 'Draco kept');
+  assert.equal(sha(Buffer.from(tail(out, p))), sha(Buffer.from(tail(capBuf, capParts))), 'BIN chunk byte-identical');
+  assert.equal(new DataView(out).getUint32(8, true), out.byteLength, 'header length matches');
+  assert.equal(p.json.images.length, capParts.json.images.length);
+  assert.ok(out.byteLength - capBuf.byteLength < 2000, 'only a few bytes of JSON added');
+  assert.deepEqual(p.json.meshes, capParts.json.meshes);
+});
+
+test('a texture that is already in the file is reused, a new one is embedded untouched', () => {
+  const j = capParts.json, own = glbTextureURL(capParts, 0);
+  const mi = j.materials.findIndex(m => m.pbrMetallicRoughness?.baseColorTexture);
+  const base = {material: mi, name: j.materials[mi].name, color: j.materials[mi].pbrMetallicRoughness.baseColorFactor?.slice(0, 3) || [1, 1, 1]};
+  const same = patchGLB(capBuf, [{...base, tex: own}]);
+  assert.equal(same, capBuf, 'same image as the original texture: nothing to change');
+  const url = 'data:image/png;base64,' + png.toString('base64');
+  const out = patchGLB(capBuf, [{...base, tex: url, repeat: 2}]), p = glbParts(out);
+  const info = p.json.materials[mi].pbrMetallicRoughness.baseColorTexture;
+  assert.equal(p.json.images[p.json.textures[info.index].source].uri, url);
+  assert.deepEqual(info.extensions.KHR_texture_transform.scale, [2, 2]);
+  assert.ok(p.json.extensionsUsed.includes('KHR_texture_transform'));
+  assert.equal(sha(Buffer.from(tail(out, p))), sha(Buffer.from(tail(capBuf, capParts))));
+  const gone = glbParts(patchGLB(capBuf, [{...base, tex: null}]));
+  assert.equal(gone.json.materials[mi].pbrMetallicRoughness.baseColorTexture, undefined);
+});
+
+test('editor export uses the original bytes for .glb models; viewer embeds and downloads them without re-encoding', () => {
+  assert.match(editor, /const exportGLB = \(\) => srcGLB\?\.root === root \? Promise\.resolve\(patchGLB\(srcGLB\.buf, glbEdits\(\)\)\)/);
+  const viewer = readFileSync(new URL('src/viewer.html', root), 'utf8');
+  assert.ok(!viewer.includes('GLTFExporter'), 'viewer download no longer re-exports');
+  assert.match(viewer, /import \{DRACOLoader\}/);
+  assert.match(viewer, /setDRACOLoader\(dracoLoader\)/);
+  assert.match(viewer, /new Blob\(\[bytes\], \{type:'model\/gltf-binary'\}\)/);
 });

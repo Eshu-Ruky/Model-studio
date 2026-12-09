@@ -51,7 +51,7 @@ body.clear{background:transparent}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const D = JSON.parse(document.getElementById('studio-data').textContent);
@@ -97,7 +97,8 @@ function applyLook(m, L){
 
 let root;
 const bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
-new GLTFLoader().parse(bytes.buffer, '', gltf => {
+const dracoLoader = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); // the embedded model keeps its original Draco compression
+new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gltf => {
   root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const s = 2 / Math.max(size.x, size.y, size.z);
@@ -142,7 +143,7 @@ const fname = (D.title || 'model').replace(/[^\w-]+/g, '-').toLowerCase();
 $('shot').onclick = () => canvas.toBlob(b => save(b, fname + '.png'));
 if (D.allowDownload){
   $('dl').hidden = false;
-  $('dl').onclick = () => root && new GLTFExporter().parse(root, r => save(new Blob([r], {type:'model/gltf-binary'}), fname + '.glb'), console.error, {binary:true});
+  $('dl').onclick = () => root && save(new Blob([bytes], {type:'model/gltf-binary'}), fname + '.glb'); // the embedded file as is: no re-encode
 }
 </script>
 </body>
