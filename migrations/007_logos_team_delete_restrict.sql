@@ -1,7 +1,7 @@
 -- 007_logos_team_delete_restrict.sql
 --
 -- TABLE REBUILD. Do not run this file against a real or shared database
--- without the owner's OK.
+-- without the owner's OK. Back up the database file first.
 --
 -- SQLite cannot change a foreign key's ON DELETE action, or replace a CHECK,
 -- without rebuilding the table. This migration:
@@ -21,18 +21,38 @@
 -- unique image_path index from 006 are recreated, because dropping the
 -- table drops them.
 --
--- Re-running a completed migration copies the rows again and keeps them.
+-- Re-running a completed migration copies the rows again and keeps them
+-- when every logos column is in the copy list. CHECK constraint failed: ok = 1
+-- means logos has a column this rebuild would drop, such as placement from
+-- 008, so 007 refused and changed nothing. The precheck runs before foreign
+-- keys are turned off and before the table is rebuilt, so that column and
+-- its values stay. Add the column to the precheck list and to the copy
+-- list before re-running.
 -- If any statement errors, stop and ROLLBACK. Do not continue. A CHECK
 -- failure on the copy happens before the old table is dropped, so a
 -- rollback leaves the original logos table in place.
--- Columns added by a later migration are not in the copy list. Re-running
--- this file after that will drop them. Add those columns here before
--- re-running.
+--
+-- Whatever runs this file must ROLLBACK on failure, then
+-- DROP TABLE IF EXISTS _m007_pre, and reset PRAGMA foreign_keys = ON in
+-- a finally. A failed precheck creates _m007_pre and never reaches the
+-- DROP in this file, so that temp table stays on the connection until
+-- the runner drops it. Drop it after the ROLLBACK: a DROP inside an open
+-- transaction would be undone. A failed run also leaves foreign keys off
+-- on that connection: PRAGMA foreign_keys = OFF sits outside the
+-- transaction, and the matching ON at the end does not run when a later
+-- statement errors. The foreign_keys reset has to follow the ROLLBACK.
+-- SQLite ignores a foreign_keys change while a transaction is still open.
 --
 -- Postgres: no table rebuild. LIKE is already case-sensitive there.
 --   ALTER TABLE logos DROP CONSTRAINT logos_team_id_fkey;
 --   ALTER TABLE logos ADD CONSTRAINT logos_team_id_fkey
 --     FOREIGN KEY (team_id) REFERENCES teams (id) ON DELETE RESTRICT;
+
+-- Abort with CHECK constraint failed: ok = 1, changing nothing, when logos has a column outside the copy list.
+CREATE TEMP TABLE _m007_pre (ok INTEGER CHECK (ok = 1));
+INSERT INTO _m007_pre SELECT CASE WHEN EXISTS (SELECT 1 FROM pragma_table_info('logos') WHERE name NOT IN
+  ('id','team_id','type','season_start','season_end','image_path','width','height','file_format','source_url','attribution','license_notes','image_hash','created_at')) THEN 0 ELSE 1 END;
+DROP TABLE _m007_pre;
 
 PRAGMA foreign_keys = OFF;
 
@@ -118,3 +138,5 @@ ALTER TABLE logos_new RENAME TO logos;
 COMMIT;
 
 PRAGMA foreign_keys = ON;
+
+DROP TABLE IF EXISTS _m007_guard;

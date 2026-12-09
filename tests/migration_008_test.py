@@ -28,8 +28,15 @@ def connect():
 
 def apply(db, paths):
     for path in paths:
-        with open(path) as fh:
-            db.executescript(fh.read())
+        try:
+            with open(path) as fh:
+                db.executescript(fh.read())
+        except Exception:
+            db.rollback()
+            db.execute('DROP TABLE IF EXISTS _m007_pre')
+            raise
+        finally:
+            db.execute('PRAGMA foreign_keys = ON')
 
 
 def base_rows(db):

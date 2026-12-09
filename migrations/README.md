@@ -1,7 +1,7 @@
 # Migrations
 
 Plain SQL for the leagues / teams / logos schema described in [`docs/database.md`](../docs/database.md).
-Target: SQLite (Postgres notes are in each file). `001`–`006` and `008` add objects and do not rebuild a table. `007` rebuilds `logos`. Do not run `007` or `008` without the owner's OK. `008` adds a column once (SQLite has no `ADD COLUMN IF NOT EXISTS` here). Re-running `007` after `008` drops `placement` unless that column is added to `007`'s copy list first.
+Target: SQLite (Postgres notes are in each file). `001`–`006` add objects and are safe to apply twice. `007` rebuilds `logos` and `008` adds `logos.placement`; both are one-shot. Do not run `007` or `008` without the owner's OK, and back up the database file first. `008` adds a column once (SQLite has no `ADD COLUMN IF NOT EXISTS` here). Re-running `007` after `008` fails with `CHECK constraint failed: ok = 1`. That error means `logos` has a column `007` would drop, such as `placement` from `008`, so `007` refused and changed nothing. Whatever runs `007` must `ROLLBACK` on failure, run `DROP TABLE IF EXISTS _m007_pre`, and reset `PRAGMA foreign_keys = ON` in a `finally`. A failed precheck leaves that temp table on the connection, and a failed run leaves foreign keys off.
 
 | File | Contents |
 |---|---|
@@ -11,10 +11,10 @@ Target: SQLite (Postgres notes are in each file). `001`–`006` and `008` add ob
 | `004_indexes.sql` | Indexes for the common queries |
 | `005_seed_leagues.sql` | Seeds NHL, NFL, MLB, NBA |
 | `006_integrity.sql` | UNIQUE index on `logos.image_path` |
-| `007_logos_team_delete_restrict.sql` | **Table rebuild.** `logos.team_id` becomes ON DELETE RESTRICT. `image_hash` stays UNIQUE. `image_path` prefix check becomes case-sensitive. Do not run without the owner's OK. |
-| `008_logos_placement.sql` | Nullable `logos.placement` (`front`, `side`, `back`): the logo's default spot on a cap. Additive. Do not run without the owner's OK. |
+| `007_logos_team_delete_restrict.sql` | **Table rebuild.** `logos.team_id` becomes ON DELETE RESTRICT. `image_hash` stays UNIQUE. `image_path` prefix check becomes case-sensitive. Aborts when `logos` has a column outside the copy list. Do not run without the owner's OK. Back up the database file first. |
+| `008_logos_placement.sql` | Nullable `logos.placement` (`front`, `side`, `back`): the logo's default spot on a cap. Additive, one-shot. Do not run without the owner's OK. |
 
-Try them on a throwaway database (in-memory or a temp file):
+Try them on a throwaway database (in-memory or a temp file). Apply `001`–`006` as many times as you like. Apply `007` and `008` once, in that order. Do not run `007` again after `008`.
 
 ```bash
 python3 - <<'PY'
@@ -22,10 +22,23 @@ import sqlite3, glob
 c = sqlite3.connect('/tmp/cap-studio-test.db')   # or ':memory:'
 c.execute('PRAGMA foreign_keys = ON')
 for f in sorted(glob.glob('migrations/0*.sql')):
-    c.executescript(open(f).read())
+    try:
+        with open(f) as fh:
+            c.executescript(fh.read())
+    except Exception:
+        c.rollback()
+        c.execute('DROP TABLE IF EXISTS _m007_pre')
+        raise
+    finally:
+        # 007 turns foreign keys off outside its transaction. The ON at the
+        # end of that file does not run if a statement errors, and SQLite
+        # ignores the pragma until the failed transaction is rolled back.
+        c.execute('PRAGMA foreign_keys = ON')
     print('applied', f)
 print(c.execute('select abbreviation from leagues order by id').fetchall())
 PY
 ```
+
+A second pass of this runner on the same database stops at `007`. That stop is by design. `001`–`006` apply again; `007` then refuses because `logos` already has a column the rebuild would drop, and `008` is not applied again.
 
 Do not run these against a real or shared database without the owner's OK.
