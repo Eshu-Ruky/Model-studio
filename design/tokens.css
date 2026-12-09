@@ -1,0 +1,38 @@
+/* Cap Studio design tokens (proposal). Shared by src/editor.html and src/viewer.html. */
+:root{
+  color-scheme:light dark;
+  /* colour: light / dark */
+  --bg:      light-dark(#ecebe8,#141518);
+  --stage:   light-dark(#dcdad5,#1d1e22);
+  --surface: light-dark(#fbfaf8,#1a1b1f);
+  --surface-glass: light-dark(rgb(255 255 255/.9),rgb(30 31 36/.9));
+  --ink:     light-dark(#17181b,#eceae6);
+  --mute:    light-dark(#55575e,#a2a3a9);   /* 5.0:1 on --stage, was 4.2:1 */
+  --line:    light-dark(#d6d3cc,#34353b);
+  --acc:     light-dark(#2f5bff,#6f8cff);   /* dark variant 5.6:1 on --surface, was 3.3:1 */
+  --acc-ink: light-dark(#ffffff,#0d1330);
+  --acc-soft:light-dark(#e6ebff,#1f2850);
+  --danger:  light-dark(#c62828,#ff8a80);
+  /* type: Space Grotesk display, Inter UI */
+  --font-ui:Inter,system-ui,sans-serif; --font-display:"Space Grotesk",Inter,sans-serif;
+  --text-xs:12px; --text-sm:13px; --text-md:14px; --text-lg:16px; --text-xl:20px; --text-2xl:24px;
+  /* spacing: 4px base */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+  /* radius */
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  /* sizes */
+  --tap:44px; --sheet-w:360px;
+  --shadow:0 1px 2px rgb(0 0 0/.06),0 4px 16px rgb(0 0 0/.08);
+}
+:root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
+
+/* button */
+.btn{min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-md);border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font:500 var(--text-md)/1 var(--font-ui)}
+.btn:hover{border-color:var(--acc)} .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* card / section */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+/* input */
+.input{height:var(--tap);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r-md);
+  background:transparent;color:var(--ink);font:var(--text-lg) var(--font-ui)}
