@@ -43,3 +43,54 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 44,3,Nationals,Washington,2005,,,washington-nationals,2026-12-09 13:16:29
 45,4,Thunder,Oklahoma City,2008,,,oklahoma-city-thunder,2026-12-09 14:03:18
 46,4,Supersonics,Seattle,1967,2007,45,seattle-supersonics,2026-12-09 14:03:18
+47,4,Hawks,Atlanta,1968,,,atlanta-hawks,2026-12-09 14:09:54
+48,4,Blackhawks,Tri-Cities,1949,1967,47,tri-cities-blackhawks,2026-12-09 14:09:54
+49,4,Celtics,Boston,1946,,,boston-celtics,2026-12-09 14:11:51
+50,4,Nets,Brooklyn,2012,,,brooklyn-nets,2026-12-09 14:14:07
+51,4,Nets(ABA),New York,1969,1972,50,new-york-nets-aba,2026-12-09 14:14:07
+52,4,Nets(ABA/NBA),New York,1973,1977,50,new-york-nets-aba-nba,2026-12-09 14:14:07
+53,4,Nets,New Jersey,1977,2011,50,new-jersey-nets,2026-12-09 14:14:07
+54,4,Hornets,Charlotte,2014,,,charlotte-hornets,2026-12-09 14:17:24
+55,4,Bobcats,Charlotte,2004,2013,54,charlotte-bobcats,2026-12-09 14:17:24
+56,4,Hornets,Charlotte,1988,2003,54,charlotte-hornets-1988,2026-12-09 14:17:24
+57,4,Bulls,Chicago,1966,,,chicago-bulls,2026-12-09 14:18:11
+58,4,Cavaliers,Cleveland,1970,,,cleveland-cavaliers,2026-12-09 14:20:54
+59,4,Mavericks,Dallas,1980,,,dallas-mavericks,2026-12-09 14:22:17
+60,4,Nuggets,Denver,1976,,,denver-nuggets,2026-12-09 14:24:44
+61,4,Nuggets(ABA),Denver,1975,1976,60,denver-nuggets-aba,2026-12-09 14:24:44
+62,4,Pistons,Detroit,1957,,,detroit-pistons,2026-12-09 14:27:49
+63,4,Pistons,Fort Wayne,1941,1956,62,fort-wayne-pistons,2026-12-09 14:27:49
+64,4,Warriors,Golden State,1971,,,golden-state-warriors,2026-12-09 14:30:51
+65,4,Warriors,San Francisco,1962,1970,64,san-francisco-warriors,2026-12-09 14:30:51
+66,4,Warriors,Philadelphia,1946,1961,64,philadelphia-warriors,2026-12-09 14:30:51
+67,4,Rockets,Houston,1971,,,houston-rockets,2026-12-09 14:33:14
+68,4,Rockets,San Diego,1967,1970,67,san-diego-rockets,2026-12-09 14:33:14
+69,4,Pacers,Indiana,1976,,,indiana-pacers,2026-12-09 14:35:04
+70,4,Pacers(ABA),Indiana,1968,1976,69,indiana-pacers-aba,2026-12-09 14:35:04
+71,4,Clippers,Los Angeles,1984,,,los-angeles-clippers,2026-12-09 14:36:42
+72,4,Braves,Buffalo,1970,1983,71,buffalo-braves,2026-12-09 14:36:42
+73,4,Lakers,Los Angeles,1960,,,los-angeles-lakers,2026-12-09 14:38:41
+74,4,Lakers,Minneapolis,1947,1959,73,minneapolis-lakers,2026-12-09 14:38:41
+75,4,Grizzlies,Memphis,2001,,,memphis-grizzlies,2026-12-09 14:41:08
+76,4,Grizzlies,Vancouver,1995,2000,75,vancouver-grizzlies,2026-12-09 14:41:08
+77,4,Heat,Miami,1988,,,miami-heat,2026-12-09 14:43:13
+78,4,Bucks,Milwaukee,1968,,,milwaukee-bucks,2026-12-09 14:45:08
+79,4,Timberwolves,Minnesota,1989,,,minnesota-timberwolves,2026-12-09 14:46:51
+80,4,Pelicans,New Orleans,2013,,,new-orleans-pelicans,2026-12-09 14:49:33
+81,4,Hornets,New Orleans,2002,2005,80,new-orleans-hornets,2026-12-09 14:49:33
+82,4,City Hornets,NO/Oklahoma,2005,2006,80,no-oklahoma-city-hornets,2026-12-09 14:49:33
+83,4,Hornets,New Orleans,2007,2012,80,new-orleans-hornets-2007,2026-12-09 14:49:33
+84,4,Knicks,New York,1946,,,new-york-knicks,2026-12-09 14:51:50
+85,4,Magic,Orlando,1989,,,orlando-magic,2026-12-09 14:53:58
+86,4,76ers,Philadelphia,1963,,,philadelphia-76ers,2026-12-09 14:55:46
+87,4,Nationals,Syracuse,1946,1962,86,syracuse-nationals,2026-12-09 14:55:46
+88,4,Suns,Phoenix,1968,,,phoenix-suns,2026-12-09 14:57:46
+89,4,Trail Blazers,Portland,1970,,,portland-trail-blazers,2026-12-09 14:59:28
+90,4,Kings,Sacramento,1985,,,sacramento-kings,2026-12-09 15:02:32
+91,4,Royals,Rochester,1945,1984,90,rochester-royals,2026-12-09 15:02:32
+92,4,Spurs,San Antonio,1976,,,san-antonio-spurs,2026-12-09 15:03:55
+93,4,Raptors,Toronto,1995,,,toronto-raptors,2026-12-09 15:08:51
+94,4,Jazz,Utah,1979,,,utah-jazz,2026-12-09 15:13:38
+95,4,Jazz,New Orleans,1974,1978,94,new-orleans-jazz,2026-12-09 15:13:38
+96,4,Wizards,Washington,1997,,,washington-wizards,2026-12-09 15:17:24
+97,4,Packers,Chicago,1961,1996,96,chicago-packers,2026-12-09 15:17:24
