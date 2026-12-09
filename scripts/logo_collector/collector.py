@@ -741,9 +741,21 @@ class Collector:
         if rename:
             self.log(f"  renamed {len(rename)} image files to match identity/season changes")
 
+    def _previous_created_at(self, name: str) -> dict:
+        """(id, slug or abbreviation) -> created_at from the seed already on disk,
+        so rewriting the seeds does not touch rows that did not change."""
+        p = self.seed_dir / f"{name}.json"
+        try:
+            rows = json.loads(p.read_text())
+        except (OSError, ValueError):
+            return {}
+        return {(r.get("id"), r.get("slug") or r.get("abbreviation")): r.get("created_at") for r in rows}
+
     def _rows(self):
         now = now_sqlite()
-        leagues = [{"id": LEAGUE_IDS[a], "name": LEAGUE_NAMES[a], "abbreviation": a, "created_at": now}
+        prev_leagues, prev_teams = self._previous_created_at("leagues"), self._previous_created_at("teams")
+        leagues = [{"id": LEAGUE_IDS[a], "name": LEAGUE_NAMES[a], "abbreviation": a,
+                    "created_at": prev_leagues.get((LEAGUE_IDS[a], a)) or now}
                    for a in sorted(LEAGUE_IDS, key=LEAGUE_IDS.get)]
         teams, seen = [], set()
         for (league, _), ids in self.idents.items():
@@ -754,7 +766,7 @@ class Collector:
                 teams.append({
                     "id": d["id"], "league_id": LEAGUE_IDS[league], "name": d["nickname"], "city": d["city"],
                     "active_from": d["from"], "active_to": d["to"], "current_team_id": d["current_id"],
-                    "slug": d["slug"], "created_at": now,
+                    "slug": d["slug"], "created_at": prev_teams.get((d["id"], d["slug"])) or now,
                 })
         teams.sort(key=lambda t: t["id"])
         logos = []
