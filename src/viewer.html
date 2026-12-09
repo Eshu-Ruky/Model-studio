@@ -113,7 +113,7 @@ new GLTFLoader().parse(bytes.buffer, '', gltf => {
       const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);
       sw.style.background = L.color;
       if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
-      sw.onclick = () => { ms.forEach(m => applyLook(m, L)); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
+      sw.onclick = () => { ms.forEach(m => { const sh = ms.length > 1 && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); }); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
       sws.append(sw);
     });
     row.append(sws); panel.append(row);

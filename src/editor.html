@@ -187,7 +187,8 @@ let root = null, holder = null, parts = [], groups = [], sel = null, fileBase = 
 const pretty = nm => nm.replace(/[_]+/g, ' ').replace(/^./, c => c.toUpperCase());
 // the parts list as shown: grouped panels (e.g. Crown) unless 'separately' is ticked
 const shown = () => { if ($('split').checked || !groups.length) return parts; const out = []; for (const p of parts){ const g = groups.find(g => g.members.includes(p)); if (!g) out.push(p); else if (g.members[0] === p) out.push(g); } return out; };
-const applyAll = (p, L) => p.mats.forEach(m => applyLook(m, L));
+// in a group, thread (material extras.shade) takes the part's colour a shade darker, like matching stitching
+const applyAll = (p, L) => p.mats.forEach(m => { const sh = p.group && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); });
 const texCache = new Map();
 function makeTex(src, rep){
   let base = texCache.get(src);
@@ -252,10 +253,10 @@ function setModel(obj, name){
     if (key) (byPrefix.get(key) ?? byPrefix.set(key, []).get(key)).push(p);
   }
   for (const [pre, members] of byPrefix) if (members.length > 1)
-    groups.push({group:true, key:pre, mat:members[0].mat, mats:members.map(p => p.mat), members, label:pretty(pre), options:[], orig:members.map(p => p.orig[0])});
+    groups.push({group:true, key:pre, mat:(members.find(p => !p.mat.userData?.shade) || members[0]).mat, mats:members.map(p => p.mat), members, label:pretty(pre), options:[], orig:members.map(p => p.orig[0])});
   $('splitRow').hidden = !groups.length; $('split').checked = false;
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
-  $('splitText').textContent = groups.length ? `Colour ${groups.map(g => g.label.toLowerCase()).join(' and ')} ${groups.every(allPanels) ? 'panels' : 'parts'} separately` : '';
+  $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
   select(shown()[0]);
 }
