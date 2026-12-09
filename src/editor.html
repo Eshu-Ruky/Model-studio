@@ -276,8 +276,13 @@ function setModel(obj, name){
   select(shown()[0]);
 }
 
+let gltfLoader = null;
+function getLoader(){
+  if (!gltfLoader){ const dr = new DRACOLoader(); dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); gltfLoader = new GLTFLoader().setDRACOLoader(dr); }
+  return gltfLoader;
+}
 function loadGLB(buf, name, cb){
-  const L = new GLTFLoader(); const dr = new DRACOLoader(); dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+  const L = getLoader();
   L.parse(buf, '', g => { const sc = g.scene; sc.position.set(0,0,0); setModel(sc, name); cb?.(); }, e => toast('Could not read that model: ' + (e?.message || e)));
 }
 
