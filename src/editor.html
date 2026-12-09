@@ -227,7 +227,9 @@ function applyLook(m, L){
   m.color.set(L.color);
   if ('roughness' in m) m.roughness = L.rough;
   if ('metalness' in m) m.metalness = L.metal;
-  m.map = L.tex ? makeTex(L.tex, L.repeat || 1) : null; m.needsUpdate = true;
+  const ch = (m.map ?? m.userData.uvRef)?.channel ?? 0; // keep the UV set the part's own texture uses (the cap's second set)
+  if (m.map) m.userData.uvRef = m.map;
+  m.map = L.tex ? makeTex(L.tex, L.repeat || 1) : null; if (m.map) m.map.channel = ch; m.needsUpdate = true;
 }
 
 function sampleLamp(){
