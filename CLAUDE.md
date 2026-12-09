@@ -1,3 +1,5 @@
+> Taking over this project? Read [HANDOFF.md](HANDOFF.md) first.
+
 # Model Studio
 
 Browser tool to recolour/texture GLB models and export a 360° website viewer. Live: https://eshu-ruky.github.io/Model-studio/ (cap example: `#cap`).
