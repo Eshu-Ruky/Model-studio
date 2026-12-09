@@ -243,6 +243,7 @@ function patchGLB(buf, edits){
     else if (e.tex){
       const info = {index:textureFor(e.tex)}, rep = e.repeat && e.repeat !== 1;
       if (info.index !== pbr.baseColorTexture?.index || rep){ // same image as the file's own texture and no tiling change: leave it as is
+        if (pbr.baseColorTexture?.texCoord) info.texCoord = pbr.baseColorTexture.texCoord; // keep the UV set the part's own texture uses (the cap's second set)
         if (rep){ info.extensions = {KHR_texture_transform:{scale:[e.repeat, e.repeat]}}; (J.extensionsUsed ||= []).includes('KHR_texture_transform') || J.extensionsUsed.push('KHR_texture_transform'); }
         pbr.baseColorTexture = info; ch = true;
       }

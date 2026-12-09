@@ -125,5 +125,32 @@ test('editor export uses the original bytes for .glb models; viewer embeds and d
   assert.ok(!viewer.includes('GLTFExporter'), 'viewer download no longer re-exports');
   assert.match(viewer, /import \{DRACOLoader\}/);
   assert.match(viewer, /setDRACOLoader\(dracoLoader\)/);
-  assert.match(viewer, /new Blob\(\[bytes\], \{type:'model\/gltf-binary'\}\)/);
+  assert.match(viewer, /new Blob\(\[patchGLB\(bytes\.buffer, viewerEdits\(\)\)\], \{type:'model\/gltf-binary'\}\)/);
+});
+
+test('a replacement texture keeps the UV set (texCoord) of the texture it replaces', () => {
+  const j = capParts.json, mi = j.materials.findIndex(m => m.pbrMetallicRoughness?.baseColorTexture?.texCoord > 0);
+  assert.ok(mi >= 0, 'cap has a material on its second UV set');
+  const url = 'data:image/png;base64,' + png.toString('base64');
+  const out = patchGLB(capBuf, [{material: mi, color: [1, 1, 1], tex: url}]), info = glbParts(out).json.materials[mi].pbrMetallicRoughness.baseColorTexture;
+  assert.notEqual(info.index, j.materials[mi].pbrMetallicRoughness.baseColorTexture.index);
+  assert.equal(info.texCoord, j.materials[mi].pbrMetallicRoughness.baseColorTexture.texCoord);
+});
+
+test('the viewer has the same original-bytes code as the editor, and its download patches only the picked looks', () => {
+  const viewer = readFileSync(new URL('src/viewer.html', root), 'utf8');
+  const block = s => s.match(/\/\/ <glb-bytes>[^\n]*\n([\s\S]*?)\/\/ <\/glb-bytes>/)[1];
+  assert.equal(block(viewer), block(editor));
+  assert.match(viewer, /patchGLB\(bytes\.buffer, viewerEdits\(\)\)/);
+  assert.match(viewer, /m\.userData\.picked = true/);
+  assert.ok(!viewer.includes('GLTFExporter'));
+  const edits = viewer.match(/\nfunction viewerEdits\(\)\{[\s\S]*?\n\}/)[0];
+  const parts = glbParts(capBuf), mats = parts.json.materials;
+  const three = i => ({isMesh: true, material: {userData: {}, name: mats[i].name, color: {r: 1, g: 1, b: 1}, roughness: 0.85, metalness: 0, map: null, userData: {}}});
+  const run = list => new Function('bytes', 'glbParts', 'root', `${edits}\nreturn viewerEdits();`)({buffer: capBuf}, glbParts, {traverse: f => list.forEach(f)});
+  assert.deepEqual(run([three(0), three(1)]), [], 'nothing picked: no edits');
+  const picked = three(1); picked.material.userData.picked = true; picked.material.color = {r: 0.2, g: 0.3, b: 0.4};
+  const e = run([three(0), picked]);
+  assert.equal(e.length, 1); assert.equal(e[0].material, 1); assert.deepEqual(e[0].color, [0.2, 0.3, 0.4]); assert.equal(e[0].tex, null);
+  const out = patchGLB(capBuf, []); assert.equal(out, capBuf, 'default look: the embedded bytes themselves');
 });
