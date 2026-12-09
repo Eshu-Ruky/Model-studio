@@ -96,3 +96,36 @@ Assigning a logo listing to an identity:
 
 - **Season labels read as team names.** On franchise pages where the name never changed (Arizona Diamondbacks), the cards show only the season label, and the collector took it as the team name. That created bogus team folders like `mlb/1998-2006/`. Fixed: a single span that parses as a season label is treated as the label, and the team name comes from the page. `--rebuild-seeds` also re-reads cached team pages to repair names recorded by older runs.
 - **Jersey dropped by default.** Identity periods still use the jersey/uniform listings from the cached team pages, so dropping jersey doesn't move name dates (Los Angeles Angels 1961 stays 1961-1965).
+
+## Full MLB run (finished 2026-12-09 08:08 AM ET)
+
+Scope approved by Ruky: the **30 current franchises** (no "Teams of the Past" clubs), **original image bytes** (no compression or resizing), and **no jersey/uniform logos**. The run made 4,145 network requests. It logged 20 read timeouts, and every one recovered on retry.
+
+| Count | Value |
+|---|---|
+| Franchises (current `teams` rows) | 30 |
+| Team identities (`teams` rows, name + period) | 42 |
+| Site listings kept (provenance, no jersey) | 2,166 |
+| Seed rows, `--dedupe keep-one` (one row per unique image) | **2,090** |
+| Image files in `assets/logos/mlb/` | **2,090** (1,632 PNG, 452 GIF, 6 JPG) |
+| Size of `assets/logos/mlb/` | **229.5 MB** (218.8 MiB) |
+| Failures | 0 |
+
+| Type | Seed rows (keep-one) | Listings (per-season) | Size |
+|---|---|---|---|
+| cap | 813 | 869 | 145.0 MB |
+| event | 358 | 362 | 22.2 MB |
+| alternate | 346 | 361 | 16.7 MB |
+| primary | 237 | 238 | 27.1 MB |
+| anniversary | 132 | 132 | 12.3 MB |
+| wordmark | 119 | 119 | 3.2 MB |
+| patch | 85 | 85 | 3.1 MB |
+| **total** | **2,090** | **2,166** | **229.5 MB** |
+
+Every `logos` seed row has `placement: null` (migration `008`), because the site doesn't say where a logo goes on a cap.
+
+**Near-duplicates kept:** 708 pairs of different images that are visually almost the same (same franchise and type, dHash distance <= 2) are listed in `data/seed/collector/near-duplicates.json`. They involve 467 distinct images. All of them are kept, per Ruky's keep-one rule, which only removes byte-identical repeats.
+
+**Site categories skipped (not mapped to a `logos.type`):** Arizona Diamondbacks (Game-Worn Cap Photos, Game-Worn Jersey Photos), Atlanta Braves (Game-Worn Cap Photos, Game-Worn Jersey Photos, Media Guides), Chicago Cubs (Pennants), Colorado Rockies (Helmets, Unused Uniforms), Detroit Tigers (Partial Logos), Houston Astros (Media Guides), Los Angeles Dodgers (Practice Caps, Unused Uniforms), Miami Marlins (Unused Uniforms), New York Mets (Mascot Logos), New York Yankees (Unused Uniforms), Philadelphia Phillies (Game-Worn Cap Photos, Game-Worn Jersey Photos), San Diego Padres (Unused Uniforms), St. Louis Cardinals (Mascot Logos), Tampa Bay Rays (Throwback Logos, Unused Uniforms), Toronto Blue Jays (Media Guides, Unused Uniforms). Jersey logos and uniforms were skipped for every team by the owner's decision. Most of these are photos or memorabilia, but **Throwback Logos** (Rays) and **Partial Logos** (Tigers) may contain logo artwork that isn't collected yet.
+
+**Identity fix:** when a franchise's name came back after a different name in between (Cincinnati Reds 1890-1952, Redlegs/Reds 1953-1967, Reds 1968-present), listings labelled "Cincinnati Reds" from 1957-1967 were assigned to `cincinnati-reds-1890`. That gave 11 seed rows with an end year before their start year, such as `cap-1961-1952.png`. Fixed in `identities.py`: if the same-name candidate had already ended when the logo started, the logo goes to the identity of that franchise in use at its start. 14 listings moved to `cincinnati-redlegs-reds`, and no seed row has inverted seasons now.
