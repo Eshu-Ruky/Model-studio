@@ -311,10 +311,10 @@ function glbTextureURL(parts, i){
   const bv = J.bufferViews?.[im.bufferView]; if (!bv || bv.buffer !== 0 || !parts.bin || !im.mimeType) return null;
   return `data:${im.mimeType};base64,` + b64(parts.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength));
 }
-// Same GLB with only the edited material values changed. Everything else (Draco geometry, the BIN chunk, original
-// images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}]; tex: undefined = untouched,
-// null = remove, data: URL = use that image. Returns buf itself when nothing changed.
-function patchGLB(buf, edits){
+// Same GLB with only the edited material values (and optional logo decals) changed. Everything else (Draco geometry,
+// the original BIN chunk, original images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}];
+// decals: undefined = keep existing decals, [...] = replace studioDecal nodes with [{name, pos, norm, uv, img, mime, extras}].
+function patchGLB(buf, edits, decals){
   const parts = glbParts(buf); if (!parts) return buf;
   const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
   const textureFor = url => {
@@ -339,6 +339,48 @@ function patchGLB(buf, edits){
       }
     }
     if (ch){ m.pbrMetallicRoughness = pbr; dirty = true; }
+  }
+  if (Array.isArray(decals)) for (const sc of J.scenes || []) if (sc.nodes){
+    const keep = sc.nodes.filter(ni => !J.nodes?.[ni]?.extras?.studioDecal);
+    if (keep.length !== sc.nodes.length){ sc.nodes = keep; dirty = true; }
+  }
+  const validDecals = Array.isArray(decals) ? decals.filter(d => d?.pos?.length && d.img?.byteLength) : [];
+  if (validDecals.length){
+    const origBin = parts.bin || new Uint8Array(0), origPad = (4 - origBin.byteLength % 4) % 4, extra = [];
+    let cur = origBin.byteLength + origPad;
+    const addView = (arr, target) => {
+      const u = arr instanceof Uint8Array ? arr : new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - u.byteLength % 4) % 4;
+      const bv = {buffer:0, byteOffset:cur, byteLength:u.byteLength}; if (target) bv.target = target;
+      (J.bufferViews ||= []).push(bv); extra.push(u); if (pad) extra.push(new Uint8Array(pad)); cur += u.byteLength + pad;
+      return J.bufferViews.length - 1;
+    };
+    const addAcc = (bv, count, type, min, max) => {
+      const a = {bufferView:bv, componentType:5126, count, type}; if (min){ a.min = min; a.max = max; }
+      (J.accessors ||= []).push(a); return J.accessors.length - 1;
+    };
+    (J.samplers ||= []).push({magFilter:9729, minFilter:9987, wrapS:33071, wrapT:33071});
+    const samp = J.samplers.length - 1, sc = (J.scenes ||= [{nodes:[]}])[J.scene ?? 0];
+    for (const d of validDecals){
+      let nm = d.name || 'Logo', k = 2; while ((J.materials || []).some(m => m.name === nm)) nm = (d.name || 'Logo') + ' ' + k++;
+      const n = d.pos.length / 3, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < d.pos.length; i += 3) for (let c = 0; c < 3; c++){ if (d.pos[i + c] < min[c]) min[c] = d.pos[i + c]; if (d.pos[i + c] > max[c]) max[c] = d.pos[i + c]; }
+      (J.images ||= []).push({bufferView:addView(d.img), mimeType:d.mime || 'image/png'});
+      (J.textures ||= []).push({sampler:samp, source:J.images.length - 1});
+      (J.materials ||= []).push({name:nm, alphaMode:'BLEND', pbrMetallicRoughness:{baseColorTexture:{index:J.textures.length - 1}, roughnessFactor:0.85, metallicFactor:0}, extras:d.extras});
+      const prim = {attributes:{POSITION:addAcc(addView(d.pos, 34962), n, 'VEC3', min, max), NORMAL:addAcc(addView(d.norm, 34962), n, 'VEC3'), TEXCOORD_0:addAcc(addView(d.uv, 34962), n, 'VEC2')}, material:J.materials.length - 1};
+      (J.meshes ||= []).push({name:nm, primitives:[prim], extras:d.extras});
+      (J.nodes ||= []).push({name:nm, mesh:J.meshes.length - 1, extras:d.extras});
+      (sc.nodes ||= []).push(J.nodes.length - 1);
+    }
+    (J.buffers ||= [{byteLength:0}])[0].byteLength = cur;
+    const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, binOff = 20 + js.length + padN;
+    const out = new Uint8Array(binOff + 8 + cur), dv = new DataView(out.buffer);
+    out.set(new Uint8Array(buf, 0, 20)); out.set(js, 20); out.fill(0x20, 20 + js.length, binOff);
+    dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
+    dv.setUint32(binOff, cur, true); dv.setUint32(binOff + 4, 0x004E4942, true);
+    out.set(origBin, binOff + 8); let p = binOff + 8 + origBin.byteLength + origPad;
+    for (const c of extra){ out.set(c, p); p += c.byteLength; }
+    return out.buffer;
   }
   if (!dirty) return buf;
   const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, rest = buf.byteLength - (20 + parts.jsonLen);
@@ -395,6 +437,16 @@ function sampleLamp(){
 function setModel(obj, name){
   if (holder){ scene.remove(holder); }
   root = obj; holder = new THREE.Group(); parts = []; groups = []; sel = null;
+  const baked = [], bakedMeshes = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const m0 = [].concat(o.material)[0], ex = o.userData?.studioDecal ? o.userData : m0?.userData?.studioDecal ? m0.userData : null;
+    if (!ex) return;
+    const texUrl = srcGLB && glbTextureURL(srcGLB.parts, glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m0)?.materials));
+    baked.push({slot:ex.studioDecal, logoId:ex.logoId, src:ex.src, label:ex.label, scale:ex.scale, pos:ex.pos, texUrl});
+    bakedMeshes.push(o);
+  });
+  bakedMeshes.forEach(o => o.parent?.remove(o));
   const seen = new Map(), names = new Set();
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -427,7 +479,7 @@ function setModel(obj, name){
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
   $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
-  logosForModel();
+  logosForModel(baked);
   select(shown()[0]);
 }
 
@@ -709,7 +761,7 @@ function loadLogoTex(src){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     for (const x of [t, cut.mask]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
-    const entry = {map:t, mask:cut.mask, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    const entry = {map:t, mask:cut.mask, alpha:cut.alpha, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
     loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
@@ -718,12 +770,12 @@ function loadLogoTex(src){
 function cutoutTex(im){
   const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
-  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null}; }
-  a = backgroundMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3)};
+  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null, alpha:null}; }
+  a = backgroundMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null};
   const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
   for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
   const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  return {mask:t, box:contentBox(a, w, h)};
+  return {mask:t, box:contentBox(a, w, h), alpha:a};
 }
 const decalRun = {front:0, side:0}, slotFrame = {front:0, side:0};
 function clearSlotDecals(slot){
@@ -760,9 +812,9 @@ async function getCatalog(){
 }
 const teamName = t => [t.city, t.name].filter(Boolean).join(' ');
 const years = l => l.open ? `from ${l.from}` : l.from == null && l.to == null ? '' : l.from === l.to ? String(l.from) : `${l.from ?? '?'}–${l.to ?? 'present'}`;
-const kindLabel = l => catalog.kinds[l.kind]?.label ?? l.kind;
-const logoTeam = l => l.as || teamName(idx.teams.get(l.team)); // the name the team had when it used this logo
-const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ');
+const kindLabel = l => l.kind ? (catalog?.kinds[l.kind]?.label ?? l.kind) : '';
+const logoTeam = l => l.as || (idx && idx.teams.get(l.team) ? teamName(idx.teams.get(l.team)) : ''); // the name the team had when it used this logo
+const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ') || l.label || '';
 const SLOT_TEXT = {
   front:{name:'Front logo', none:'Team logo over the brim', x:'Left / right'},
   side:{name:'Side patch', none:'Patch on the left side, near the front seam', x:'Back / front'},
@@ -770,12 +822,27 @@ const SLOT_TEXT = {
 const fmtPct = k => Math.round(k * 100) + '%';
 const fmtOff = v => { const n = Math.round(v * 100) || 0; return (n > 0 ? '+' : '') + n + '%'; };
 const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-3 && Math.abs(pos[s].y) < 1e-3;
-function logosForModel(){
+function logosForModel(baked = []){
   cap = root ? findCap() : null;
   $('logoBody').hidden = !cap;
   $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open the strapback cap example to add team logos and side patches.';
-  if (!cap){ closeBrowser(false); clearSlotDecals(); canvas.style.cursor = ''; }
-  else if (!idx) getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
+  if (!cap){ closeBrowser(false); clearSlotDecals(); canvas.style.cursor = ''; renderSlots(); return; }
+  const load = idx ? Promise.resolve() : getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
+  if (baked.length){
+    picks.front = picks.side = null; scale.front = scale.side = 1; pos.front = {x:0, y:0}; pos.side = {x:0, y:0};
+    const applyBaked = () => {
+      for (const b of baked){
+        if (b.slot !== 'front' && b.slot !== 'side') continue;
+        if (Number.isFinite(+b.scale)) scale[b.slot] = Math.min(1.5, Math.max(0.5, +b.scale));
+        if (b.pos) pos[b.slot] = {x:clampSlot(+b.pos.x), y:clampSlot(+b.pos.y)};
+        picks[b.slot] = catalog?.logos.find(x => x.id === b.logoId || (b.src && x.src === b.src))
+          || (b.texUrl ? {id:b.logoId ?? -1, src:b.texUrl, label:b.label || SLOT_TEXT[b.slot].name} : null);
+      }
+      renderSlots(); drawDecals();
+    };
+    if (catalog) applyBaked(); else { renderSlots(); load.then(applyBaked); }
+    return;
+  }
   renderSlots(); drawDecals();
 }
 // ---- slot cards in the sheet ----
@@ -1010,7 +1077,82 @@ function glbEdits(){
   }); });
   return out;
 }
-const exportGLB = () => srcGLB?.root === root ? Promise.resolve(patchGLB(srcGLB.buf, glbEdits()))
+// <lossless-png> pure unpremultiplied 32-bit RGBA PNG encoder, no Canvas-2D alpha quantisation: tests run this in Node
+const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32Buf = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcTable[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function encodePNG(rgba, w, h){
+  const stride = w * 4 + 1, raw = new Uint8Array(h * stride);
+  for (let y = 0; y < h; y++) raw.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), y * stride + 1);
+  const cs = new CompressionStream('deflate'), wr = cs.writable.getWriter(); wr.write(raw); wr.close();
+  const idat = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  const chunk = (tp, d) => {
+    const b = new Uint8Array(12 + d.length), v = new DataView(b.buffer); v.setUint32(0, d.length);
+    for (let i = 0; i < 4; i++) b[4 + i] = tp.charCodeAt(i);
+    b.set(d, 8); v.setUint32(8 + d.length, crc32Buf(b.subarray(4, 8 + d.length))); return b;
+  };
+  const ih = new Uint8Array(13), iv = new DataView(ih.buffer); iv.setUint32(0, w); iv.setUint32(4, h); ih[8] = 8; ih[9] = 6;
+  const ps = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
+  const out = new Uint8Array(ps.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of ps){ out.set(p, o); o += p.length; }
+  return out;
+}
+// </lossless-png>
+
+const logoExportCache = new Map();
+function logoExportBytes(src, entry){
+  if (!logoExportCache.has(src)) logoExportCache.set(src, (async () => {
+    // Transparent PNG / clean JPEG with no card background: keep the file's own raw bytes untouched
+    if (!entry.alpha){
+      if (/^data:image\/(png|jpeg);base64,/i.test(src)){
+        const mime = /^data:(image\/[a-z]+);/i.exec(src)[1].toLowerCase();
+        return {img:Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0)), mime};
+      }
+      if (/\.(png|jpe?g)([?#]|$)/i.test(src)){
+        const res = await fetch(src); if (!res.ok) throw new Error('HTTP ' + res.status);
+        return {img:new Uint8Array(await res.arrayBuffer()), mime:/\.jpe?g([?#]|$)/i.test(src) ? 'image/jpeg' : 'image/png'};
+      }
+    }
+    // Card-masked logo or GIF (glTF 2.0 allows PNG/JPEG): full-size lossless unpremultiplied RGBA PNG with exact RGB + cutout alpha
+    const {w, h} = entry, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(entry.map.image, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    if (entry.alpha) for (let i = 0; i < entry.alpha.length; i++) if (entry.alpha[i] < d[i * 4 + 3]) d[i * 4 + 3] = entry.alpha[i];
+    return {img:await encodePNG(new Uint8Array(d.buffer, d.byteOffset, d.byteLength), w, h), mime:'image/png'};
+  })().catch(e => { logoExportCache.delete(src); throw e; }));
+  return logoExportCache.get(src);
+}
+async function glbDecals(){
+  if (!cap) return [];
+  await drawDecals();
+  if (!picks.front && !picks.side) return [];
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert(), nMat = new THREE.Matrix3().getNormalMatrix(toRoot);
+  const lift = (Math.max(cap.size.x, cap.size.y, cap.size.z) / (holder.scale.x || 1)) * 0.0004;
+  const vp = new THREE.Vector3(), vn = new THREE.Vector3(), out = [];
+  for (const slot of ['front', 'side']){
+    const pick = picks[slot]; if (!pick) continue;
+    const entry = loadedLogoTex.get(pick.src); if (!entry) continue;
+    const ms = decals.children.filter(m => m.userData.slot === slot);
+    const total = ms.reduce((s, m) => s + m.geometry.attributes.position.count, 0); if (!total) continue;
+    const posA = new Float32Array(total * 3), normA = new Float32Array(total * 3), uvA = new Float32Array(total * 2);
+    const {w, h, box:b} = entry; let k = 0;
+    for (const m of ms){
+      const P = m.geometry.attributes.position, N = m.geometry.attributes.normal, U = m.geometry.attributes.uv;
+      for (let i = 0; i < P.count; i++, k++){
+        vp.fromBufferAttribute(P, i).applyMatrix4(toRoot);
+        vn.fromBufferAttribute(N, i).applyMatrix3(nMat).normalize();
+        posA[k * 3] = vp.x + vn.x * lift; posA[k * 3 + 1] = vp.y + vn.y * lift; posA[k * 3 + 2] = vp.z + vn.z * lift;
+        normA[k * 3] = vn.x; normA[k * 3 + 1] = vn.y; normA[k * 3 + 2] = vn.z;
+        uvA[k * 2] = (b.x0 + U.getX(i) * (b.x1 - b.x0)) / w;
+        uvA[k * 2 + 1] = (b.y1 - U.getY(i) * (b.y1 - b.y0)) / h;
+      }
+    }
+    const {img, mime} = await logoExportBytes(pick.src, entry);
+    out.push({slot, name:SLOT_TEXT[slot].name, pos:posA, norm:normA, uv:uvA, img, mime,
+      extras:{studioDecal:slot, logoId:pick.id, src:pick.src, label:describe(pick), scale:scale[slot], pos:{x:pos[slot].x, y:pos[slot].y}}});
+  }
+  return out;
+}
+const exportGLB = () => srcGLB?.root === root ? glbDecals().then(ds => patchGLB(srcGLB.buf, glbEdits(), ds))
   : new Promise((ok, no) => new GLTFExporter().parse(root, ok, no, {binary:true}));
 $('exGlb').onclick = async () => { if (!root) return; toast('Building GLB…'); try { saveFile(fileBase + '.glb', new Blob([await exportGLB()], {type:'model/gltf-binary'})); } catch (e){ toast('Export failed: ' + e.message); } };
 $('exPng').onclick = () => canvas.toBlob(b => saveFile(fileBase + '.png', b));
