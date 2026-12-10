@@ -87,7 +87,12 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
 .slot b{font-weight:600}
 .slot .what{color:var(--mute);font-size:var(--text-sm);font-weight:400;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .slot .go{color:var(--acc);font-size:var(--text-sm);flex:none}
-.slot .size{grid-column:1/-1;margin:0 var(--s2) var(--s1)}
+.slot .ctl{grid-column:1/-1;grid-template-columns:80px minmax(0,1fr) auto;gap:var(--s2);margin:0 var(--s2)}
+.slot .ctl output{width:44px}
+.slot-foot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s1) var(--s2) var(--s2)}
+.slot-foot:has(button:not([hidden])){padding-top:0;padding-bottom:var(--s1)}
+.slot-foot .sub{margin:0}
+.slot-foot button{font-size:var(--text-sm);color:var(--acc)}
 button.icon{width:var(--tap);padding:0;color:var(--mute)}
 button.ghost{border-color:transparent;background:transparent;padding:0 var(--s2)}
 #lb{position:absolute;z-index:2;top:var(--s4);left:var(--s4);bottom:var(--s4);width:min(460px,calc(100% - var(--s8)));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 12px 40px rgb(0 0 0/.18);overflow:hidden}
@@ -480,15 +485,15 @@ addEventListener('drop', e => {
 
 // ---------- picking ----------
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
-canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-canvas.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || !root) return;
-  const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-  ray.setFromCamera(ptr, camera);
+function setRay(e){ const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
+function pickPartAt(e){
+  if (!root) return; setRay(e);
   const hit = ray.intersectObject(root, true)[0]; if (!hit) return;
   const m = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material;
   select(shown().find(p => p.mats.includes(m)));
-});
+}
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) <= 5) pickPartAt(e); });
 const emis0 = new WeakMap(); // original emissive per material, so overlapping flashes restore the true colour
 function flash(m){
   if (!m.emissive) return; if (!emis0.has(m)) emis0.set(m, m.emissive.clone());
@@ -610,10 +615,39 @@ function contentBox(a, w, h, step = 1, at = 0){
 }
 // </logo-mask>
 
+// <logo-place> pure placement & sizing math, no DOM/THREE: tests/logo-place.test.mjs runs this block in Node
+// Angles around the crown (degrees around +Y from fwd): 0 = front centre; -90 = viewer's left side facing the cap (forward × up).
+// The side panel runs from the front seam (-56.5°) to the rear-side seam (-119°); -75° sits toward the front seam, as on real caps.
+// Increasing ang moves right as you face the slot (right across the front panel, or forward toward the brim on the side panel).
+const SLOT = {
+  front:{ang:0, h:0.45, maxW:0.5, maxH:0.36, span:55, rise:0.27},
+  side:{ang:-75, h:0.41, maxW:0.32, maxH:0.33, span:50, rise:0.26},
+};
+const clampSlot = v => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
+function slotPose(slot, fwd, boxMinY, sizeY, off = {x:0, y:0}){
+  const S = SLOT[slot], a = (S.ang + clampSlot(off.x) * S.span) * Math.PI / 180;
+  const c = Math.cos(a), s = Math.sin(a), l = Math.hypot(fwd.x, fwd.z) || 1, ux = fwd.x / l, uz = fwd.z / l;
+  return {dir:{x:ux * c + uz * s, y:0, z:uz * c - ux * s}, y0:boxMinY + sizeY * (S.h + clampSlot(off.y) * S.rise), ang:a};
+}
+function pointToSlotOffset(slot, pt, center, fwd, boxMinY, sizeY){
+  const S = SLOT[slot], vx = pt.x - center.x, vz = pt.z - center.z, l = Math.hypot(fwd.x, fwd.z) || 1, ux = fwd.x / l, uz = fwd.z / l;
+  let deg = Math.atan2(vx * uz - vz * ux, vx * ux + vz * uz) * 180 / Math.PI - S.ang;
+  deg = ((deg + 540) % 360) - 180;
+  return {x:deg / S.span, y:((pt.y - boxMinY) / (sizeY || 1) - S.h) / S.rise};
+}
+function decalBoxSize(slot, capSize, aspect, k = 1){
+  const S = SLOT[slot];
+  let w = capSize.x * S.maxW, h = w / aspect; if (h > capSize.y * S.maxH){ h = capSize.y * S.maxH; w = h * aspect; }
+  w *= k; h *= k;
+  return {w, h, d:Math.min(capSize.x * 0.6, Math.max(w, h, capSize.x * 0.25))};
+}
+// </logo-place>
+
 // ---------- logos & patches on the cap ----------
 // Logos come from dist/data/logo-catalog.json (built from data/seed by build.mjs) and are drawn as decals: the image file is
 // used as is (full size, its own bytes) and projected onto the crown panels. The model and its materials are not changed.
 const picks = {front:null, side:null}; // per slot: a catalog logo or null
+const scale = {front:1, side:1}, pos = {front:{x:0, y:0}, side:{x:0, y:0}};
 const decals = new THREE.Group(); decals.name = 'logo decals'; scene.add(decals);
 let cap = null, catalog = null, catalogLoad = null;
 // a cap = a model with crown and brim parts (by glTF extras group, else by material name); the lining is never a target
@@ -627,30 +661,56 @@ function findCap(){
   const center = box.getCenter(new THREE.Vector3()), fwd = bb.getCenter(new THREE.Vector3()).sub(center).setY(0).normalize();
   return {crown, box, center, fwd, size:box.getSize(new THREE.Vector3())};
 }
-// where a slot sits on the crown: front = over the brim, side = the side panel on the left as you look at the cap from the front
-const sideDir = fwd => fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); // forward × up: the viewer's left, facing the cap
-const SLOT = {front:{h:0.45, maxW:0.5, maxH:0.36}, side:{h:0.42, maxW:0.32, maxH:0.33}};
-const caster = new THREE.Raycaster();
+const UP = new THREE.Vector3(0, 1, 0), caster = new THREE.Raycaster();
 function slotSpot(slot){
-  const {crown, box, center, fwd, size} = cap, S = SLOT[slot];
-  const dir = slot === 'front' ? fwd.clone() : sideDir(fwd);
-  const across = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), far = Math.max(size.x, size.z) * 2, y0 = box.min.y + size.y * S.h;
-  // average the surface over a small grid so a bumpy scan does not tilt the logo
-  let p = null; const n = new THREE.Vector3();
+  const {crown, box, center, fwd, size} = cap, pose = slotPose(slot, fwd, box.min.y, size.y, pos[slot]);
+  const dir = new THREE.Vector3(pose.dir.x, 0, pose.dir.z), across = UP.clone().cross(dir).normalize(), far = Math.max(size.x, size.z) * 2;
+  // average the surface over a small grid so a bumpy scan or vent hole does not tilt or drop the logo
+  let p = null, hits = 0; const pSum = new THREE.Vector3(), n = new THREE.Vector3();
   for (const du of [-1, 0, 1]) for (const dv of [-1, 0, 1]){
-    const o = new THREE.Vector3(center.x, y0 + dv * size.y * 0.06, center.z).addScaledVector(across, du * size.x * 0.08).addScaledVector(dir, far);
-    caster.set(o, dir.clone().negate()); const hit = caster.intersectObjects(crown, false)[0]; if (!hit) continue;
-    n.add(hit.face.normal.clone().transformDirection(hit.object.matrixWorld)); if (!du && !dv) p = hit.point.clone();
+    const o = new THREE.Vector3(center.x, pose.y0 + dv * size.y * 0.06, center.z).addScaledVector(across, du * size.x * 0.08).addScaledVector(dir, far);
+    caster.set(o, dir.clone().negate()); const hit = caster.intersectObjects(crown, false)[0];
+    if (!hit || hit.point.clone().sub(center).dot(dir) <= 0) continue; // ignore hits on the far side through the back arch
+    n.add(hit.face.normal.clone().transformDirection(hit.object.matrixWorld));
+    pSum.add(hit.point); hits++; if (!du && !dv) p = hit.point.clone();
   }
-  return p && {p, n:n.lengthSq() ? n.normalize() : dir};
+  const pt = p || (hits ? pSum.divideScalar(hits) : null);
+  return pt && {p:pt, n:n.lengthSq() ? n.normalize() : dir};
 }
-const logoTex = new Map();
+// Cull triangles outside the projector's local AABB before DecalGeometry clips: identical triangles, ~30x faster for smooth sliders/dragging
+const _proj = new THREE.Matrix4(), _toLoc = new THREE.Matrix4(), _lb = new THREE.Box3(), _v = new THREE.Vector3();
+function decalGeo(mesh, spotP, rot, size){
+  _proj.makeRotationFromEuler(rot).setPosition(spotP);
+  _toLoc.copy(mesh.matrixWorld).invert().multiply(_proj);
+  const hx = size.x / 2, hy = size.y / 2, hz = size.z / 2; _lb.makeEmpty();
+  for (const dx of [-hx, hx]) for (const dy of [-hy, hy]) for (const dz of [-hz, hz])
+    _lb.expandByPoint(_v.set(dx, dy, dz).applyMatrix4(_toLoc));
+  const geo = mesh.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
+  if (!geo.boundingBox.intersectsBox(_lb)) return null;
+  const P = geo.attributes.position, idx = geo.index, n = idx ? idx.count : P.count, sub = [];
+  const x0 = _lb.min.x, y0 = _lb.min.y, z0 = _lb.min.z, x1 = _lb.max.x, y1 = _lb.max.y, z1 = _lb.max.z;
+  for (let i = 0; i < n; i += 3){
+    const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+    const ax = P.getX(a), bx = P.getX(b), cx = P.getX(c); if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1)) continue;
+    const ay = P.getY(a), by = P.getY(b), cy = P.getY(c); if ((ay < y0 && by < y0 && cy < y0) || (ay > y1 && by > y1 && cy > y1)) continue;
+    const az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if ((az < z0 && bz < z0 && cz < z0) || (az > z1 && bz > z1 && cz > z1)) continue;
+    sub.push(a, b, c);
+  }
+  if (!sub.length) return null;
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', P); if (geo.attributes.normal) sg.setAttribute('normal', geo.attributes.normal); sg.setIndex(sub);
+  const tmp = new THREE.Mesh(sg); tmp.matrixWorld.copy(mesh.matrixWorld); tmp.matrixAutoUpdate = false;
+  const out = new DecalGeometry(tmp, spotP, rot, size);
+  if (!out.attributes.position.count){ out.dispose(); return null; }
+  return out;
+}
+const logoTex = new Map(), loadedLogoTex = new Map();
 function loadLogoTex(src){
   if (!logoTex.has(src)) logoTex.set(src, new Promise((ok, no) => new THREE.TextureLoader().load(src, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     for (const x of [t, cut.mask]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
-    ok({map:t, mask:cut.mask, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)});
+    const entry = {map:t, mask:cut.mask, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
 }
@@ -665,26 +725,35 @@ function cutoutTex(im){
   const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return {mask:t, box:contentBox(a, w, h)};
 }
-let decalRun = 0;
-async function drawDecals(){
-  const run = ++decalRun;
-  const tex = await Promise.all(['front', 'side'].map(s => picks[s] && cap ? loadLogoTex(picks[s].src).catch(e => { toast('Logo image not available'); return null; }) : null));
-  if (run !== decalRun) return; // a newer pick won
-  decals.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); decals.clear();
-  if (!cap) return;
-  ['front', 'side'].forEach((slot, i) => {
-    const t = tex[i]; if (!t) return;
-    const spot = slotSpot(slot); if (!spot) return;
-    const S = SLOT[slot], aspect = t.aspect;
-    let w = cap.size.x * S.maxW, h = w / aspect; if (h > cap.size.y * S.maxH){ h = cap.size.y * S.maxH; w = h * aspect; }
-    const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
-    const mat = new THREE.MeshStandardMaterial({map:t.map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, roughness:0.85, metalness:0});
-    for (const mesh of cap.crown){
-      const g = new DecalGeometry(mesh, spot.p, o.rotation, new THREE.Vector3(w, h, Math.max(w, h)));
-      if (g.attributes.position.count){ const d = new THREE.Mesh(g, mat); d.name = slot + ' logo'; d.renderOrder = 1; decals.add(d); } else g.dispose();
-    }
-  });
+const decalRun = {front:0, side:0}, slotFrame = {front:0, side:0};
+function clearSlotDecals(slot){
+  const mats = new Set();
+  for (const m of [...decals.children]) if (!slot || m.userData.slot === slot){ m.geometry.dispose(); mats.add(m.material); decals.remove(m); }
+  mats.forEach(m => m.dispose());
 }
+function placeSlotDecal(slot, t){
+  clearSlotDecals(slot); if (!cap || !t) return;
+  const spot = slotSpot(slot); if (!spot) return;
+  const {w, h, d} = decalBoxSize(slot, cap.size, t.aspect, scale[slot]), sz = new THREE.Vector3(w, h, d);
+  const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
+  const mat = new THREE.MeshStandardMaterial({map:t.map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:slot === 'side' ? -5 : -4, roughness:0.85, metalness:0});
+  let placed = 0;
+  for (const mesh of cap.crown){
+    const g = decalGeo(mesh, spot.p, o.rotation, sz);
+    if (g){ const dm = new THREE.Mesh(g, mat); dm.name = slot + ' logo'; dm.userData.slot = slot; dm.renderOrder = slot === 'side' ? 2 : 1; decals.add(dm); placed++; }
+  }
+  if (!placed) mat.dispose();
+}
+async function drawSlot(slot){
+  const run = ++decalRun[slot], l = cap && picks[slot];
+  if (!l){ clearSlotDecals(slot); return; }
+  const ready = loadedLogoTex.get(l.src);
+  if (ready){ placeSlotDecal(slot, ready); return; }
+  const t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
+  if (run === decalRun[slot]) placeSlotDecal(slot, t);
+}
+const drawDecals = only => only ? drawSlot(only) : Promise.all(['front', 'side'].map(drawSlot));
+const scheduleSlot = slot => { cancelAnimationFrame(slotFrame[slot]); slotFrame[slot] = requestAnimationFrame(() => drawSlot(slot)); };
 async function getCatalog(){
   return catalogLoad ??= fetch('data/logo-catalog.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(c => catalog = c).catch(e => { catalogLoad = null; throw e; });
@@ -694,13 +763,18 @@ const years = l => l.open ? `from ${l.from}` : l.from == null && l.to == null ? 
 const kindLabel = l => catalog.kinds[l.kind]?.label ?? l.kind;
 const logoTeam = l => l.as || teamName(idx.teams.get(l.team)); // the name the team had when it used this logo
 const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ');
-const SLOT_TEXT = {front:{name:'Front logo', none:'Team logo over the brim'}, side:{name:'Side patch', none:'Patch on the left side, seen from the front'}};
-const scale = {front:1, side:1};
+const SLOT_TEXT = {
+  front:{name:'Front logo', none:'Team logo over the brim', x:'Left / right'},
+  side:{name:'Side patch', none:'Patch on the left side, near the front seam', x:'Back / front'},
+};
+const fmtPct = k => Math.round(k * 100) + '%';
+const fmtOff = v => { const n = Math.round(v * 100) || 0; return (n > 0 ? '+' : '') + n + '%'; };
+const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-3 && Math.abs(pos[s].y) < 1e-3;
 function logosForModel(){
   cap = root ? findCap() : null;
   $('logoBody').hidden = !cap;
   $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open the strapback cap example to add team logos and side patches.';
-  if (!cap) closeBrowser(false);
+  if (!cap){ closeBrowser(false); clearSlotDecals(); canvas.style.cursor = ''; }
   else if (!idx) getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
   renderSlots(); drawDecals();
 }
@@ -711,27 +785,94 @@ function renderSlots(){
     el.innerHTML = `<button class="slot-main" data-open aria-haspopup="dialog"><span class="thumb" aria-hidden="true">${l ? `<img src="${esc(l.src)}" alt="">` : '+'}</span>
       <span class="txt"><b>${T.name}</b><span class="what">${esc(l ? describe(l) : T.none)}</span></span><span class="go">${l ? 'Change' : 'Choose'}</span></button>
       ${l ? `<button class="icon" data-rm aria-label="Remove ${T.name.toLowerCase()}">✕</button>
-      <label class="f size"><span>Size</span><input type="range" min="0.6" max="1.4" step="0.05" value="${scale[slot]}" data-size><output>${Math.round(scale[slot] * 100)}%</output></label>` : ''}`;
+      <label class="f ctl"><span>Size</span><input type="range" min="0.5" max="1.5" step="0.05" value="${scale[slot]}" data-size><output>${fmtPct(scale[slot])}</output></label>
+      <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
+      <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
+      <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
 }
-function setPick(slot, l){ picks[slot] = l; renderSlots(); drawDecals(); renderPicked(); }
+function syncSlotControls(slot){
+  const el = document.querySelector(`.slot[data-slot="${slot}"]`); if (!el || !picks[slot]) return;
+  const sz = el.querySelector('[data-size]'), rx = el.querySelector('[data-x]'), ry = el.querySelector('[data-y]'), rs = el.querySelector('[data-reset]');
+  if (sz){ sz.value = scale[slot]; sz.nextElementSibling.textContent = fmtPct(scale[slot]); }
+  if (rx){ rx.value = pos[slot].x; rx.nextElementSibling.textContent = fmtOff(pos[slot].x); }
+  if (ry){ ry.value = pos[slot].y; ry.nextElementSibling.textContent = fmtOff(pos[slot].y); }
+  if (rs) rs.hidden = atDefault(slot);
+}
+function setPick(slot, l){
+  picks[slot] = l;
+  if (!l){ scale[slot] = 1; pos[slot] = {x:0, y:0}; }
+  renderSlots(); drawDecals(slot); renderPicked();
+}
 $('logoBody').addEventListener('click', e => {
   const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
   if (e.target.closest('[data-open]')) openBrowser(slot, e.target.closest('[data-open]'));
   else if (e.target.closest('[data-rm]')){ setPick(slot, null); toast(SLOT_TEXT[slot].name + ' removed'); }
+  else if (e.target.closest('[data-reset]')){ scale[slot] = 1; pos[slot] = {x:0, y:0}; syncSlotControls(slot); scheduleSlot(slot); }
 });
-let sizeFrame = 0;
 $('logoBody').addEventListener('input', e => {
-  if (!e.target.matches('[data-size]')) return; const slot = e.target.closest('.slot').dataset.slot;
-  scale[slot] = +e.target.value; e.target.nextElementSibling.textContent = Math.round(scale[slot] * 100) + '%';
-  cancelAnimationFrame(sizeFrame); sizeFrame = requestAnimationFrame(drawDecals);
+  const el = e.target.closest('.slot'); if (!el) return;
+  const slot = el.dataset.slot, v = +e.target.value;
+  if (e.target.matches('[data-size]')) scale[slot] = v;
+  else if (e.target.matches('[data-x]')) pos[slot].x = clampSlot(v);
+  else if (e.target.matches('[data-y]')) pos[slot].y = clampSlot(v);
+  else return;
+  syncSlotControls(slot); scheduleSlot(slot);
 });
+
+// ---- drag a placed logo or patch directly on the 3D cap ----
+function visibleDecalHit(e){
+  if (!cap || !decals.children.length) return null;
+  setRay(e);
+  const dh = ray.intersectObjects(decals.children, false)[0]; if (!dh) return null;
+  const rh = ray.intersectObject(root, true)[0];
+  return rh && dh.distance > rh.distance + 0.03 ? null : dh; // ignore decals hidden behind the cap
+}
+const activePtrs = new Set(); let decalGrab = null;
+canvas.addEventListener('pointerdown', e => {
+  faceRun++; activePtrs.add(e.pointerId);
+  if (decalGrab && activePtrs.size > 1){ controls.autoRotate = decalGrab.auto; decalGrab = null; canvas.style.cursor = ''; return; }
+  if (e.button !== 0 || activePtrs.size !== 1) return;
+  const dh = visibleDecalHit(e); if (!dh) return;
+  const slot = dh.object.userData.slot, p0 = pointToSlotOffset(slot, dh.point, cap.center, cap.fwd, cap.box.min.y, cap.size.y);
+  decalGrab = {id:e.pointerId, slot, x0:e.clientX, y0:e.clientY, dx:pos[slot].x - p0.x, dy:pos[slot].y - p0.y, moved:false, auto:controls.autoRotate};
+  controls.autoRotate = false; canvas.style.cursor = 'grabbing';
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  e.stopImmediatePropagation();
+}, true);
+canvas.addEventListener('pointermove', e => {
+  if (decalGrab && e.pointerId === decalGrab.id){
+    e.stopImmediatePropagation();
+    if (!decalGrab.moved && Math.hypot(e.clientX - decalGrab.x0, e.clientY - decalGrab.y0) <= 3) return;
+    decalGrab.moved = true; setRay(e);
+    const ch = ray.intersectObjects(cap.crown, false)[0]; if (!ch) return;
+    const o = pointToSlotOffset(decalGrab.slot, ch.point, cap.center, cap.fwd, cap.box.min.y, cap.size.y);
+    pos[decalGrab.slot].x = clampSlot(o.x + decalGrab.dx);
+    pos[decalGrab.slot].y = clampSlot(o.y + decalGrab.dy);
+    syncSlotControls(decalGrab.slot); scheduleSlot(decalGrab.slot);
+    return;
+  }
+  if (!e.buttons) canvas.style.cursor = visibleDecalHit(e) ? 'move' : '';
+}, true);
+function endDecalGrab(e, tap){
+  activePtrs.delete(e.pointerId);
+  if (!decalGrab || e.pointerId !== decalGrab.id) return;
+  const g = decalGrab; decalGrab = null;
+  try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  controls.autoRotate = g.auto; canvas.style.cursor = visibleDecalHit(e) ? 'move' : '';
+  e.stopImmediatePropagation();
+  if (tap && !g.moved) pickPartAt(e);
+}
+canvas.addEventListener('pointerup', e => endDecalGrab(e, true), true);
+canvas.addEventListener('pointercancel', e => endDecalGrab(e, false), true);
 
 // turn the camera round the cap to look at a slot (keeps height and distance); a jump with reduced motion
 let faceRun = 0;
 function faceSlot(slot){
   if (!cap) return;
-  const d = slot === 'front' ? cap.fwd : sideDir(cap.fwd).multiplyScalar(0.94).addScaledVector(cap.fwd, 0.34); // side: a little from the front
+  const pose = slotPose(slot, cap.fwd, cap.box.min.y, cap.size.y, pos[slot]);
+  const d = new THREE.Vector3(pose.dir.x, 0, pose.dir.z);
+  if (slot === 'side') d.applyAxisAngle(UP, 6 * Math.PI / 180); // show a little of the front brim beside the side panel
   const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
   let delta = Math.atan2(d.x, d.z) - sph.theta; delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   const run = ++faceRun, t0 = performance.now(), th0 = sph.theta, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
@@ -743,7 +884,6 @@ function faceSlot(slot){
   };
   step();
 }
-canvas.addEventListener('pointerdown', () => faceRun++); // a drag takes over from the turn
 
 // ---- logo browser: teams -> one team's logos, grouped by kind ----
 let idx = null; // catalog indexed by franchise
