@@ -119,7 +119,7 @@ test('a texture that is already in the file is reused, a new one is embedded unt
 });
 
 test('editor export uses the original bytes for .glb models; viewer embeds and downloads them without re-encoding', () => {
-  assert.match(editor, /const exportGLB = \(\) => srcGLB\?\.root === root \? Promise\.resolve\(patchGLB\(srcGLB\.buf, glbEdits\(\)\)\)/);
+  assert.match(editor, /const exportGLB = \(\) => srcGLB\?\.root === root \? glbDecals\(\)\.then\(ds => patchGLB\(srcGLB\.buf, glbEdits\(\), ds\)\)/);
   const viewer = readFileSync(new URL('src/viewer.html', root), 'utf8');
   assert.ok(!viewer.includes('GLTFExporter'), 'viewer download no longer re-exports');
   assert.match(viewer, /import \{DRACOLoader\}/);
@@ -152,4 +152,64 @@ test('the viewer has the same original-bytes code as the editor, and its downloa
   const e = run([three(0), picked]);
   assert.equal(e.length, 1); assert.equal(e[0].material, 1); assert.deepEqual(e[0].color, [0.2, 0.3, 0.4]); assert.equal(e[0].tex, null);
   const out = patchGLB(capBuf, []); assert.equal(out, capBuf, 'default look: the embedded bytes themselves');
+});
+
+test('patchGLB embeds logo & patch decals after the untouched original BIN chunk and keeps them on viewer download', () => {
+  const realLogo = readFileSync(new URL('assets/logos/mlb/los-angeles-dodgers/primary-2012-present.png', root));
+  const decal = {
+    slot: 'front',
+    name: 'Front logo',
+    pos: new Float32Array([-0.1, 0.4, 0.3,  0.1, 0.4, 0.3,  0.0, 0.6, 0.28]),
+    norm: new Float32Array([0, 0, 1,  0, 0, 1,  0, 0, 1]),
+    uv: new Float32Array([0, 1,  1, 1,  0.5, 0]),
+    img: new Uint8Array(realLogo),
+    mime: 'image/png',
+    extras: {studioDecal: 'front', logoId: 42, scale: 1.2, pos: {x: 0.1, y: -0.2}},
+  };
+  const out = patchGLB(capBuf, [capEdit({color: [0.1, 0.2, 0.4]})], [decal]);
+  const p = glbParts(out);
+  assert.equal(new DataView(out).getUint32(8, true), out.byteLength, 'GLB total byteLength header matches');
+  assert.equal(p.bin.byteLength % 4, 0, 'BIN chunk is 4-byte aligned');
+  // Original cap BIN prefix (every original geometry & 2048px cap texture byte) is untouched byte-for-byte
+  assert.equal(sha(p.bin.subarray(0, capParts.bin.byteLength)), sha(capParts.bin), 'original BIN bytes untouched');
+  // Real Dodgers logo image bytes inside the exported GLB are byte-for-byte identical to the original PNG file
+  const decalTexIdx = p.json.textures.length - 1;
+  const extractedLogo = Buffer.from(glbTextureURL(p, decalTexIdx).split(',')[1], 'base64');
+  assert.equal(sha(extractedLogo), sha(realLogo), 'embedded logo PNG is byte-for-byte identical');
+  // Scene has the decal node with studioDecal extras and valid POSITION min/max
+  const scNodes = p.json.scenes[p.json.scene ?? 0].nodes;
+  const dNode = p.json.nodes[scNodes[scNodes.length - 1]];
+  assert.equal(dNode.extras.studioDecal, 'front');
+  const posAcc = p.json.accessors[p.json.meshes[dNode.mesh].primitives[0].attributes.POSITION];
+  assert.equal(posAcc.count, 3);
+  assert.ok(Math.abs(posAcc.min[0] - (-0.1)) < 1e-6 && Math.abs(posAcc.max[1] - 0.6) < 1e-6);
+
+  // Visitor download in viewer.html (decals === undefined) keeps the embedded decal while patching picked material
+  const dl = patchGLB(out, [capEdit({color: [0.6, 0.1, 0.1]})]);
+  const dlParts = glbParts(dl);
+  assert.ok(dlParts.json.scenes[0].nodes.some(ni => dlParts.json.nodes[ni].extras?.studioDecal === 'front'), 'viewer download keeps decal');
+  assert.deepEqual(dlParts.json.materials[0].pbrMetallicRoughness.baseColorFactor.slice(0, 3), [0.6, 0.1, 0.1]);
+
+  // Re-exporting from editor with decals = [] removes old studioDecal scene nodes cleanly
+  const cleared = glbParts(patchGLB(out, [], []));
+  assert.ok(!cleared.json.scenes[0].nodes.some(ni => cleared.json.nodes[ni].extras?.studioDecal), 'removed decal detached from scene');
+});
+
+test('lossless RGBA PNG encoder keeps exact unpremultiplied RGB bytes even at low alpha', async () => {
+  const pngCode = editor.match(/\/\/ <lossless-png>[^\n]*\n([\s\S]*?)\/\/ <\/lossless-png>/)[1];
+  const {encodePNG} = new Function(pngCode + '\nreturn {encodePNG};')();
+  const {inflateSync} = await import('node:zlib');
+  const rgba = new Uint8Array([200, 17, 43, 16,  12, 34, 56, 255,  99, 88, 77, 0,  255, 250, 245, 1]);
+  const bytes = await encodePNG(rgba, 2, 2);
+  assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  // Find IDAT chunk and verify decompressed scanlines match rgba bit-for-bit
+  let off = 8, idat = null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  while (off < bytes.length) {
+    const len = dv.getUint32(off), tp = String.fromCharCode(...bytes.subarray(off + 4, off + 8));
+    if (tp === 'IDAT') idat = bytes.subarray(off + 8, off + 8 + len);
+    off += 12 + len;
+  }
+  const raw = inflateSync(idat);
+  assert.deepEqual([...raw], [0, 200, 17, 43, 16, 12, 34, 56, 255,  0, 99, 88, 77, 0, 255, 250, 245, 1]);
 });

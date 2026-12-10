@@ -115,10 +115,10 @@ function glbTextureURL(parts, i){
   const bv = J.bufferViews?.[im.bufferView]; if (!bv || bv.buffer !== 0 || !parts.bin || !im.mimeType) return null;
   return `data:${im.mimeType};base64,` + b64(parts.bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength));
 }
-// Same GLB with only the edited material values changed. Everything else (Draco geometry, the BIN chunk, original
-// images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}]; tex: undefined = untouched,
-// null = remove, data: URL = use that image. Returns buf itself when nothing changed.
-function patchGLB(buf, edits){
+// Same GLB with only the edited material values (and optional logo decals) changed. Everything else (Draco geometry,
+// the original BIN chunk, original images) stays byte for byte. edits: [{material, color:[r,g,b] linear, rough, metal, tex, repeat}];
+// decals: undefined = keep existing decals, [...] = replace studioDecal nodes with [{name, pos, norm, uv, img, mime, extras}].
+function patchGLB(buf, edits, decals){
   const parts = glbParts(buf); if (!parts) return buf;
   const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
   const textureFor = url => {
@@ -144,6 +144,48 @@ function patchGLB(buf, edits){
     }
     if (ch){ m.pbrMetallicRoughness = pbr; dirty = true; }
   }
+  if (Array.isArray(decals)) for (const sc of J.scenes || []) if (sc.nodes){
+    const keep = sc.nodes.filter(ni => !J.nodes?.[ni]?.extras?.studioDecal);
+    if (keep.length !== sc.nodes.length){ sc.nodes = keep; dirty = true; }
+  }
+  const validDecals = Array.isArray(decals) ? decals.filter(d => d?.pos?.length && d.img?.byteLength) : [];
+  if (validDecals.length){
+    const origBin = parts.bin || new Uint8Array(0), origPad = (4 - origBin.byteLength % 4) % 4, extra = [];
+    let cur = origBin.byteLength + origPad;
+    const addView = (arr, target) => {
+      const u = arr instanceof Uint8Array ? arr : new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - u.byteLength % 4) % 4;
+      const bv = {buffer:0, byteOffset:cur, byteLength:u.byteLength}; if (target) bv.target = target;
+      (J.bufferViews ||= []).push(bv); extra.push(u); if (pad) extra.push(new Uint8Array(pad)); cur += u.byteLength + pad;
+      return J.bufferViews.length - 1;
+    };
+    const addAcc = (bv, count, type, min, max) => {
+      const a = {bufferView:bv, componentType:5126, count, type}; if (min){ a.min = min; a.max = max; }
+      (J.accessors ||= []).push(a); return J.accessors.length - 1;
+    };
+    (J.samplers ||= []).push({magFilter:9729, minFilter:9987, wrapS:33071, wrapT:33071});
+    const samp = J.samplers.length - 1, sc = (J.scenes ||= [{nodes:[]}])[J.scene ?? 0];
+    for (const d of validDecals){
+      let nm = d.name || 'Logo', k = 2; while ((J.materials || []).some(m => m.name === nm)) nm = (d.name || 'Logo') + ' ' + k++;
+      const n = d.pos.length / 3, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < d.pos.length; i += 3) for (let c = 0; c < 3; c++){ if (d.pos[i + c] < min[c]) min[c] = d.pos[i + c]; if (d.pos[i + c] > max[c]) max[c] = d.pos[i + c]; }
+      (J.images ||= []).push({bufferView:addView(d.img), mimeType:d.mime || 'image/png'});
+      (J.textures ||= []).push({sampler:samp, source:J.images.length - 1});
+      (J.materials ||= []).push({name:nm, alphaMode:'BLEND', pbrMetallicRoughness:{baseColorTexture:{index:J.textures.length - 1}, roughnessFactor:0.85, metallicFactor:0}, extras:d.extras});
+      const prim = {attributes:{POSITION:addAcc(addView(d.pos, 34962), n, 'VEC3', min, max), NORMAL:addAcc(addView(d.norm, 34962), n, 'VEC3'), TEXCOORD_0:addAcc(addView(d.uv, 34962), n, 'VEC2')}, material:J.materials.length - 1};
+      (J.meshes ||= []).push({name:nm, primitives:[prim], extras:d.extras});
+      (J.nodes ||= []).push({name:nm, mesh:J.meshes.length - 1, extras:d.extras});
+      (sc.nodes ||= []).push(J.nodes.length - 1);
+    }
+    (J.buffers ||= [{byteLength:0}])[0].byteLength = cur;
+    const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, binOff = 20 + js.length + padN;
+    const out = new Uint8Array(binOff + 8 + cur), dv = new DataView(out.buffer);
+    out.set(new Uint8Array(buf, 0, 20)); out.set(js, 20); out.fill(0x20, 20 + js.length, binOff);
+    dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
+    dv.setUint32(binOff, cur, true); dv.setUint32(binOff + 4, 0x004E4942, true);
+    out.set(origBin, binOff + 8); let p = binOff + 8 + origBin.byteLength + origPad;
+    for (const c of extra){ out.set(c, p); p += c.byteLength; }
+    return out.buffer;
+  }
   if (!dirty) return buf;
   const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, rest = buf.byteLength - (20 + parts.jsonLen);
   const out = new Uint8Array(20 + js.length + padN + rest), dv = new DataView(out.buffer);
@@ -168,8 +210,16 @@ new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gl
   controls.target.set(0, h * (withPanel ? 0.36 : 0.5), 0);
   camera.position.set(0, h * 0.7, withPanel ? 5.2 : 4.6);
   $('msg').remove();
-  const mats = new Map();
-  root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.set(m.name, m)); });
+  const mats = new Map(), maxAniso = renderer.capabilities.getMaxAnisotropy();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const dc = o.userData?.studioDecal || [].concat(o.material)[0]?.userData?.studioDecal;
+    if (dc){
+      o.renderOrder = dc === 'side' ? 2 : 1;
+      [].concat(o.material).forEach(m => { m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true; m.polygonOffsetFactor = dc === 'side' ? -5 : -4; if (m.map) m.map.anisotropy = maxAniso; });
+    }
+    [].concat(o.material).forEach(m => mats.set(m.name, m));
+  });
   const panel = $('panel');
   for (const p of D.parts || []){
     const ms = (p.mats || [p.mat]).map(n => mats.get(n)).filter(Boolean); if (!ms.length || !p.options?.length) continue;
