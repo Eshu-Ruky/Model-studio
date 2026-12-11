@@ -93,6 +93,17 @@ pre{background:var(--stage);border-radius:var(--r-md);padding:var(--s3);font-siz
 .slot-foot:has(button:not([hidden])){padding-top:0;padding-bottom:var(--s1)}
 .slot-foot .sub{margin:0}
 .slot-foot button{font-size:var(--text-sm);color:var(--acc)}
+.rc-row{grid-column:1/-1;display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:var(--s2);margin:var(--s1) var(--s2)}
+.rc-row>span:first-child{color:var(--mute);font-size:var(--text-sm)}
+.rc-modes{display:grid;grid-template-columns:repeat(3,1fr);padding:2px;gap:2px;background:var(--stage);border-radius:var(--r-md)}
+.rc-modes button{border:0;background:transparent;min-height:32px;font-size:var(--text-xs);color:var(--mute);padding:0 var(--s1);border-radius:calc(var(--r-md) - 2px)}
+.rc-modes button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.rc-swatches{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:var(--s1) var(--s2) var(--s2)}
+.rc-sw{position:relative;display:inline-flex;align-items:center;gap:4px;padding:3px 7px 3px 4px;border:1px solid var(--line);border-radius:var(--r-pill);cursor:pointer;font-size:var(--text-xs);color:var(--mute)}
+.rc-sw.on{border-color:var(--acc);color:var(--ink)}
+.rc-sw i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px var(--line);flex:none}
+.rc-sw input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.rc-sw-reset{font-size:var(--text-xs);color:var(--acc);min-height:28px;padding:0 var(--s1)}
 button.icon{width:var(--tap);padding:0;color:var(--mute)}
 button.ghost{border-color:transparent;background:transparent;padding:0 var(--s2)}
 #lb{position:absolute;z-index:2;top:var(--s4);left:var(--s4);bottom:var(--s4);width:min(460px,calc(100% - var(--s8)));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 12px 40px rgb(0 0 0/.18);overflow:hidden}
@@ -443,7 +454,7 @@ function setModel(obj, name){
     const m0 = [].concat(o.material)[0], ex = o.userData?.studioDecal ? o.userData : m0?.userData?.studioDecal ? m0.userData : null;
     if (!ex) return;
     const texUrl = srcGLB && glbTextureURL(srcGLB.parts, glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m0)?.materials));
-    baked.push({slot:ex.studioDecal, logoId:ex.logoId, src:ex.src, label:ex.label, scale:ex.scale, pos:ex.pos, texUrl});
+    baked.push({slot:ex.studioDecal, logoId:ex.logoId, src:ex.src, label:ex.label, scale:ex.scale, pos:ex.pos, recolor:ex.recolor, texUrl});
     bakedMeshes.push(o);
   });
   bakedMeshes.forEach(o => o.parent?.remove(o));
@@ -721,11 +732,117 @@ function decalBoxSize(slot, capSize, aspect, k = 1){
 }
 // </logo-place>
 
+// <logo-recolor> pure colour extraction & non-destructive pixel recolouring, no DOM/THREE: tests/logo-recolor.test.mjs runs this block in Node
+function hexToRgb(h){
+  const m = typeof h === 'string' && /^#([0-9a-f]{6})$/i.exec(h.trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+function colorDist(r1, g1, b1, r2, g2, b2){
+  const rm = (r1 + r2) * 0.5, dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+  return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db);
+}
+const defaultRecolor = () => ({mode:'none', color:'#ffffff', swaps:{}});
+function normalizeRecolor(r){
+  const out = defaultRecolor();
+  if (!r || typeof r !== 'object') return out;
+  if (r.mode === 'solid' || r.mode === 'swap') out.mode = r.mode;
+  if (hexToRgb(r.color)) out.color = r.color.trim().toLowerCase();
+  if (r.swaps && typeof r.swaps === 'object') for (const [k, v] of Object.entries(r.swaps))
+    if (hexToRgb(k) && hexToRgb(v)) out.swaps[k.trim().toLowerCase()] = v.trim().toLowerCase();
+  return out;
+}
+function isRecolored(r){
+  if (!r || r.mode === 'none') return false;
+  if (r.mode === 'solid') return !!hexToRgb(r.color);
+  if (r.mode === 'swap') return Object.entries(r.swaps || {}).some(([k, v]) => k.toLowerCase() !== v.toLowerCase() && !!hexToRgb(v));
+  return false;
+}
+// Extract up to maxColors dominant colours from visible pixels (alpha >= 180) using 5-bit histogram + k-means refinement.
+function extractPalette(rgba, alpha, maxColors = 6){
+  const bins = new Map(), n = rgba.length >> 2; let vis = 0;
+  for (let i = 0; i < n; i++){
+    const a = alpha ? Math.min(alpha[i], rgba[i * 4 + 3]) : rgba[i * 4 + 3];
+    if (a < 180) continue;
+    vis++;
+    const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let e = bins.get(key); if (!e){ e = {n:0, r:0, g:0, b:0}; bins.set(key, e); }
+    e.n++; e.r += r; e.g += g; e.b += b;
+  }
+  if (!vis) return [];
+  const sorted = [...bins.values()].sort((a, b) => b.n - a.n);
+  const top = sorted.slice(0, 160).map(e => ({n:e.n, r:e.r / e.n, g:e.g / e.n, b:e.b / e.n}));
+  const seeds = [];
+  for (const b of top){
+    if (seeds.length >= maxColors) break;
+    if (seeds.length && b.n < vis * 0.008) break;
+    if (seeds.every(s => colorDist(b.r, b.g, b.b, s.r, s.g, s.b) >= 55)) seeds.push({r:b.r, g:b.g, b:b.b, n:0});
+  }
+  if (!seeds.length) seeds.push({r:top[0].r, g:top[0].g, b:top[0].b, n:0});
+  for (let it = 0; it < 4; it++){
+    const acc = seeds.map(() => ({n:0, r:0, g:0, b:0}));
+    for (const b of top){
+      let bi = 0, bd = 1e9;
+      for (let k = 0; k < seeds.length; k++){ const d = colorDist(b.r, b.g, b.b, seeds[k].r, seeds[k].g, seeds[k].b); if (d < bd){ bd = d; bi = k; } }
+      acc[bi].n += b.n; acc[bi].r += b.r * b.n; acc[bi].g += b.g * b.n; acc[bi].b += b.b * b.n;
+    }
+    for (let k = 0; k < seeds.length; k++) if (acc[k].n){ seeds[k].r = acc[k].r / acc[k].n; seeds[k].g = acc[k].g / acc[k].n; seeds[k].b = acc[k].b / acc[k].n; seeds[k].n = acc[k].n; }
+  }
+  const merged = [];
+  for (const s of seeds.filter(x => x.n > 0).sort((a, b) => b.n - a.n)){
+    const near = merged.find(m => colorDist(m.r, m.g, m.b, s.r, s.g, s.b) < 38);
+    if (near){ const tot = near.n + s.n; near.r = (near.r * near.n + s.r * s.n) / tot; near.g = (near.g * near.n + s.g * s.n) / tot; near.b = (near.b * near.n + s.b * s.n) / tot; near.n = tot; }
+    else merged.push({...s});
+  }
+  return merged.map(m => ({hex:rgbToHex(m.r, m.g, m.b), rgb:[Math.round(m.r), Math.round(m.g), Math.round(m.b)], share:m.n / vis}));
+}
+// Non-destructively recolour RGBA pixels at full native size. Returns a new Uint8ClampedArray or null when unchanged.
+function recolorPixels(rgba, alpha, spec){
+  if (!isRecolored(spec)) return null;
+  const n = rgba.length >> 2, out = new Uint8ClampedArray(rgba);
+  if (spec.mode === 'solid'){
+    const T = hexToRgb(spec.color); if (!T) return null;
+    for (let i = 0; i < n; i++){
+      const a = alpha ? Math.min(alpha[i], rgba[i * 4 + 3]) : rgba[i * 4 + 3];
+      if (!a) continue;
+      out[i * 4] = T[0]; out[i * 4 + 1] = T[1]; out[i * 4 + 2] = T[2];
+    }
+    return out;
+  }
+  const pal = (spec.palette || []).map(h => ({hex:h.toLowerCase(), src:hexToRgb(h), dst:hexToRgb(spec.swaps?.[h.toLowerCase()]) || hexToRgb(h)})).filter(p => p.src && p.dst);
+  if (!pal.length || pal.every(p => p.src[0] === p.dst[0] && p.src[1] === p.dst[1] && p.src[2] === p.dst[2])) return null;
+  const drs = pal.map(p => p.dst[0] - p.src[0]), dgs = pal.map(p => p.dst[1] - p.src[1]), dbs = pal.map(p => p.dst[2] - p.src[2]);
+  const K = pal.length;
+  for (let i = 0; i < n; i++){
+    const a = alpha ? Math.min(alpha[i], rgba[i * 4 + 3]) : rgba[i * 4 + 3];
+    if (!a) continue;
+    const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+    let wSum = 0, sr = 0, sg = 0, sb = 0;
+    for (let k = 0; k < K; k++){
+      const p = pal[k].src, d = colorDist(r, g, b, p[0], p[1], p[2]);
+      const d2 = d * d, w = 1 / (d2 * d2 + 1);
+      wSum += w; sr += w * drs[k]; sg += w * dgs[k]; sb += w * dbs[k];
+    }
+    if (wSum > 0){
+      out[i * 4] = Math.max(0, Math.min(255, Math.round(r + sr / wSum)));
+      out[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(g + sg / wSum)));
+      out[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(b + sb / wSum)));
+    }
+  }
+  return out;
+}
+// </logo-recolor>
+
 // ---------- logos & patches on the cap ----------
 // Logos come from dist/data/logo-catalog.json (built from data/seed by build.mjs) and are drawn as decals: the image file is
 // used as is (full size, its own bytes) and projected onto the crown panels. The model and its materials are not changed.
 const picks = {front:null, side:null}; // per slot: a catalog logo or null
 const scale = {front:1, side:1}, pos = {front:{x:0, y:0}, side:{x:0, y:0}};
+const recolor = {front:defaultRecolor(), side:defaultRecolor()};
+const recolorTex = {front:null, side:null};
 const decals = new THREE.Group(); decals.name = 'logo decals'; scene.add(decals);
 let cap = null, catalog = null, catalogLoad = null;
 // a cap = a model with crown and brim parts (by glTF extras group, else by material name); the lining is never a target
@@ -787,7 +904,8 @@ function loadLogoTex(src){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     for (const x of [t, cut.mask]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
-    const entry = {map:t, mask:cut.mask, alpha:cut.alpha, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    const palette = cut.rgba ? extractPalette(cut.rgba, cut.alpha) : [];
+    const entry = {map:t, mask:cut.mask, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
     loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
@@ -796,25 +914,45 @@ function loadLogoTex(src){
 function cutoutTex(im){
   const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
-  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null, alpha:null}; }
-  a = backgroundMask(d, w, h) || strayMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null};
+  let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null, alpha:null, rgba:null}; }
+  const rgba = new Uint8ClampedArray(d);
+  a = backgroundMask(d, w, h) || strayMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null, rgba};
   const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
   for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
   const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  return {mask:t, box:contentBox(a, w, h), alpha:a};
+  return {mask:t, box:contentBox(a, w, h), alpha:a, rgba};
 }
 const decalRun = {front:0, side:0}, slotFrame = {front:0, side:0};
+function clearRecolorTex(slot){
+  for (const s of slot ? [slot] : ['front', 'side']) if (recolorTex[s]){ recolorTex[s].dispose(); recolorTex[s] = null; }
+}
+function slotColorMap(slot, entry){
+  const rc = recolor[slot];
+  if (!entry.rgba || !isRecolored(rc)){ clearRecolorTex(slot); return entry.map; }
+  const out = recolorPixels(entry.rgba, entry.alpha, {mode:rc.mode, color:rc.color, palette:entry.palette.map(p => p.hex), swaps:rc.swaps});
+  if (!out){ clearRecolorTex(slot); return entry.map; }
+  const {w, h} = entry, px = new Uint8Array(w * h * 4); // rows bottom-up to match TextureLoader's flipY
+  for (let y = 0; y < h; y++) px.set(out.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4);
+  clearRecolorTex(slot);
+  const t = new THREE.DataTexture(px, w, h);
+  t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.repeat.copy(entry.map.repeat); t.offset.copy(entry.map.offset); t.needsUpdate = true;
+  return recolorTex[slot] = t;
+}
 function clearSlotDecals(slot){
   const mats = new Set();
   for (const m of [...decals.children]) if (!slot || m.userData.slot === slot){ m.geometry.dispose(); mats.add(m.material); decals.remove(m); }
   mats.forEach(m => m.dispose());
+  clearRecolorTex(slot);
 }
 function placeSlotDecal(slot, t){
   clearSlotDecals(slot); if (!cap || !t) return;
   const spot = slotSpot(slot); if (!spot) return;
   const {w, h, d} = decalBoxSize(slot, cap.size, t.aspect, scale[slot]), sz = new THREE.Vector3(w, h, d);
   const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
-  const mat = new THREE.MeshStandardMaterial({map:t.map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:slot === 'side' ? -5 : -4, roughness:0.85, metalness:0});
+  const map = slotColorMap(slot, t);
+  const mat = new THREE.MeshStandardMaterial({map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:slot === 'side' ? -5 : -4, roughness:0.85, metalness:0});
   let placed = 0;
   for (const mesh of cap.crown){
     const g = decalGeo(mesh, spot.p, o.rotation, sz);
@@ -828,7 +966,7 @@ async function drawSlot(slot){
   const ready = loadedLogoTex.get(l.src);
   if (ready){ placeSlotDecal(slot, ready); return; }
   const t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
-  if (run === decalRun[slot]) placeSlotDecal(slot, t);
+  if (run === decalRun[slot]){ placeSlotDecal(slot, t); if (t && recolor[slot].mode === 'swap') renderSlots(); }
 }
 const drawDecals = only => only ? drawSlot(only) : Promise.all(['front', 'side'].map(drawSlot));
 const scheduleSlot = slot => { cancelAnimationFrame(slotFrame[slot]); slotFrame[slot] = requestAnimationFrame(() => drawSlot(slot)); };
@@ -847,7 +985,7 @@ const SLOT_TEXT = {
 };
 const fmtPct = k => Math.round(k * 100) + '%';
 const fmtOff = v => { const n = Math.round(v * 100) || 0; return (n > 0 ? '+' : '') + n + '%'; };
-const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-3 && Math.abs(pos[s].y) < 1e-3;
+const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-3 && Math.abs(pos[s].y) < 1e-3 && recolor[s].mode === 'none';
 function logosForModel(baked = []){
   cap = root ? findCap() : null;
   $('logoBody').hidden = !cap;
@@ -856,13 +994,15 @@ function logosForModel(baked = []){
   const load = idx ? Promise.resolve() : getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
   if (baked.length){
     picks.front = picks.side = null; scale.front = scale.side = 1; pos.front = {x:0, y:0}; pos.side = {x:0, y:0};
+    recolor.front = defaultRecolor(); recolor.side = defaultRecolor();
     const applyBaked = () => {
       for (const b of baked){
         if (b.slot !== 'front' && b.slot !== 'side') continue;
         if (Number.isFinite(+b.scale)) scale[b.slot] = Math.min(1.5, Math.max(0.5, +b.scale));
         if (b.pos) pos[b.slot] = {x:clampSlot(+b.pos.x), y:clampSlot(+b.pos.y)};
-        picks[b.slot] = catalog?.logos.find(x => x.id === b.logoId || (b.src && x.src === b.src))
-          || (b.texUrl ? {id:b.logoId ?? -1, src:b.texUrl, label:b.label || SLOT_TEXT[b.slot].name} : null);
+        const match = catalog?.logos.find(x => x.id === b.logoId || (b.src && x.src === b.src));
+        picks[b.slot] = match || (b.texUrl ? {id:b.logoId ?? -1, src:b.texUrl, label:b.label || SLOT_TEXT[b.slot].name} : null);
+        if (match && b.recolor) recolor[b.slot] = normalizeRecolor(b.recolor);
       }
       renderSlots(); drawDecals();
     };
@@ -872,6 +1012,24 @@ function logosForModel(baked = []){
   renderSlots(); drawDecals();
 }
 // ---- slot cards in the sheet ----
+function renderRecolorHTML(slot, l){
+  const rc = recolor[slot], entry = loadedLogoTex.get(l.src);
+  let body = '';
+  if (rc.mode === 'solid'){
+    body = `<label class="f ctl"><span>Colour</span><input type="text" maxlength="7" value="${esc(rc.color)}" data-rc-hex><input type="color" value="${esc(rc.color)}" data-rc-color></label>`;
+  } else if (rc.mode === 'swap'){
+    const pal = entry?.palette || [];
+    const hasSwap = isRecolored(rc);
+    body = `<div class="rc-swatches">${pal.length ? pal.map(p => {
+      const cur = rc.swaps[p.hex] || p.hex, changed = cur !== p.hex;
+      return `<label class="rc-sw${changed ? ' on' : ''}" title="Replace ${esc(p.hex)}"><i style="background:${esc(p.hex)}"></i>${changed ? `→<i style="background:${esc(cur)}"></i>` : ''}<input type="color" value="${esc(cur)}" data-rc-swap="${esc(p.hex)}"></label>`;
+    }).join('') + (hasSwap ? '<button class="ghost rc-sw-reset" data-rc-clear>Reset colours</button>' : '')
+      : '<span class="sub">Reading logo colours…</span>'}</div>`;
+  }
+  return `<div class="rc-row"><span>Recolour</span><div class="rc-modes" role="group" aria-label="Recolour mode">`
+    + [['none', 'Original'], ['solid', 'Solid'], ['swap', 'Swap']].map(([m, t]) => `<button data-rc-mode="${m}" aria-pressed="${rc.mode === m}">${t}</button>`).join('')
+    + `</div></div>${body}`;
+}
 function renderSlots(){
   for (const el of document.querySelectorAll('.slot')){
     const slot = el.dataset.slot, l = picks[slot], T = SLOT_TEXT[slot];
@@ -881,6 +1039,7 @@ function renderSlots(){
       <label class="f ctl"><span>Size</span><input type="range" min="0.5" max="1.5" step="0.05" value="${scale[slot]}" data-size><output>${fmtPct(scale[slot])}</output></label>
       <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
+      ${renderRecolorHTML(slot, l)}
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
 }
@@ -893,15 +1052,22 @@ function syncSlotControls(slot){
   if (rs) rs.hidden = atDefault(slot);
 }
 function setPick(slot, l){
+  const changed = picks[slot]?.src !== l?.src;
   picks[slot] = l;
-  if (!l){ scale[slot] = 1; pos[slot] = {x:0, y:0}; }
+  if (!l){ scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); }
+  else if (changed) recolor[slot] = defaultRecolor();
   renderSlots(); drawDecals(slot); renderPicked();
 }
 $('logoBody').addEventListener('click', e => {
   const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
   if (e.target.closest('[data-open]')) openBrowser(slot, e.target.closest('[data-open]'));
   else if (e.target.closest('[data-rm]')){ setPick(slot, null); toast(SLOT_TEXT[slot].name + ' removed'); }
-  else if (e.target.closest('[data-reset]')){ scale[slot] = 1; pos[slot] = {x:0, y:0}; syncSlotControls(slot); scheduleSlot(slot); }
+  else if (e.target.closest('[data-reset]')){ scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); renderSlots(); scheduleSlot(slot); }
+  else if (e.target.closest('[data-rc-clear]')){ recolor[slot].swaps = {}; renderSlots(); scheduleSlot(slot); }
+  else if (e.target.closest('[data-rc-mode]')){
+    const m = e.target.closest('[data-rc-mode]').dataset.rcMode;
+    if (recolor[slot].mode !== m){ recolor[slot].mode = m; renderSlots(); scheduleSlot(slot); }
+  }
 });
 $('logoBody').addEventListener('input', e => {
   const el = e.target.closest('.slot'); if (!el) return;
@@ -909,6 +1075,28 @@ $('logoBody').addEventListener('input', e => {
   if (e.target.matches('[data-size]')) scale[slot] = v;
   else if (e.target.matches('[data-x]')) pos[slot].x = clampSlot(v);
   else if (e.target.matches('[data-y]')) pos[slot].y = clampSlot(v);
+  else if (e.target.matches('[data-rc-color]')){
+    recolor[slot].color = e.target.value.toLowerCase();
+    const hx = el.querySelector('[data-rc-hex]'); if (hx) hx.value = recolor[slot].color;
+    syncSlotControls(slot); scheduleSlot(slot); return;
+  } else if (e.target.matches('[data-rc-hex]')){
+    if (!hexToRgb(e.target.value)) return;
+    recolor[slot].color = e.target.value.trim().toLowerCase();
+    const cp = el.querySelector('[data-rc-color]'); if (cp) cp.value = recolor[slot].color;
+    syncSlotControls(slot); scheduleSlot(slot); return;
+  } else if (e.target.matches('[data-rc-swap]')){
+    const orig = e.target.dataset.rcSwap, next = e.target.value.toLowerCase();
+    if (next === orig) delete recolor[slot].swaps[orig]; else recolor[slot].swaps[orig] = next;
+    const sw = e.target.closest('.rc-sw');
+    if (sw){
+      const changed = next !== orig; sw.classList.toggle('on', changed);
+      const icons = sw.querySelectorAll('i');
+      if (changed && icons.length === 1){ sw.insertBefore(document.createTextNode('→'), e.target); const i2 = document.createElement('i'); i2.style.background = next; sw.insertBefore(i2, e.target); }
+      else if (changed && icons.length > 1) icons[1].style.background = next;
+      else if (!changed && icons.length > 1){ icons[1].previousSibling?.remove(); icons[1].remove(); }
+    }
+    syncSlotControls(slot); scheduleSlot(slot); return;
+  }
   else return;
   syncSlotControls(slot); scheduleSlot(slot);
 });
@@ -1124,7 +1312,14 @@ async function encodePNG(rgba, w, h){
 // </lossless-png>
 
 const logoExportCache = new Map();
-function logoExportBytes(src, entry){
+function logoExportBytes(src, entry, rc){
+  if (entry.rgba && isRecolored(rc)){
+    const out = recolorPixels(entry.rgba, entry.alpha, {mode:rc.mode, color:rc.color, palette:entry.palette.map(p => p.hex), swaps:rc.swaps});
+    if (out){
+      if (entry.alpha) for (let i = 0; i < entry.alpha.length; i++) if (entry.alpha[i] < out[i * 4 + 3]) out[i * 4 + 3] = entry.alpha[i];
+      return encodePNG(new Uint8Array(out.buffer, out.byteOffset, out.byteLength), entry.w, entry.h).then(img => ({img, mime:'image/png'}));
+    }
+  }
   if (!logoExportCache.has(src)) logoExportCache.set(src, (async () => {
     // Transparent PNG / clean JPEG with no card background: keep the file's own raw bytes untouched
     if (!entry.alpha){
@@ -1172,9 +1367,10 @@ async function glbDecals(){
         uvA[k * 2 + 1] = (b.y1 - U.getY(i) * (b.y1 - b.y0)) / h;
       }
     }
-    const {img, mime} = await logoExportBytes(pick.src, entry);
-    out.push({slot, name:SLOT_TEXT[slot].name, pos:posA, norm:normA, uv:uvA, img, mime,
-      extras:{studioDecal:slot, logoId:pick.id, src:pick.src, label:describe(pick), scale:scale[slot], pos:{x:pos[slot].x, y:pos[slot].y}}});
+    const rc = recolor[slot], {img, mime} = await logoExportBytes(pick.src, entry, rc);
+    const extras = {studioDecal:slot, logoId:pick.id, src:pick.src, label:describe(pick), scale:scale[slot], pos:{x:pos[slot].x, y:pos[slot].y}};
+    if (isRecolored(rc)) extras.recolor = {mode:rc.mode, color:rc.color, swaps:{...rc.swaps}};
+    out.push({slot, name:SLOT_TEXT[slot].name, pos:posA, norm:normA, uv:uvA, img, mime, extras});
   }
   return out;
 }
