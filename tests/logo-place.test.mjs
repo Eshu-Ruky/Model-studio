@@ -11,7 +11,7 @@ const {SLOT, clampSlot, slotPose, pointToSlotOffset, decalBoxSize} =
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `expected ${a} ≈ ${b}`);
 
-test('default front sits centred over the brim; default side sits on the viewer-left panel shifted forward toward the front seam', () => {
+test('default front sits centred over the brim; default side sits centred on the viewer-left panel under the eyelet', () => {
   const fwd = {x: 0, y: 0, z: 1};
   const front = slotPose('front', fwd, 0.2, 0.8);
   near(front.dir.x, 0);
@@ -20,9 +20,10 @@ test('default front sits centred over the brim; default side sits on the viewer-
 
   const side = slotPose('side', fwd, 0.2, 0.8);
   // viewer's left facing the cap (fwd = +Z) is -X (forward × up)
-  assert.ok(side.dir.x < -0.9, `expected side patch on viewer-left (-X), got x=${side.dir.x}`);
-  // shifted forward toward the front seam (+Z), not centred at -90° (z=0) and not past the -56.5° front seam
-  assert.ok(side.dir.z > 0.2 && side.dir.z < 0.5, `expected forward bias toward front seam, got z=${side.dir.z}`);
+  assert.ok(side.dir.x < -0.98, `expected side patch centred on viewer-left panel (-X), got x=${side.dir.x}`);
+  // centred between the -56.5° front seam and -119° rear-side seam (~ -88°, z near 0)
+  assert.ok(Math.abs(side.dir.z) < 0.1, `expected side patch centred on panel, got z=${side.dir.z}`);
+  assert.ok(side.y0 < front.y0, 'side patch sits lower toward the bottom hem than the front logo');
 });
 
 test('horizontal offset moves right on screen when facing either slot, and height offset moves up/down with clamping', () => {

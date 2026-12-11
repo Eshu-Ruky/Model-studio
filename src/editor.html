@@ -669,11 +669,11 @@ function contentBox(a, w, h, step = 1, at = 0){
 
 // <logo-place> pure placement & sizing math, no DOM/THREE: tests/logo-place.test.mjs runs this block in Node
 // Angles around the crown (degrees around +Y from fwd): 0 = front centre; -90 = viewer's left side facing the cap (forward × up).
-// The side panel runs from the front seam (-56.5°) to the rear-side seam (-119°); -75° sits toward the front seam, as on real caps.
+// The side panel runs from the front seam (-56.5°) to the rear-side seam (-119°); -88° centres the patch on the panel under the eyelet, low near the hem.
 // Increasing ang moves right as you face the slot (right across the front panel, or forward toward the brim on the side panel).
 const SLOT = {
   front:{ang:0, h:0.45, maxW:0.5, maxH:0.36, span:55, rise:0.27},
-  side:{ang:-75, h:0.41, maxW:0.32, maxH:0.33, span:50, rise:0.26},
+  side:{ang:-88, h:0.31, maxW:0.38, maxH:0.38, span:50, rise:0.26},
 };
 const clampSlot = v => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
 function slotPose(slot, fwd, boxMinY, sizeY, off = {x:0, y:0}){
@@ -817,7 +817,7 @@ const logoTeam = l => l.as || (idx && idx.teams.get(l.team) ? teamName(idx.teams
 const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join(' · ') || l.label || '';
 const SLOT_TEXT = {
   front:{name:'Front logo', none:'Team logo over the brim', x:'Left / right'},
-  side:{name:'Side patch', none:'Patch on the left side, near the front seam', x:'Back / front'},
+  side:{name:'Side patch', none:'Patch centred on the left side panel', x:'Back / front'},
 };
 const fmtPct = k => Math.round(k * 100) + '%';
 const fmtOff = v => { const n = Math.round(v * 100) || 0; return (n > 0 ? '+' : '') + n + '%'; };
