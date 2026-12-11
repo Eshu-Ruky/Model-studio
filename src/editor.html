@@ -179,11 +179,11 @@ button.ghost{border-color:transparent;background:transparent;padding:0 var(--s2)
     <div class="top"><h1>Model Studio</h1>
       <label class="btn pri">Open model<input id="file" type="file" accept=".glb,.gltf,.html,.htm"></label></div>
     <p class="sub" id="modelName">Sample: table lamp. Open or drop your own GLB.</p>
-    <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option></select><span></span></label>
+    <label class="f"><span>Example</span><select id="example"><option value="lamp">Table lamp</option><option value="cap">Strapback cap</option><option value="fitted">Fitted cap</option></select><span></span></label>
   </section>
   <section id="logoSec">
     <h2>Logos &amp; patches</h2>
-    <p class="sub" id="logoHint">Open the strapback cap example to add team logos and side patches.</p>
+    <p class="sub" id="logoHint">Open a cap example to add team logos and side patches.</p>
     <div id="logoBody" hidden>
       <div class="slot" data-slot="front"></div>
       <div class="slot" data-slot="side"></div>
@@ -1042,7 +1042,7 @@ const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-
 function logosForModel(baked = []){
   cap = root ? findCap() : null;
   $('logoBody').hidden = !cap;
-  $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open the strapback cap example to add team logos and side patches.';
+  $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open a cap example to add team logos and side patches.';
   if (!cap){ closeBrowser(false); clearSlotDecals(); canvas.style.cursor = ''; renderSlots(); return; }
   const load = idx ? Promise.resolve() : getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
   if (baked.length){
@@ -1442,10 +1442,11 @@ $('exHtml').onclick = async () => {
 };
 $('copyEmbed').onclick = async () => { try { await navigator.clipboard.writeText($('embed').textContent); toast('Embed code copied'); } catch { toast('Select the code below and copy it'); } };
 
-// ---------- built-in examples (#lamp, #cap) ----------
+// ---------- built-in examples (#lamp, #cap, #fitted) ----------
 const EXAMPLES = {
   lamp: {title:'Table lamp', file:'table-lamp'},
   cap: {title:'Strapback cap', file:'cap-strapback', url:'models/cap-strapback.glb'},
+  fitted: {title:'Fitted cap', file:'cap-fitted', url:'models/cap-fitted.glb'},
 };
 function loadLamp(){
   setModel(sampleLamp(), 'Sample: table lamp. Open or drop your own GLB.');
