@@ -103,7 +103,7 @@
     "league_id": 3,
     "name": "Red Sox",
     "city": "Boston",
-    "active_from": 1908,
+    "active_from": 1901,
     "active_to": null,
     "current_team_id": null,
     "slug": "boston-red-sox",
@@ -500,7 +500,7 @@
     "name": "Blackhawks",
     "city": "Tri-Cities",
     "active_from": 1949,
-    "active_to": 1967,
+    "active_to": 1950,
     "current_team_id": 47,
     "slug": "tri-cities-blackhawks",
     "created_at": "2026-12-09 14:09:54"
@@ -764,7 +764,7 @@
     "name": "Braves",
     "city": "Buffalo",
     "active_from": 1970,
-    "active_to": 1983,
+    "active_to": 1977,
     "current_team_id": 71,
     "slug": "buffalo-braves",
     "created_at": "2026-12-09 14:36:42"
@@ -973,7 +973,7 @@
     "name": "Royals",
     "city": "Rochester",
     "active_from": 1945,
-    "active_to": 1984,
+    "active_to": 1956,
     "current_team_id": 90,
     "slug": "rochester-royals",
     "created_at": "2026-12-09 15:02:32"
@@ -1039,7 +1039,7 @@
     "name": "Packers",
     "city": "Chicago",
     "active_from": 1961,
-    "active_to": 1996,
+    "active_to": 1961,
     "current_team_id": 96,
     "slug": "chicago-packers",
     "created_at": "2026-12-09 15:17:24"
@@ -1054,5 +1054,115 @@
     "current_team_id": null,
     "slug": "mlb-all-star-game",
     "created_at": "2026-12-11 01:16:38"
+  },
+  {
+    "id": 99,
+    "league_id": 4,
+    "name": "Hawks",
+    "city": "Milwaukee",
+    "active_from": 1951,
+    "active_to": 1954,
+    "current_team_id": 47,
+    "slug": "milwaukee-hawks",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 100,
+    "league_id": 4,
+    "name": "Hawks",
+    "city": "St. Louis",
+    "active_from": 1955,
+    "active_to": 1967,
+    "current_team_id": 47,
+    "slug": "st-louis-hawks",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 101,
+    "league_id": 4,
+    "name": "Clippers",
+    "city": "San Diego",
+    "active_from": 1978,
+    "active_to": 1983,
+    "current_team_id": 71,
+    "slug": "san-diego-clippers",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 102,
+    "league_id": 4,
+    "name": "Royals",
+    "city": "Cincinnati",
+    "active_from": 1957,
+    "active_to": 1971,
+    "current_team_id": 90,
+    "slug": "cincinnati-royals",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 103,
+    "league_id": 4,
+    "name": "Kings",
+    "city": "Kansas City-Omaha",
+    "active_from": 1972,
+    "active_to": 1974,
+    "current_team_id": 90,
+    "slug": "kansas-city-omaha-kings",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 104,
+    "league_id": 4,
+    "name": "Kings",
+    "city": "Kansas City",
+    "active_from": 1975,
+    "active_to": 1984,
+    "current_team_id": 90,
+    "slug": "kansas-city-kings",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 105,
+    "league_id": 4,
+    "name": "Zephyrs",
+    "city": "Chicago",
+    "active_from": 1962,
+    "active_to": 1962,
+    "current_team_id": 96,
+    "slug": "chicago-zephyrs",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 106,
+    "league_id": 4,
+    "name": "Bullets",
+    "city": "Baltimore",
+    "active_from": 1963,
+    "active_to": 1972,
+    "current_team_id": 96,
+    "slug": "baltimore-bullets",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 107,
+    "league_id": 4,
+    "name": "Bullets",
+    "city": "Capital",
+    "active_from": 1973,
+    "active_to": 1973,
+    "current_team_id": 96,
+    "slug": "capital-bullets",
+    "created_at": "2026-12-11 02:13:56"
+  },
+  {
+    "id": 108,
+    "league_id": 4,
+    "name": "Bullets",
+    "city": "Washington",
+    "active_from": 1974,
+    "active_to": 1996,
+    "current_team_id": 96,
+    "slug": "washington-bullets",
+    "created_at": "2026-12-11 02:13:56"
   }
 ]

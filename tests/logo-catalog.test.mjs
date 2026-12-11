@@ -76,9 +76,20 @@ test('a row with no season_start takes its team name and year from source_url, u
     {kind: 'primary', from: 1957, to: null, as: 'Cincinnati Royals', open: true});
 });
 
-test('the real seeds: the misfiled NBA rows are corrected', () => {
-  const r = real.logos.filter(l => l.open);
-  assert.ok(r.length >= 18);
-  assert.ok(r.every(l => l.from > 1940 && l.as));
-  assert.ok(r.some(l => l.as === 'Milwaukee Hawks' && l.from === 1951));
+test('the real seeds: historical NBA names have proper team rows and no row starts before its team\'s active_from', () => {
+  const teams = new Map(seed('teams').map(t => [t.id, t]));
+  const logos = seed('logos');
+  assert.equal(logos.filter(l => l.season_start == null).length, 0, 'no logos missing season_start');
+  for (const slug of [
+    'milwaukee-hawks', 'st-louis-hawks', 'san-diego-clippers', 'cincinnati-royals',
+    'kansas-city-omaha-kings', 'kansas-city-kings', 'chicago-zephyrs',
+    'baltimore-bullets', 'capital-bullets', 'washington-bullets',
+  ]) {
+    assert.ok(real.teams.some(t => t.slug === slug), `missing team ${slug}`);
+  }
+  const beforeStart = logos.filter(l => {
+    const t = teams.get(l.team_id);
+    return t?.active_from != null && l.season_start < t.active_from;
+  });
+  assert.equal(beforeStart.length, 0, `rows before team active_from: ${beforeStart.map(l => l.id)}`);
 });
