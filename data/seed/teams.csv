@@ -105,3 +105,43 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 106,4,Bullets,Baltimore,1963,1972,96,baltimore-bullets,2026-12-11 02:13:56
 107,4,Bullets,Capital,1973,1973,96,capital-bullets,2026-12-11 02:13:56
 108,4,Bullets,Washington,1974,1996,96,washington-bullets,2026-12-11 02:13:56
+109,1,Ducks,Anaheim,2006,,,anaheim-ducks,2026-12-11 03:51:51
+110,1,Mighty Ducks,Anaheim,1993,2005,109,mighty-ducks-of-anaheim,2026-12-11 03:51:51
+111,1,Bruins,Boston,1924,,,boston-bruins,2026-12-11 03:55:52
+112,1,Sabres,Buffalo,1970,,,buffalo-sabres,2026-12-11 04:00:23
+113,1,Flames,Calgary,1980,,,calgary-flames,2026-12-11 04:02:02
+114,1,Hurricanes,Carolina,1997,,,carolina-hurricanes,2026-12-11 04:05:48
+115,1,Blackhawks,Chicago,1975,,,chicago-blackhawks,2026-12-11 04:09:22
+116,1,Black Hawks,Chicago,1926,1958,115,chicago-black-hawks,2026-12-11 04:09:22
+117,1,Black Hawks/Blackhawks,Chicago,1959,1988,115,chicago-black-hawks-blackhawks,2026-12-11 04:09:22
+118,1,Avalanche,Colorado,1995,,,colorado-avalanche,2026-12-11 04:12:11
+119,1,Blue Jackets,Columbus,2000,,,columbus-blue-jackets,2026-12-11 04:14:10
+120,1,Stars,Dallas,1993,,,dallas-stars,2026-12-11 04:16:22
+121,1,Red Wings,Detroit,1932,,,detroit-red-wings,2026-12-11 04:17:58
+122,1,Oilers,Edmonton,1979,,,edmonton-oilers,2026-12-11 04:21:15
+123,1,Oilers(WHA),Alberta/Edmonton,1973,1979,122,alberta-edmonton-oilers-wha,2026-12-11 04:21:15
+124,1,Panthers,Florida,1993,,,florida-panthers,2026-12-11 04:22:15
+125,1,Kings,Los Angeles,1967,,,los-angeles-kings,2026-12-11 04:30:25
+126,1,Wild,Minnesota,2000,,,minnesota-wild,2026-12-11 04:32:08
+127,1,Canadiens,Montréal,1917,,,montreal-canadiens,2026-12-11 04:37:07
+128,1,Canadiens(NHA),Montréal,1910,1917,127,montreal-canadiens-nha,2026-12-11 04:37:07
+129,1,Predators,Nashville,1998,,,nashville-predators,2026-12-11 04:39:30
+130,1,Devils,New Jersey,1981,,,new-jersey-devils,2026-12-11 04:41:21
+131,1,Islanders,New York,1972,,,new-york-islanders,2026-12-11 04:45:34
+132,1,Rangers,New York,1926,,,new-york-rangers,2026-12-11 04:48:35
+133,1,Senators,Ottawa,1992,,,ottawa-senators,2026-12-11 04:50:37
+134,1,Flyers,Philadelphia,1967,,,philadelphia-flyers,2026-12-11 04:55:57
+135,1,Penguins,Pittsburgh,1967,,,pittsburgh-penguins,2026-12-11 04:59:25
+136,1,Sharks,San Jose,1991,,,san-jose-sharks,2026-12-11 05:06:43
+137,1,Kraken,Seattle,2020,,,seattle-kraken,2026-12-11 05:07:41
+138,1,Blues,St. Louis,1967,,,st-louis-blues,2026-12-11 05:09:01
+139,1,Lightning,Tampa Bay,1992,,,tampa-bay-lightning,2026-12-11 05:18:24
+140,1,Maple Leafs,Toronto,1926,,,toronto-maple-leafs,2026-12-11 05:27:39
+141,1,Mammoth,Utah,2025,,,utah-mammoth,2026-12-11 05:34:45
+142,1,Hockey Club,Utah,2024,2024,141,utah-hockey-club,2026-12-11 05:34:45
+143,1,Canucks,Vancouver,1970,,,vancouver-canucks,2026-12-11 05:36:51
+144,1,Golden Knights,Vegas,2017,,,vegas-golden-knights,2026-12-11 05:45:07
+145,1,Capitals,Washington,1974,,,washington-capitals,2026-12-11 05:46:02
+146,1,Jets,Winnipeg,1981,,,winnipeg-jets,2026-12-11 05:56:16
+147,1,Jets(WHA),Winnipeg,1973,1974,146,winnipeg-jets-wha,2026-12-11 05:56:16
+148,1,Jets(WHA/NHL),Winnipeg,1974,1990,146,winnipeg-jets-wha-nhl,2026-12-11 05:56:16
