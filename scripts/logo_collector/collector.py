@@ -119,6 +119,17 @@ PREDECESSOR_PAGES = {
         "234": ["255"],                         # Utah Jazz: New Orleans Jazz
         "219": ["590", "251", "589", "588", "587"],  # Washington Wizards: Chicago Packers/Zephyrs, Baltimore/Capital/Washington Bullets
     },
+    "NHL": {
+        "5": ["31"],                             # Calgary Flames: Atlanta Flames
+        "6": ["32"],                             # Carolina Hurricanes: Hartford Whalers
+        "8": ["33"],                             # Colorado Avalanche: Québec Nordiques
+        "10": ["34"],                            # Dallas Stars: Minnesota North Stars
+        "11": ["994", "995"],                    # Detroit Red Wings: Detroit Cougars, Detroit Falcons
+        "18": ["35", "36"],                      # New Jersey Devils: Kansas City Scouts, Colorado Rockies
+        "28": ["996", "6551", "997"],            # Toronto Maple Leafs: Toronto Hockey Club, Arenas, St. Pats
+        "6944": ["6902", "5263", "23", "37"],    # Utah Mammoth: Utah Hockey Club, Arizona/Phoenix Coyotes, original Winnipeg Jets
+        "3050": ["2"],                           # Winnipeg Jets: Atlanta Thrashers
+    },
 }
 
 # Seed columns: exactly the columns of migrations/001-003 (see docs/database.md).

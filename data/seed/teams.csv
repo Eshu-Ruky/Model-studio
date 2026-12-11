@@ -136,12 +136,33 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 137,1,Kraken,Seattle,2020,,,seattle-kraken,2026-12-11 05:07:41
 138,1,Blues,St. Louis,1967,,,st-louis-blues,2026-12-11 05:09:01
 139,1,Lightning,Tampa Bay,1992,,,tampa-bay-lightning,2026-12-11 05:18:24
-140,1,Maple Leafs,Toronto,1926,,,toronto-maple-leafs,2026-12-11 05:27:39
+140,1,Maple Leafs,Toronto,1927,,,toronto-maple-leafs,2026-12-11 05:27:39
 141,1,Mammoth,Utah,2025,,,utah-mammoth,2026-12-11 05:34:45
 142,1,Hockey Club,Utah,2024,2024,141,utah-hockey-club,2026-12-11 05:34:45
 143,1,Canucks,Vancouver,1970,,,vancouver-canucks,2026-12-11 05:36:51
 144,1,Golden Knights,Vegas,2017,,,vegas-golden-knights,2026-12-11 05:45:07
 145,1,Capitals,Washington,1974,,,washington-capitals,2026-12-11 05:46:02
-146,1,Jets,Winnipeg,1981,,,winnipeg-jets,2026-12-11 05:56:16
-147,1,Jets(WHA),Winnipeg,1973,1974,146,winnipeg-jets-wha,2026-12-11 05:56:16
-148,1,Jets(WHA/NHL),Winnipeg,1974,1990,146,winnipeg-jets-wha-nhl,2026-12-11 05:56:16
+146,1,Jets,Winnipeg,1990,1995,141,winnipeg-jets,2026-12-11 05:56:16
+147,1,Jets(WHA),Winnipeg,1973,1974,141,winnipeg-jets-wha,2026-12-11 05:56:16
+148,1,Jets(WHA/NHL),Winnipeg,1974,1990,141,winnipeg-jets-wha-nhl,2026-12-11 05:56:16
+149,1,Flames,Atlanta,1972,1979,113,atlanta-flames,2026-12-11 05:59:10
+150,1,Whalers(WHA),New England,1973,1979,114,new-england-whalers-wha,2026-12-11 06:00:35
+151,1,Whalers,Hartford,1979,1996,114,hartford-whalers,2026-12-11 06:00:35
+152,1,Nordiques(WHA/NHL),Québec,1973,1985,118,quebec-nordiques-wha-nhl,2026-12-11 06:01:33
+153,1,Nordiques,Québec,1975,1995,118,quebec-nordiques,2026-12-11 06:01:33
+154,1,North Stars,Minnesota,1967,1992,120,minnesota-north-stars,2026-12-11 06:02:50
+155,1,Cougars,Detroit,1926,1929,121,detroit-cougars,2026-12-11 06:03:19
+156,1,Falcons,Detroit,1930,1931,121,detroit-falcons,2026-12-11 06:03:19
+157,1,Scouts,Kansas City,1974,1975,130,kansas-city-scouts,2026-12-11 06:03:58
+158,1,Rockies,Colorado,1976,1981,130,colorado-rockies-nhl,2026-12-11 06:03:58
+159,1,Hockey Club,Toronto,1917,1917,140,toronto-hockey-club,2026-12-11 06:04:46
+160,1,Arenas,Toronto,1918,1918,140,toronto-arenas,2026-12-11 06:04:46
+161,1,St. Pats,Toronto,1919,1926,140,toronto-st-pats,2026-12-11 06:04:46
+162,1,Maple Leafs,Toronto,1926,1926,140,toronto-maple-leafs-1926,2026-12-11 06:04:46
+163,1,St. Pats,Toronto,1926,1926,140,toronto-st-pats-1926,2026-12-11 06:04:46
+164,1,Coyotes,Phoenix,1996,2003,141,phoenix-coyotes,2026-12-11 06:08:41
+165,1,Coyotes,Phoenix/Arizona,2003,2011,141,phoenix-arizona-coyotes,2026-12-11 06:08:41
+166,1,Coyotes,Arizona,2014,2023,141,arizona-coyotes,2026-12-11 06:08:41
+167,1,Jets,Winnipeg,2011,2020,141,winnipeg-jets-2011,2026-12-11 06:08:41
+168,1,Thrashers,Atlanta,1999,2010,146,atlanta-thrashers,2026-12-11 06:09:41
+169,1,Jets,Winnipeg,1981,1998,146,winnipeg-jets-1990,2026-12-11 06:09:41
