@@ -696,6 +696,57 @@ function strayMask(rgba, w, h){
   for (let i = 0; i < n; i++) alpha[i] = comp[i] >= 0 && drop[comp[i]] ? 0 : rgba[i * 4 + 3];
   return alpha;
 }
+// Hide isolated tiny ® / ™ marks in the bottom-right region via alpha mask (image files stay untouched).
+// Clusters nearby tiny components (e.g. T+M or ○+R) and only drops isolated 1-2 piece marks, never rows of text.
+function trademarkMask(rgba, w, h, baseAlpha = null){
+  const n = w * h, getA = i => baseAlpha ? Math.min(baseAlpha[i], rgba[i * 4 + 3]) : rgba[i * 4 + 3];
+  const comp = new Int32Array(n).fill(-1), queue = new Int32Array(n), groups = [];
+  let bx0 = w, by0 = h, bx1 = -1, by1 = -1, total = 0;
+  for (let s = 0; s < n; s++){
+    if (comp[s] >= 0 || getA(s) <= 8) continue;
+    const g = {id:groups.length, area:0, x0:w, y0:h, x1:-1, y1:-1}; comp[s] = g.id; let qn = 0; queue[qn++] = s;
+    for (let q = 0; q < qn; q++){
+      const i = queue[q], x = i % w, y = (i - x) / w; g.area++;
+      if (x < g.x0) g.x0 = x; if (x > g.x1) g.x1 = x; if (y < g.y0) g.y0 = y; if (y > g.y1) g.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (comp[j] < 0 && getA(j) > 8){ comp[j] = g.id; queue[qn++] = j; }
+      }
+    }
+    if (g.x0 < bx0) bx0 = g.x0; if (g.x1 > bx1) bx1 = g.x1; if (g.y0 < by0) by0 = g.y0; if (g.y1 > by1) by1 = g.y1;
+    total += g.area; groups.push(g);
+  }
+  if (groups.length < 2 || bx1 <= bx0 || by1 <= by0) return null;
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, mdim = Math.max(bw, bh);
+  const cands = groups.filter(g => {
+    const cw = g.x1 - g.x0 + 1, ch = g.y1 - g.y0 + 1;
+    const rx = ((g.x0 + g.x1) * 0.5 - bx0) / bw, ry = ((g.y0 + g.y1) * 0.5 - by0) / bh;
+    return rx >= 0.54 && ry >= 0.58 && Math.max(cw, ch) <= 0.048 * mdim && g.area < 0.004 * total;
+  });
+  if (!cands.length) return null;
+  const clusters = [];
+  for (const c of cands){
+    const ch = c.y1 - c.y0 + 1; let placed = false;
+    for (const cl of clusters){
+      if (cl.some(o => { const mh = 1.2 * Math.max(ch, o.y1 - o.y0 + 1);
+        return Math.max(0, Math.max(c.x0, o.x0) - Math.min(c.x1, o.x1)) <= mh && Math.max(0, Math.max(c.y0, o.y0) - Math.min(c.y1, o.y1)) <= mh; })){
+        cl.push(c); placed = true; break;
+      }
+    }
+    if (!placed) clusters.push([c]);
+  }
+  const drop = new Uint8Array(groups.length); let kept = 0;
+  for (const cl of clusters){
+    if (cl.length > 2) continue;
+    const cx0 = Math.min(...cl.map(c => c.x0)), cy0 = Math.min(...cl.map(c => c.y0));
+    const cx1 = Math.max(...cl.map(c => c.x1)), cy1 = Math.max(...cl.map(c => c.y1));
+    if ((cx1 - cx0 + 1) <= 0.075 * mdim && (cy1 - cy0 + 1) <= 0.05 * mdim){ kept++; for (const c of cl) drop[c.id] = 1; }
+  }
+  if (!kept || kept > 2) return null;
+  const alpha = new Uint8Array(n);
+  for (let i = 0; i < n; i++) alpha[i] = comp[i] >= 0 && drop[comp[i]] ? 0 : getA(i);
+  return alpha;
+}
 // smallest box holding every pixel with alpha above 8 (alpha read every `step` bytes from `at`), or null when all are clear
 function contentBox(a, w, h, step = 1, at = 0){
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -916,7 +967,9 @@ function cutoutTex(im){
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
   let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null, alpha:null, rgba:null}; }
   const rgba = new Uint8ClampedArray(d);
-  a = backgroundMask(d, w, h) || strayMask(d, w, h); if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null, rgba};
+  a = backgroundMask(d, w, h) || strayMask(d, w, h);
+  a = trademarkMask(d, w, h, a) || a;
+  if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null, rgba};
   const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
   for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
   const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;

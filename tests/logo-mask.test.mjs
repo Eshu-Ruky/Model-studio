@@ -89,3 +89,33 @@ test('a logo that fills the image to its edges is not cut', () => {
   const full = img(W, H, () => RED);
   assert.equal(strayMask(full, W, H), null);
 });
+
+// trademarkMask: isolated tiny ® / ™ mark in the bottom-right is hidden; rows of letters and top-left marks are kept
+const {trademarkMask} = new Function(code + '\nreturn {trademarkMask};')();
+
+test('isolated tiny ®/™ mark in the bottom-right corner is hidden while the logo stays', () => {
+  const S = 200;
+  const logoWithTM = img(S, S, (x, y) => {
+    if ((x - 95) ** 2 + (y - 95) ** 2 < 70 ** 2) return RED;          // main logo
+    if (x >= 165 && x <= 168 && y >= 168 && y <= 173) return DOT;     // tiny 'T'
+    if (x >= 170 && x <= 174 && y >= 168 && y <= 173) return DOT;     // tiny 'M'
+    return CLEAR;
+  });
+  const a = trademarkMask(logoWithTM, S, S);
+  assert.ok(a);
+  assert.equal(a[170 * S + 166], 0, 'T hidden');
+  assert.equal(a[170 * S + 172], 0, 'M hidden');
+  assert.equal(a[95 * S + 95], 255, 'main logo kept');
+});
+
+test('a row of 3+ small letters at the bottom-right is not mistaken for a trademark mark', () => {
+  const S = 200;
+  const withText = img(S, S, (x, y) => {
+    if ((x - 95) ** 2 + (y - 80) ** 2 < 65 ** 2) return RED;
+    for (const lx of [140, 148, 156, 164]) {
+      if (x >= lx && x <= lx + 4 && y >= 168 && y <= 173) return DOT;
+    }
+    return CLEAR;
+  });
+  assert.equal(trademarkMask(withText, S, S), null);
+});
