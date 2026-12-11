@@ -17,6 +17,24 @@ and names can come back (Los Angeles Angels 1961-65, then again from 2016). One
   slugify(name)-{from year}, e.g. los-angeles-angels-1961.
 """
 from __future__ import annotations
+import re
+
+_URL_RE = re.compile(r"/logos/view/[^/]+/([^/]+?)-Logo/(\d{4})/([^/?#]+)/?$")
+
+
+def _url_hint(rec: dict) -> tuple[str | None, int | None]:
+    """Fallback (team_name, season_start) from SportsLogos.Net source_url when the card omitted a season label."""
+    m = _URL_RE.search(rec.get("source_url") or "")
+    if not m:
+        return None, None
+    name = m.group(1).replace("-", " ")
+    if name.startswith("St "):
+        name = "St. " + name[3:]
+    year = int(m.group(2))
+    # NBA/NHL URLs use the season end year (e.g. 1952 = 1951-52)
+    if (rec.get("league") or "").upper() in ("NBA", "NHL"):
+        year -= 1
+    return name, year
 
 
 def names_of(card_name: str) -> list[str]:
@@ -46,14 +64,28 @@ def overlaps(a_from, a_to, b_from, b_to) -> bool:
 
 def build_identities(recs: list[dict], current_name: str, current_from: int | None,
                      slugify) -> list[dict]:
-    prim = sorted((r for r in recs if r["source_category"] == "Primary Logos" and r["season_start"] is not None),
-                  key=lambda r: r["season_start"])
+    prim_entries = []
+    for r in recs:
+        url_name, url_start = _url_hint(r)
+        is_primary = r.get("source_category") == "Primary Logos" or (
+            r.get("season_start") is None and (r.get("source_url") or "").endswith("/Primary-Logo")
+        )
+        if not is_primary:
+            continue
+        start = r["season_start"] if r["season_start"] is not None else url_start
+        if start is None:
+            continue
+        nm = names_of(r.get("card_team_name") or "")
+        if r["season_start"] is None and url_name:
+            nm = [url_name]
+        if nm:
+            prim_entries.append((start, nm))
+    prim_entries.sort(key=lambda x: x[0])
     segs: list[dict] = []
-    for r in prim:
-        nm = names_of(r["card_team_name"])
+    for start, nm in prim_entries:
         if segs and segs[-1]["names"] == nm:
             continue
-        segs.append({"names": nm, "start": r["season_start"]})
+        segs.append({"names": nm, "start": start})
     if not segs:
         starts = [r["season_start"] for r in recs if r["season_start"] is not None]
         segs = [{"names": [current_name], "start": min(starts) if starts else None}]
