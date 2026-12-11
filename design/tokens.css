@@ -1,38 +1,71 @@
-/* Cap Studio design tokens (proposal). Shared by src/editor.html and src/viewer.html. */
+/* Model Studio — Modern Futuristic Dark Design System (Meshy-inspired, always-on dark mode).
+   Shared token reference for src/editor.html and src/viewer.html. */
 :root{
-  color-scheme:light dark;
-  /* colour: light / dark */
-  --bg:      light-dark(#ecebe8,#141518);
-  --stage:   light-dark(#dcdad5,#1d1e22);
-  --surface: light-dark(#fbfaf8,#1a1b1f);
-  --surface-glass: light-dark(rgb(255 255 255/.9),rgb(30 31 36/.9));
-  --ink:     light-dark(#17181b,#eceae6);
-  --mute:    light-dark(#55575e,#a2a3a9);   /* 5.0:1 on --stage, was 4.2:1 */
-  --line:    light-dark(#d6d3cc,#34353b);
-  --acc:     light-dark(#2f5bff,#6f8cff);   /* dark variant 5.6:1 on --surface, was 3.3:1 */
-  --acc-ink: light-dark(#ffffff,#0d1330);
-  --acc-soft:light-dark(#e6ebff,#1f2850);
-  --danger:  light-dark(#c62828,#ff8a80);
-  /* type: Space Grotesk display, Inter UI */
-  --font-ui:Inter,system-ui,sans-serif; --font-display:"Space Grotesk",Inter,sans-serif;
+  color-scheme:dark;
+  /* surfaces: layered obsidian grounds */
+  --bg:           #090a0e;
+  --stage-top:    #161923;
+  --stage-bot:    #08090d;
+  --stage:        #11131a;
+  --surface:      #101218;
+  --surface-2:    #171a23;
+  --surface-3:    #202533;
+  --surface-glass:rgba(16, 18, 24, 0.82);
+  --surface-pill: rgba(23, 26, 35, 0.86);
+
+  /* foregrounds (WCAG AA/AAA verified on obsidian) */
+  --ink:          #f3f5f8;
+  --mute:         #969eab;   /* >6.4:1 on --surface */
+  --dim:          #6b7382;
+
+  /* borders */
+  --line:         rgba(255, 255, 255, 0.08);
+  --line-strong:  rgba(255, 255, 255, 0.16);
+
+  /* primary futuristic accent: electric studio lime */
+  --acc:          #c5f82a;
+  --acc-hover:    #d4ff4d;
+  --acc-ink:      #090a0e;   /* >15:1 contrast on --acc */
+  --acc-soft:     rgba(197, 248, 42, 0.12);
+  --acc-ring:     rgba(197, 248, 42, 0.42);
+  --cyan:         #38bdf8;
+  --danger:       #ff6b6b;
+
+  /* typography: Space Grotesk display, Inter UI, JetBrains Mono readouts */
+  --font-ui:      Inter, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-xs:12px; --text-sm:13px; --text-md:14px; --text-lg:16px; --text-xl:20px; --text-2xl:24px;
+
   /* spacing: 4px base */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-  /* radius */
-  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
-  /* sizes */
-  --tap:44px; --sheet-w:360px;
-  --shadow:0 1px 2px rgb(0 0 0/.06),0 4px 16px rgb(0 0 0/.08);
-}
-:root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
 
-/* button */
-.btn{min-height:var(--tap);padding:0 var(--s4);border-radius:var(--r-md);border:1px solid var(--line);
-  background:var(--surface);color:var(--ink);font:500 var(--text-md)/1 var(--font-ui)}
-.btn:hover{border-color:var(--acc)} .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* card / section */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
-/* input */
-.input{height:var(--tap);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r-md);
-  background:transparent;color:var(--ink);font:var(--text-lg) var(--font-ui)}
+  /* radius */
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
+
+  /* sizes & elevation */
+  --tap:44px; --topbar-h:56px; --sheet-w:380px;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow:    0 12px 36px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --ease:      cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* buttons */
+.btn{
+  min-height:var(--tap); padding:0 var(--s4); border-radius:var(--r-md);
+  border:1px solid var(--line); background:var(--surface-2); color:var(--ink);
+  font:500 var(--text-md)/1 var(--font-ui);
+  transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .12s var(--ease);
+}
+.btn:hover{background:var(--surface-3); border-color:var(--line-strong)}
+.btn.pri{background:var(--acc); border-color:var(--acc); color:var(--acc-ink); font-weight:600}
+.btn.pri:hover{background:var(--acc-hover); border-color:var(--acc-hover)}
+.btn:focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+
+/* cards & inputs */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); padding:var(--s4)}
+.input{
+  height:var(--tap); padding:0 var(--s3); border:1px solid var(--line); border-radius:var(--r-md);
+  background:var(--surface-2); color:var(--ink); font:var(--text-md) var(--font-ui);
+}
+.input:focus-visible{outline:2px solid var(--acc); outline-offset:1px; border-color:var(--acc)}

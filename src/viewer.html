@@ -5,35 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#ecebe8,#141518);--surface:light-dark(#fbfaf8,#1a1b1f);--surface-glass:light-dark(rgb(255 255 255/.9),rgb(30 31 36/.9));
-  --ink:light-dark(#17181b,#eceae6);--mute:light-dark(#55575e,#a2a3a9);--line:light-dark(#d6d3cc,#34353b);
-  --acc:light-dark(#2f5bff,#6f8cff);--acc-ink:light-dark(#ffffff,#0d1330);
+:root{
+  color-scheme:dark;
+  --bg:#090a0e;--stage-top:#161923;--stage-bot:#08090d;
+  --surface:#101218;--surface-2:#171a23;--surface-glass:rgba(16,18,24,.82);
+  --ink:#f3f5f8;--mute:#969eab;--line:rgba(255,255,255,.1);--line-strong:rgba(255,255,255,.2);
+  --acc:#c5f82a;--acc-ink:#090a0e;--acc-soft:rgba(197,248,42,.14);
   --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --text-sm:13px;--text-md:14px;--text-lg:16px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s8:32px;
-  --r-md:12px;--r-lg:16px;--r-pill:999px;--tap:44px}
+  --r-md:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;--tap:44px;
+  --shadow:0 16px 40px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.06);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:var(--text-lg)/1.45 var(--font-ui);overflow:hidden}
+body{background:radial-gradient(110% 85% at 50% 36%,var(--stage-top) 0%,var(--stage-bot) 78%);color:var(--ink);font:var(--text-lg)/1.45 var(--font-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
 body.clear{background:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
-#tools{position:fixed;top:var(--s3);right:var(--s3);display:flex;gap:var(--s2)}
-#tools button{width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);background:var(--surface-glass);color:var(--ink);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}
+#tools{position:fixed;top:var(--s4);right:var(--s4);display:flex;gap:6px;padding:5px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface-glass);backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow)}
+#tools button{width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid transparent;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease)}
+#tools button:hover{background:rgba(255,255,255,.08);color:var(--acc)}
 #tools button:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#tools svg{width:20px;height:20px}
-#panel{position:fixed;left:50%;bottom:var(--s4);transform:translateX(-50%);max-width:calc(100% - var(--s8));background:var(--surface-glass);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s2) var(--s4);display:flex;flex-direction:column;gap:var(--s1);backdrop-filter:blur(10px)}
+#tools svg{width:19px;height:19px}
+#panel{position:fixed;left:50%;bottom:var(--s4);transform:translateX(-50%);max-width:calc(100% - var(--s8));background:var(--surface-glass);border:1px solid var(--line);border-radius:var(--r-xl);padding:10px 18px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow)}
 #panel:empty{display:none}
 .row{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
-.row b{font-weight:600;font-size:var(--text-sm);min-width:64px}
+.row b{font-weight:600;font-size:var(--text-sm);color:var(--mute);min-width:64px;letter-spacing:.01em}
 .sws{display:flex;gap:var(--s1);flex-wrap:wrap}
 /* 44px hit target; the transparent 6px border leaves a 32px visible circle (background is clipped to the padding box) */
-.sw{width:var(--tap);height:var(--tap);border-radius:50%;border:6px solid transparent;background-clip:padding-box!important;outline:1px solid var(--line);outline-offset:-6px;cursor:pointer;padding:0;background-size:cover;background-position:center}
+.sw{width:var(--tap);height:var(--tap);border-radius:50%;border:6px solid transparent;background-clip:padding-box!important;outline:1px solid var(--line-strong);outline-offset:-6px;cursor:pointer;padding:0;background-size:cover;background-position:center;transition:transform .14s var(--ease),outline-color .16s var(--ease)}
+.sw:hover{transform:scale(1.06)}
 .sw.on{outline:2px solid var(--acc);outline-offset:-4px}
 .sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - var(--s8));padding:var(--s2) var(--s4);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-glass);color:var(--ink);font-size:var(--text-md);text-align:center;opacity:1;pointer-events:none}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - var(--s8));padding:10px 18px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-glass);backdrop-filter:blur(16px);box-shadow:var(--shadow);color:var(--ink);font-size:var(--text-md);text-align:center;opacity:1;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -58,7 +65,7 @@ const D = JSON.parse(document.getElementById('studio-data').textContent);
 const $ = id => document.getElementById(id);
 const canvas = $('c');
 if (D.bg === 'transparent') document.body.classList.add('clear');
-else if (D.bg) document.body.style.background = D.bg;
+else if (D.bg && D.bg.toLowerCase() !== '#0d0f14') document.body.style.background = D.bg;
 
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
