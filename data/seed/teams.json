@@ -1043,5 +1043,16 @@
     "current_team_id": 96,
     "slug": "chicago-packers",
     "created_at": "2026-12-09 15:17:24"
+  },
+  {
+    "id": 98,
+    "league_id": 3,
+    "name": "All-Star Game",
+    "city": "MLB",
+    "active_from": 1933,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "mlb-all-star-game",
+    "created_at": "2026-12-11 01:16:38"
   }
 ]
