@@ -60,3 +60,32 @@ test('a two-colour card (side panels) loses both colours; a logo touching the ed
   assert.equal(a[40 * W + 60], 255, 'red logo, not connected to the stripes');
   assert.equal(a[6 * W + 60], 255, 'small mark touching the edge is not a background colour');
 });
+
+// strayMask: a see-through logo with a thin stroke left along the bottom edge by the source page
+const {strayMask} = new Function(code + '\nreturn {strayMask};')();
+const DOT = [40, 40, 40, 255];
+const stray = img(W, H, (x, y) => {
+  if (y === H - 1 && x < 20) return DOT;                        // 1 px stroke along the bottom edge
+  if ((x - 60) ** 2 + (y - 38) ** 2 < 30 ** 2) return RED;       // the logo: a disc
+  if (y === 2 && x >= 55 && x < 65) return DOT;                   // thin line near the top edge but not the logo... still an edge stroke
+  return CLEAR;
+});
+
+test('a thin stroke on the edge of a see-through logo is hidden, the logo stays', () => {
+  const a = strayMask(stray, W, H);
+  assert.ok(a);
+  assert.equal(a[(H - 1) * W + 10], 0, 'bottom stroke hidden');
+  assert.equal(a[2 * W + 60], 0, 'top edge stroke hidden');
+  assert.equal(a[38 * W + 60], 255, 'logo kept');
+  assert.deepEqual(contentBox(a, W, H), {x0: 31, y0: 9, x1: 90, y1: 68});
+});
+
+test('a see-through logo with nothing stray is left alone', () => {
+  const clean = img(W, H, (x, y) => (x - 60) ** 2 + (y - 40) ** 2 < 30 ** 2 ? RED : CLEAR);
+  assert.equal(strayMask(clean, W, H), null);
+});
+
+test('a logo that fills the image to its edges is not cut', () => {
+  const full = img(W, H, () => RED);
+  assert.equal(strayMask(full, W, H), null);
+});
