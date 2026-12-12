@@ -138,26 +138,26 @@ function generateTwillNormalPNG(size = 512, repeats = 32, strength = 1.65) {
 // Proportions calibrated directly against real New Era 59FIFTY reference photos
 // ---------------------------------------------------------------------------
 const CAP = {
-  rx: 0.594,           // half-width (left-right, X) ~89.1 mm
-  rz: 0.674,           // half-depth (front-back, Z) ~101.1 mm
-  height: 0.825,       // tall structured boxy high-crown height ~123.8 mm
-  frontBumpZ: 0.024,   // proud structured buckram forehead fullness
-  hemRiseFront: 0.008, // subtle ergonomic hem rise at front brim join
-  brimHalfAng: 61.5 * Math.PI / 180, // brim attachment half-angle (~±61.5°)
-  brimLength: 0.502,   // classic full-depth 59FIFTY flat visor (~75 mm)
-  brimMaxHalfW: 0.610, // visor slightly wider than upper crown shoulders
-  brimThick: 0.026,    // stiff visor core thickness (~3.9 mm)
-  brimPitch: -0.012,   // nearly level flat bill (~1.4° natural stance)
-  brimCamber: -0.014,  // subtle natural downward lateral arch seen in front view
-  brimBulge: 0.0020,   // rounded fabric edge fold fullness
+  rx: 0.590,           // half-width (left-right, X) ~88.5 mm
+  rz: 0.672,           // half-depth (front-back, Z) ~100.8 mm
+  height: 0.915,       // tall structured New Era 59FIFTY high-crown height (~137 mm, H/W ~0.775)
+  frontBumpZ: 0.030,   // proud structured buckram forehead fullness
+  hemRiseFront: 0.004, // clean level hem at front brim join
+  brimHalfAng: 62.5 * Math.PI / 180, // brim attachment half-angle (~±62.5°)
+  brimLength: 0.515,   // authentic full-depth 59FIFTY flat visor (~77 mm)
+  brimMaxHalfW: 0.620, // broad 59FIFTY visor emerging cleanly from temples
+  brimThick: 0.029,    // stiff 59FIFTY visor core thickness (~4.3 mm)
+  brimPitch: -0.004,   // dead-level authentic flat bill stance
+  brimCamber: -0.006,  // crisp flat visor with minimal natural lateral arch
+  brimBulge: 0.0024,   // rounded fabric edge fold fullness
   brimRows: 8,         // 8 concentric parallel stitch rows top & bottom
   liningOffset: 0.018, // interior lining inward offset
   sweatOffset: 0.025,  // interior sweatband inward offset
-  sweatHeightV: 0.25,  // sweatband vertical span (~33 mm)
-  buttonR: 0.058,      // low-profile fabric-covered squatchee button (~17.4 mm dia)
-  buttonH: 0.036,      // authentic button crown height visible over front shoulder
-  eyeletV: 0.545,      // authentic 59FIFTY eyelet height (~67% of crown height, clearly visible from front/side)
-  eyeletROut: 0.0285,  // compact embroidered eyelet outer radius (~4.3 mm)
+  sweatHeightV: 0.23,  // sweatband vertical span (~33 mm)
+  buttonR: 0.056,      // low-profile fabric-covered squatchee button (~16.8 mm dia)
+  buttonH: 0.034,      // authentic button crown height visible over high crown
+  eyeletV: 0.585,      // authentic 59FIFTY eyelet height on tall structured crown
+  eyeletROut: 0.028,   // compact embroidered eyelet outer radius (~4.2 mm)
   eyeletRIn: 0.0125,   // crisp dark puncture vent radius (~1.9 mm)
   uvScale: 1.0,        // uniform world-units per UV unit
 };
@@ -174,19 +174,21 @@ function angDiff(a, b) {
 
 // ---------------------------------------------------------------------------
 // Crown parametric surface: crownPos(theta, v, includeSeams)
-//   Authentic boxy 59FIFTY silhouette: upright lower walls, high rounded
-//   shoulders, broad gently flattened top plateau, subtle organic fabric tension
+//   Authentic high-crown New Era 59FIFTY silhouette:
+//   - Tall, upright structured front buckram wall with proud forehead fullness
+//   - Distinct high shoulders turning cleanly into a broad top plateau
+//   - Naturally tapered rear 4 panels following the back of the head
 // ---------------------------------------------------------------------------
 function crownBaseRadius(theta) {
   const s = Math.sin(theta);
   const c = Math.cos(theta);
-  const superExp = 2.12;
+  const superExp = 2.16;
   const rEll = 1 / Math.pow(
     Math.pow(Math.abs(s) / CAP.rx, superExp) + Math.pow(Math.abs(c) / CAP.rz, superExp),
     1 / superExp
   );
   const frontFactor = Math.max(0, c);
-  return rEll + CAP.frontBumpZ * Math.pow(frontFactor, 2.0);
+  return rEll + CAP.frontBumpZ * Math.pow(frontFactor, 1.85);
 }
 
 function crownHemY(theta) {
@@ -200,10 +202,10 @@ function crownPos(theta, v, withSeams = true) {
   const s = Math.sin(theta);
 
   // Iconic boxy 59FIFTY profile:
-  // High superellipse exponent keeps lower ~55% nearly vertical, then turns over
-  // distinct high shoulders into a broad, gently flattened top plateau!
-  const frontW = smoothstep(-0.30, 1.0, c);
-  const p = lerp(3.12, 3.85, frontW);
+  // Front 2 buckram panels have a much higher superellipse exponent (4.65) so they
+  // stand tall and structured above the flat brim; rear 4 panels (3.05) curve naturally.
+  const frontW = smoothstep(-0.22, 0.92, c);
+  const p = lerp(3.05, 4.65, frontW);
 
   const phi = v * (Math.PI * 0.5);
   const cp = Math.cos(phi);
@@ -212,20 +214,24 @@ function crownPos(theta, v, withSeams = true) {
   const rho = cp > 1e-9 ? Math.pow(cp, 2 / p) : 0;
   const eta = sp > 1e-9 ? Math.pow(sp, 2 / p) : 0;
 
-  // Very subtle natural backward rake on the structured front panels (~3 deg)
-  const zShift = -0.022 * Math.pow(eta, 1.45) * (1 - 0.35 * eta);
+  // Proud structured buckram forehead fullness peaking through the mid-upper front wall,
+  // with only minimal backward rake near the very top so the front stands tall and bold
+  const buckramBelly = 0.030 * Math.pow(Math.sin(clamp(v * 1.15, 0, 1) * Math.PI), 1.35) * frontW;
+  const zShift = buckramBelly - 0.012 * Math.pow(eta, 2.2);
 
-  // Subtle realistic temple/lower-side fullness (real fitted caps bow out ~1.5 mm above the hem)
-  const sideFullness = 0.009 * Math.sin(Math.min(1, v * 1.4) * Math.PI) * (1 - 0.55 * frontW);
+  // Subtle realistic temple/lower-side fullness above the hem
+  const sideFullness = 0.010 * Math.sin(Math.min(1, v * 1.35) * Math.PI) * (1 - 0.55 * frontW);
 
   let rBase = crownBaseRadius(theta) * rho + sideFullness * rho;
-  let y = lerp(crownHemY(theta), CAP.height, eta);
+  // Front high-crown shoulder lift gives the authentic 59FIFTY tall front-face silhouette
+  const frontShoulderLift = 0.020 * frontW * Math.pow(Math.sin(v * Math.PI), 1.15);
+  let y = lerp(crownHemY(theta), CAP.height, eta) + frontShoulderLift;
 
-  // Subtle organic fabric tension near lower back/side hem (avoids sterile CAD perfection)
+  // Subtle organic fabric tension near lower back/side hem
   if (withSeams && v < 0.45) {
     const backSideW = smoothstep(0.3, -0.4, c);
     const hemZone = Math.sin((v / 0.45) * Math.PI);
-    const tension = 0.0018 * Math.sin(theta * 6 + 0.7) + 0.0012 * Math.cos(theta * 11 - 0.4);
+    const tension = 0.0016 * Math.sin(theta * 6 + 0.7) + 0.0011 * Math.cos(theta * 11 - 0.4);
     rBase += tension * backSideW * hemZone;
   }
 
@@ -242,11 +248,11 @@ function crownPos(theta, v, withSeams = true) {
     }
     const apexFade = 1 - smoothstep(0.86, 0.985, v);
     const hemFade = smoothstep(0.0, 0.035, v);
-    // Crisp seam crease + subtle raised folded-seam allowance ridge flanking the crease
-    const valley = -0.0036 * Math.exp(-Math.pow(minD / 0.013, 2)) * apexFade * (0.45 + 0.55 * hemFade);
-    const ridge = 0.0012 * Math.exp(-Math.pow((minD - 0.021) / 0.011, 2)) * apexFade * hemFade;
+    // Crisp tailored 6-panel seam crease + subtle raised folded-seam allowance ridge
+    const valley = -0.0040 * Math.exp(-Math.pow(minD / 0.013, 2)) * apexFade * (0.45 + 0.55 * hemFade);
+    const ridge = 0.0013 * Math.exp(-Math.pow((minD - 0.021) / 0.011, 2)) * apexFade * hemFade;
     const midPanel = Math.sin(clamp(minD / (Math.PI / 6), 0, 1) * Math.PI * 0.5);
-    const puff = 0.0022 * midPanel * Math.sin(v * Math.PI) * apexFade;
+    const puff = 0.0024 * midPanel * Math.sin(v * Math.PI) * apexFade;
     rBase += valley + ridge + puff;
   }
 
@@ -574,9 +580,9 @@ function buildCrownStitching() {
 // ---------------------------------------------------------------------------
 function brimInnerPoint(u) {
   const theta = u * CAP.brimHalfAng;
-  const p = crownPos(theta, 0.010, false);
-  const n = crownNormal(theta, 0.010, false);
-  return [p[0] - n[0] * 0.016, p[1], p[2] - n[2] * 0.016];
+  const p = crownPos(theta, 0.008, false);
+  const n = crownNormal(theta, 0.008, false);
+  return [p[0] - n[0] * 0.022, p[1], p[2] - n[2] * 0.022];
 }
 
 function brimOuterPoint(u) {
@@ -585,7 +591,7 @@ function brimOuterPoint(u) {
   const zCorner = (cornerL[2] + cornerR[2]) * 0.5;
   const xCorner = cornerR[0];
 
-  const frontCrown = crownPos(0, 0.010, false);
+  const frontCrown = crownPos(0, 0.008, false);
   const zTip = frontCrown[2] + CAP.brimLength;
 
   const phi = u * Math.PI * 0.5;
@@ -594,11 +600,11 @@ function brimOuterPoint(u) {
 
   const sgn = Math.sign(sp);
   const absS = Math.abs(sp);
-  // Broad, authentic rounded 59FIFTY flat-bill contour emerging cleanly from the temples
-  const xArc = sgn * CAP.brimMaxHalfW * Math.pow(absS, 0.76);
+  // Broad, authentic square-rounded New Era 59FIFTY flat-bill contour emerging cleanly from the temples
+  const xArc = sgn * CAP.brimMaxHalfW * Math.pow(absS, 0.72);
   const cornerBlend = Math.pow(absS, 5.5);
   const x = lerp(xArc, sgn * xCorner, cornerBlend);
-  const z = zCorner + (zTip - zCorner) * Math.pow(Math.max(0, cp), 0.75);
+  const z = zCorner + (zTip - zCorner) * Math.pow(Math.max(0, cp), 0.70);
 
   return [x, 0, z];
 }
@@ -611,10 +617,11 @@ function brimHeightAtXZ(x, z, isTop) {
   const dz = Math.max(0.05, pOut[2] - pIn[2]);
   const sEst = clamp((z - pIn[2]) / dz, 0, 1);
 
-  const yJoin = pIn[1] + 0.005;
+  // Align bottom of visor flush with the lower crown hem for a clean 59FIFTY profile
+  const yJoin = pIn[1] + CAP.brimThick * 0.5 + 0.001;
   const yCenter = yJoin + CAP.brimPitch * sEst + CAP.brimCamber * (uEst * uEst) * sEst;
   const cornerTaper = 1 - smoothstep(0.90, 1.0, Math.abs(uEst));
-  const halfT = CAP.brimThick * 0.5 * (0.28 + 0.72 * cornerTaper);
+  const halfT = CAP.brimThick * 0.5 * (0.30 + 0.70 * cornerTaper);
   return isTop ? yCenter + halfT : yCenter - halfT;
 }
 

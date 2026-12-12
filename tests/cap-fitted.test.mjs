@@ -66,3 +66,32 @@ test('every primitive in cap-fitted.glb has TEXCOORD_0 and unit-length finite no
     }
   }
 });
+
+test('cap-fitted.glb matches authentic 59FIFTY high-crown and flat-brim proportions', () => {
+  const bounds = name => {
+    const mesh = gltf.meshes.find(m => m.name === name);
+    assert.ok(mesh, `missing mesh ${name}`);
+    const acc = gltf.accessors[mesh.primitives[0].attributes.POSITION];
+    return {min: acc.min, max: acc.max};
+  };
+  let crownMinX = Infinity, crownMaxX = -Infinity, crownMinY = Infinity, crownMaxY = -Infinity;
+  for (let i = 1; i <= 6; i++) {
+    const b = bounds(`crown_panel_${i}`);
+    crownMinX = Math.min(crownMinX, b.min[0]);
+    crownMaxX = Math.max(crownMaxX, b.max[0]);
+    crownMinY = Math.min(crownMinY, b.min[1]);
+    crownMaxY = Math.max(crownMaxY, b.max[1]);
+  }
+  const crownW = crownMaxX - crownMinX;
+  const crownH = crownMaxY - crownMinY;
+  const hwRatio = crownH / crownW;
+  assert.ok(hwRatio >= 0.74 && hwRatio <= 0.86, `expected authentic high-crown H/W ratio in [0.74, 0.86], got ${hwRatio.toFixed(3)}`);
+
+  const brim = bounds('brim');
+  const under = bounds('underbrim');
+  // Underbrim sits flush with the crown base hem (no awkward sag below the crown)
+  assert.ok(under.min[1] >= crownMinY - 0.015, `underbrim minY (${under.min[1]}) should sit flush with crown minY (${crownMinY})`);
+  // Flat visor top stays nearly level across its length
+  assert.ok(brim.max[1] - brim.min[1] < 0.035, `flat brim top vertical spread should stay tight, got ${(brim.max[1] - brim.min[1]).toFixed(4)}`);
+});
+
