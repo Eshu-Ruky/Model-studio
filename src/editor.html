@@ -247,6 +247,36 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 .lb-state{margin:var(--s4);text-align:center;color:var(--mute)}
 .lb-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s3);border-top:1px solid var(--line);background:var(--surface)}
 .lb-foot .sub{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-xs)}
+.lb-year-row{display:flex;align-items:center;gap:6px;padding:var(--s2) var(--s3) 0;flex:none}
+.lb-year-lbl{font:600 11px var(--font-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.lb-year-in{width:76px;height:34px;border:1px solid var(--line);border-radius:var(--r-sm);padding:0 8px;background:var(--surface-2);color:var(--ink);font:500 var(--text-xs) var(--font-mono);font-variant-numeric:tabular-nums}
+.lb-year-in::placeholder{color:var(--dim)}
+.lb-year-dash{color:var(--dim);font-size:var(--text-xs)}
+.lb-year-clear{min-height:30px;padding:0 9px;font-size:var(--text-xs);border-radius:var(--r-pill);background:transparent;border:1px solid var(--line);color:var(--mute);margin-left:auto}
+.lb-year-clear:hover{color:var(--ink);border-color:var(--line-strong)}
+.lb-decades{display:flex;gap:5px;padding:var(--s2) var(--s3) 0;overflow-x:auto;scrollbar-width:none;flex:none}
+.lb-decades button{flex:none;min-height:28px;border-radius:var(--r-pill);font:500 11px var(--font-mono);padding:0 9px;background:var(--surface-2);border:1px solid var(--line);color:var(--mute)}
+.lb-decades button:hover{color:var(--ink);border-color:var(--line-strong)}
+.lb-decades button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.lb-filter-btn{display:none;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--line);color:var(--ink);font-size:var(--text-xs);font-weight:500;margin-left:auto}
+.lb-filter-btn[data-active=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.lb-filter-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--acc);color:#090a0e;font:700 11px var(--font-mono)}
+#lbFilterBackdrop{position:fixed;inset:0;background:rgba(5,6,9,.64);backdrop-filter:blur(4px);z-index:10}
+#lbFilterSheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-height:min(76vh,540px);display:flex;flex-direction:column;background:rgba(16,18,24,.97);backdrop-filter:blur(22px) saturate(140%);border-top:1px solid var(--line-strong);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.6)}
+#lbFilterSheet[hidden],#lbFilterBackdrop[hidden]{display:none}
+.lb-fs-handle{width:38px;height:4px;border-radius:99px;background:var(--line-strong);margin:10px auto 2px;flex:none}
+.lb-fs-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4) var(--s3);border-bottom:1px solid var(--line)}
+.lb-fs-head h3{margin:0;font-size:var(--text-md);flex:1}
+.lb-fs-body{overflow-y:auto;flex:1;padding:var(--s3) var(--s4);display:flex;flex-direction:column;gap:var(--s4);overscroll-behavior:contain}
+.lb-fs-group{display:flex;flex-direction:column;gap:var(--s2)}
+.lb-fs-lbl{font:600 11px var(--font-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.lb-fs-years{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--s2)}
+.lb-fs-years input{height:var(--tap);border:1px solid var(--line);border-radius:var(--r-md);padding:0 var(--s3);background:var(--surface-2);color:var(--ink);font:500 var(--text-sm) var(--font-mono);width:100%}
+.lb-fs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lb-fs-chips button{min-height:36px;border-radius:var(--r-pill);font-size:var(--text-xs);padding:0 var(--s3);background:var(--surface-2);border:1px solid var(--line);color:var(--mute)}
+.lb-fs-chips button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.lb-fs-foot{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
+.lb-fs-foot .pri{flex:1}
 
 /* ---- toast ---- */
 #toast{position:fixed;left:50%;top:calc(var(--topbar-h) + var(--s3));transform:translate(-50%,-10px);background:var(--surface-3);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);padding:9px 18px;border-radius:var(--r-pill);font-size:var(--text-sm);opacity:0;transition:opacity .22s var(--ease),transform .22s var(--ease);pointer-events:none;z-index:12;max-width:90vw}
@@ -270,7 +300,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 .cw-btn:hover{color:var(--ink);border-color:var(--line-strong)}
 .cw-btn i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 
-@media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .2s var(--ease)}@keyframes lbIn{from{opacity:0;transform:translateX(-8px)}}}
+@media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .2s var(--ease)}@keyframes lbIn{from{opacity:0;transform:translateX(-8px)}}#lbFilterSheet{animation:lbSheetIn .22s var(--ease)}@keyframes lbSheetIn{from{opacity:0;transform:translateY(24px)}}}
 @media(prefers-reduced-motion:reduce){#toast,button,.btn,.tile{transition:none}}
 @media(max-width:900px){
   body{display:block;overflow:auto;height:auto}
@@ -283,6 +313,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
   #sheet{height:auto;border-left:0;border-top:1px solid var(--line)}
   .sheet-tabs{position:sticky;top:calc(var(--topbar-h) + 52vh);z-index:3}
   #lb{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:min(56vh,560px);border-radius:var(--r-xl) var(--r-xl) 0 0;z-index:9}
+  body.lb-open #stage{z-index:8}
+  .lb-filters-desktop,#lbEra{display:none}
+  .lb-filter-btn{display:inline-flex}
 }
 @media(max-width:480px){
   #hint{display:none}
@@ -402,12 +435,62 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
         <div class="lb-scroll"><div class="tgrid" id="lbTeamGrid"></div></div>
       </div>
       <div id="lbTeam" hidden>
-        <div class="lb-crumb"><button class="ghost" id="lbBack">← All teams</button><select id="lbEra" aria-label="Team name and years"></select></div>
-        <div class="pills" id="lbKinds" role="group" aria-label="Logo type"></div>
+        <div class="lb-crumb">
+          <button class="ghost" id="lbBack">← All teams</button>
+          <select id="lbEra" aria-label="Team name and years"></select>
+          <button class="lb-filter-btn" id="lbFilterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="lbFilterSheet">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span>Filters</span>
+            <span class="lb-filter-badge" id="lbFilterBadge" hidden>0</span>
+          </button>
+        </div>
+        <div class="lb-filters-desktop" id="lbFiltersDesktop">
+          <div class="lb-year-row" id="lbYearRow">
+            <span class="lb-year-lbl">Years</span>
+            <input class="lb-year-in" id="lbYearFrom" type="number" inputmode="numeric" placeholder="From" aria-label="From season year">
+            <span class="lb-year-dash">–</span>
+            <input class="lb-year-in" id="lbYearTo" type="number" inputmode="numeric" placeholder="To" aria-label="To season year">
+            <button class="lb-year-clear" id="lbYearClear" type="button" hidden>Clear</button>
+          </div>
+          <div class="lb-decades" id="lbDecades" role="group" aria-label="Year presets"></div>
+          <div class="pills" id="lbKinds" role="group" aria-label="Logo type"></div>
+        </div>
         <div class="lb-scroll" id="lbLogoScroll"><div id="lbLogos"></div></div>
       </div>
       <p class="lb-state" id="lbState" hidden></p>
       <div class="lb-foot"><span class="sub" id="lbPicked"></span><button class="pri" id="lbDone">Done</button></div>
+    </div>
+
+    <div id="lbFilterBackdrop" hidden></div>
+    <div id="lbFilterSheet" role="dialog" aria-modal="true" aria-labelledby="lbFilterTitle" hidden>
+      <div class="lb-fs-handle" aria-hidden="true"></div>
+      <div class="lb-fs-head">
+        <h3 id="lbFilterTitle">Filter logos</h3>
+        <button class="ghost" id="lbFilterReset" type="button">Reset</button>
+        <button class="icon" id="lbFilterClose" type="button" aria-label="Close filters">✕</button>
+      </div>
+      <div class="lb-fs-body">
+        <div class="lb-fs-group" id="lbSheetEraGroup">
+          <label class="lb-fs-lbl" for="lbSheetEra">Team name / Era</label>
+          <select id="lbSheetEra" aria-label="Team name and years"></select>
+        </div>
+        <div class="lb-fs-group">
+          <span class="lb-fs-lbl">Season / Year range</span>
+          <div class="lb-fs-years">
+            <input id="lbSheetYearFrom" type="number" inputmode="numeric" placeholder="From" aria-label="From season year">
+            <span class="lb-year-dash">–</span>
+            <input id="lbSheetYearTo" type="number" inputmode="numeric" placeholder="To" aria-label="To season year">
+          </div>
+          <div class="lb-fs-chips" id="lbSheetDecades" role="group" aria-label="Year presets"></div>
+        </div>
+        <div class="lb-fs-group">
+          <span class="lb-fs-lbl">Logo type</span>
+          <div class="lb-fs-chips" id="lbSheetKinds" role="group" aria-label="Logo type"></div>
+        </div>
+      </div>
+      <div class="lb-fs-foot">
+        <button class="pri" id="lbFilterApply" type="button">Show logos</button>
+      </div>
     </div>
   </div>
 
@@ -1713,9 +1796,75 @@ function faceBack(){
   orbitToDir(new THREE.Vector3(-cap.fwd.x, 0, -cap.fwd.z));
 }
 
+// <logo-filter> pure functions, no DOM: tests/logo-filter.test.mjs runs this block in Node
+const YEAR_PRESETS = [
+  {id:'all',   label:'All years', from:null, to:null},
+  {id:'2020s', label:'2020s',     from:2020, to:null},
+  {id:'2010s', label:'2010s',     from:2010, to:2019},
+  {id:'2000s', label:'2000s',     from:2000, to:2009},
+  {id:'1990s', label:'1990s',     from:1990, to:1999},
+  {id:'retro', label:'Pre-1990',  from:null, to:1989},
+];
+function parseYearInput(v){
+  if (v === '' || v == null) return null;
+  const n = typeof v === 'number' ? v : Number(String(v).trim());
+  if (!Number.isInteger(n) || n < 1800 || n > 2100) return null;
+  return n;
+}
+function normalizeYearRange(from, to){
+  const a = parseYearInput(from), b = parseYearInput(to);
+  if (a != null && b != null && a > b) return {from:b, to:a};
+  return {from:a, to:b};
+}
+function logoYearBounds(logos, nowYear = new Date().getFullYear()){
+  let min = Infinity, max = -Infinity;
+  for (const l of logos){
+    if (l.from != null){ min = Math.min(min, l.from); max = Math.max(max, l.from); }
+    if (l.to != null){ min = Math.min(min, l.to); max = Math.max(max, l.to); }
+    else if (l.from != null && !l.open){ max = Math.max(max, nowYear); }
+  }
+  return min <= max ? {min, max} : null;
+}
+function matchesYearRange(logo, from, to){
+  const r = normalizeYearRange(from, to);
+  if (r.from == null && r.to == null) return true;
+  if (logo.from == null && logo.to == null) return false;
+  const lFrom = logo.from ?? logo.to;
+  const lTo = logo.to != null ? logo.to : (logo.open ? lFrom : Infinity);
+  if (r.to != null && lFrom > r.to) return false;
+  if (r.from != null && lTo < r.from) return false;
+  return true;
+}
+function activeYearPreset(from, to){
+  const r = normalizeYearRange(from, to);
+  const hit = YEAR_PRESETS.find(p => p.from === r.from && p.to === r.to);
+  return hit ? hit.id : null;
+}
+function activeFilterCount({era = 'all', yearFrom = null, yearTo = null, kind = 'suggested'} = {}){
+  let n = 0;
+  if (era && era !== 'all') n++;
+  const r = normalizeYearRange(yearFrom, yearTo);
+  if (r.from != null || r.to != null) n++;
+  if (kind && kind !== 'suggested') n++;
+  return n;
+}
+function filterTeamLogos(logos, {era = 'all', eraKeyFn = l => l.as ? 'as:' + l.as : 't:' + l.team, yearFrom = null, yearTo = null, kind = 'suggested', wantSlot = 'front'} = {}){
+  const range = normalizeYearRange(yearFrom, yearTo);
+  const inEra = logos.filter(l => (era === 'all' || eraKeyFn(l) === era) && matchesYearRange(l, range.from, range.to));
+  const counts = new Map();
+  for (const l of inEra) counts.set(l.kind, (counts.get(l.kind) || 0) + 1);
+  const suggested = inEra.filter(l => l.slot === wantSlot);
+  const effectiveKind = kind !== 'suggested' && !counts.has(kind) ? 'suggested' : kind;
+  let shown = effectiveKind === 'suggested' ? suggested : inEra.filter(l => l.kind === effectiveKind);
+  let fellBack = false;
+  if (effectiveKind === 'suggested' && !suggested.length && inEra.length){ shown = inEra; fellBack = true; }
+  return {inFilter:inEra, counts, suggested, shown, effectiveKind, fellBack, range};
+}
+// </logo-filter>
+
 // ---- logo browser: teams -> one team's logos, grouped by kind ----
 let idx = null; // catalog indexed by franchise
-const lb = {slot:'front', league:'all', q:'', fr:null, kind:'suggested', era:'all', opener:null};
+const lb = {slot:'front', league:'all', q:'', fr:null, kind:'suggested', era:'all', yearFrom:null, yearTo:null, opener:null};
 const eraKey = l => l.as ? 'as:' + l.as : 't:' + l.team;
 function indexCatalog(){
   const teams = new Map(catalog.teams.map(t => [t.id, t])), frs = new Map();
@@ -1734,10 +1883,27 @@ function indexCatalog(){
   }
   idx.list.sort((a, b) => a.name.localeCompare(b.name));
 }
+function resetLogoFilters(){
+  lb.kind = 'suggested'; lb.era = 'all'; lb.yearFrom = null; lb.yearTo = null;
+}
+function openFilterSheet(){
+  if (!lb.fr) return;
+  $('lbFilterBackdrop').hidden = false;
+  $('lbFilterSheet').hidden = false;
+  $('lbFilterBtn').setAttribute('aria-expanded', 'true');
+  $('lbFilterClose').focus({preventScroll:true});
+}
+function closeFilterSheet(refocus = true){
+  if ($('lbFilterSheet').hidden) return;
+  $('lbFilterBackdrop').hidden = true;
+  $('lbFilterSheet').hidden = true;
+  $('lbFilterBtn').setAttribute('aria-expanded', 'false');
+  if (refocus) $('lbFilterBtn')?.focus({preventScroll:true});
+}
 function openBrowser(slot, opener){
-  lb.slot = slot; lb.opener = opener || null; lb.kind = 'suggested'; lb.era = 'all';
+  lb.slot = slot; lb.opener = opener || null; resetLogoFilters();
   const wasOpen = !$('lb').hidden;
-  $('lb').hidden = false; resize();
+  $('lb').hidden = false; document.body.classList.add('lb-open'); resize();
   if (!wasOpen){ lb.rotate = controls.autoRotate; controls.autoRotate = false; } // hold the cap still while choosing
   if (matchMedia('(max-width:900px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
   faceSlot(slot);
@@ -1753,7 +1919,8 @@ function startBrowser(){
   showState(null); renderBrowser(true);
 }
 function closeBrowser(refocus = true){
-  if ($('lb').hidden) return; $('lb').hidden = true; resize();
+  closeFilterSheet(false);
+  if ($('lb').hidden) return; $('lb').hidden = true; document.body.classList.remove('lb-open'); resize();
   controls.autoRotate = lb.rotate ?? $('auto').checked;
   requestRender();
   if (refocus) (document.querySelector(`.slot[data-slot="${lb.slot}"] [data-open]`) || lb.opener)?.focus();
@@ -1766,6 +1933,7 @@ function renderBrowser(focus){
   for (const b of document.querySelectorAll('.seg [role=tab]')) b.setAttribute('aria-selected', b.dataset.slot === lb.slot);
   $('lbTitle').textContent = 'Choose a ' + SLOT_TEXT[lb.slot].name.toLowerCase();
   if (!idx) return;
+  if (!lb.fr) closeFilterSheet(false);
   $('lbTeams').hidden = !!lb.fr; $('lbTeam').hidden = !lb.fr;
   if (lb.fr) renderTeam(); else renderTeams();
   renderPicked();
@@ -1792,29 +1960,78 @@ function renderTeam(){
     if (l.from != null) e.from = Math.min(e.from, l.from); if (l.to == null && !l.open) e.open = true; else e.to = Math.max(e.to, l.to ?? l.from ?? -Infinity); }
   const eraList = [...eras.values()].sort((a, b) => b.from - a.from);
   if (lb.era !== 'all' && !eras.has(lb.era)) lb.era = 'all';
+  const eraHtml = `<option value="all">${esc(f.name)}: all names</option>` + eraList.map(e => `<option value="${esc(e.k)}"${e.k === lb.era ? ' selected' : ''}>${esc(e.name)} (${e.from === Infinity ? '?' : e.from}${e.open ? '–' : e.to > e.from ? '–' + e.to : ''})</option>`).join('');
   $('lbEra').hidden = eraList.length < 2;
-  $('lbEra').innerHTML = `<option value="all">${esc(f.name)}: all names</option>` + eraList.map(e => `<option value="${esc(e.k)}"${e.k === lb.era ? ' selected' : ''}>${esc(e.name)} (${e.from === Infinity ? '?' : e.from}${e.open ? '–' : e.to > e.from ? '–' + e.to : ''})</option>`).join('');
-  const inEra = f.logos.filter(l => lb.era === 'all' || eraKey(l) === lb.era);
-  const counts = new Map(); for (const l of inEra) counts.set(l.kind, (counts.get(l.kind) || 0) + 1);
-  const kinds = [...counts.keys()].sort((a, b) => catalog.kinds[a].order - catalog.kinds[b].order);
+  $('lbEra').innerHTML = eraHtml;
+  $('lbSheetEraGroup').hidden = eraList.length < 2;
+  $('lbSheetEra').innerHTML = eraHtml;
+
+  const bounds = logoYearBounds(f.logos);
+  const phFrom = bounds ? String(bounds.min) : 'From', phTo = bounds ? String(bounds.max) : 'To';
+  for (const [el, val, ph] of [[$('lbYearFrom'), lb.yearFrom, phFrom], [$('lbYearTo'), lb.yearTo, phTo], [$('lbSheetYearFrom'), lb.yearFrom, phFrom], [$('lbSheetYearTo'), lb.yearTo, phTo]]){
+    el.placeholder = ph;
+    if (bounds){ el.min = String(bounds.min); el.max = String(bounds.max); }
+    const s = val == null ? '' : String(val);
+    if (document.activeElement !== el) el.value = s;
+  }
+  const hasYear = lb.yearFrom != null || lb.yearTo != null;
+  $('lbYearClear').hidden = !hasYear;
+  const presetId = activeYearPreset(lb.yearFrom, lb.yearTo);
+  const decadesHtml = YEAR_PRESETS.map(p => `<button type="button" data-preset="${esc(p.id)}" aria-pressed="${presetId === p.id}">${esc(p.label)}</button>`).join('');
+  $('lbDecades').innerHTML = decadesHtml;
+  $('lbSheetDecades').innerHTML = decadesHtml;
+
   const wantSlot = lb.slot === 'side' ? 'side' : 'front';
-  const suggested = inEra.filter(l => l.slot === wantSlot);
-  if (lb.kind !== 'suggested' && !counts.has(lb.kind)) lb.kind = 'suggested';
-  $('lbKinds').innerHTML = `<button data-kind="suggested" aria-pressed="${lb.kind === 'suggested'}">${wantSlot === 'front' ? 'Team logos' : 'Patches'} <small>${suggested.length}</small></button>`
-    + kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="${lb.kind === k}">${esc(catalog.kinds[k].label)} <small>${counts.get(k)}</small></button>`).join('');
-  let shownLogos = lb.kind === 'suggested' ? suggested : inEra.filter(l => l.kind === lb.kind), note = '';
-  if (lb.kind === 'suggested' && !suggested.length){ shownLogos = inEra; note = `<p class="empty">No ${wantSlot === 'front' ? 'team logos' : 'side patches'} for ${esc(f.name)}${lb.era === 'all' ? '' : ' in these years'}. Any of its logos can go here instead:</p>`; }
-  const groups = new Map(); for (const l of shownLogos) (groups.get(l.kind) ?? groups.set(l.kind, []).get(l.kind)).push(l);
+  const res = filterTeamLogos(f.logos, {era:lb.era, eraKeyFn:eraKey, yearFrom:lb.yearFrom, yearTo:lb.yearTo, kind:lb.kind, wantSlot});
+  lb.kind = res.effectiveKind;
+  const kinds = [...res.counts.keys()].sort((a, b) => catalog.kinds[a].order - catalog.kinds[b].order);
+  const kindsHtml = `<button type="button" data-kind="suggested" aria-pressed="${lb.kind === 'suggested'}">${wantSlot === 'front' ? 'Team logos' : 'Patches'} <small>${res.suggested.length}</small></button>`
+    + kinds.map(k => `<button type="button" data-kind="${esc(k)}" aria-pressed="${lb.kind === k}">${esc(catalog.kinds[k].label)} <small>${res.counts.get(k)}</small></button>`).join('');
+  $('lbKinds').innerHTML = kindsHtml;
+  $('lbSheetKinds').innerHTML = kindsHtml;
+
+  const fCount = activeFilterCount(lb);
+  $('lbFilterBtn').dataset.active = fCount > 0 ? 'true' : 'false';
+  $('lbFilterBadge').hidden = fCount === 0;
+  $('lbFilterBadge').textContent = String(fCount);
+  $('lbFilterApply').textContent = `Show ${res.shown.length} logo${res.shown.length === 1 ? '' : 's'}`;
+
+  let note = '';
+  if (res.fellBack){
+    note = `<p class="empty">No ${wantSlot === 'front' ? 'team logos' : 'side patches'} for ${esc(f.name)}${lb.era === 'all' && !hasYear ? '' : ' in these years'}. Any of its logos can go here instead:</p>`;
+  }
+  const groups = new Map(); for (const l of res.shown) (groups.get(l.kind) ?? groups.set(l.kind, []).get(l.kind)).push(l);
   const manyNames = eraList.length > 1 && lb.era === 'all';
-  $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + [...groups].sort((a, b) => catalog.kinds[a[0]].order - catalog.kinds[b[0]].order).map(([k, ls]) =>
-    `<div class="lb-group"><h3>${esc(catalog.kinds[k].label)}</h3><div class="lgrid">${ls.sort((a, b) => (b.from ?? -1) - (a.from ?? -1)).map(l =>
-      `<button class="tile" data-id="${l.id}" aria-pressed="${picks[lb.slot]?.id === l.id}" title="${esc(describe(l))}">${pic(l, describe(l))}<span>${esc(years(l) || 'Year unknown')}${manyNames ? `<small>${esc(logoTeam(l))}</small>` : ''}</span></button>`).join('')}</div></div>`).join('');
+  const body = groups.size
+    ? [...groups].sort((a, b) => catalog.kinds[a[0]].order - catalog.kinds[b[0]].order).map(([k, ls]) =>
+        `<div class="lb-group"><h3>${esc(catalog.kinds[k].label)}</h3><div class="lgrid">${ls.sort((a, b) => (b.from ?? -1) - (a.from ?? -1)).map(l =>
+          `<button class="tile" data-id="${l.id}" aria-pressed="${picks[lb.slot]?.id === l.id}" title="${esc(describe(l))}">${pic(l, describe(l))}<span>${esc(years(l) || 'Year unknown')}${manyNames ? `<small>${esc(logoTeam(l))}</small>` : ''}</span></button>`).join('')}</div></div>`).join('')
+    : `<p class="empty">No logos match this filter.${hasYear || lb.era !== 'all' ? ' <button type="button" class="ghost" id="lbResetEmpty">Reset filters</button>' : ''}</p>`;
+  $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + body;
 }
 function renderPicked(){
   const l = picks[lb.slot]; $('lbPicked').textContent = l ? `${SLOT_TEXT[lb.slot].name}: ${describe(l)}` : `No ${SLOT_TEXT[lb.slot].name.toLowerCase()} yet. Tap a logo to try it on.`;
 }
+function onYearInput(field, raw, commit){
+  const s = String(raw).trim();
+  if (s === ''){ lb[field] = null; renderTeam(); return; }
+  if (commit || s.length >= 4){
+    const y = parseYearInput(s);
+    if (y != null || commit){ lb[field] = y; renderTeam(); }
+  }
+}
+function applyYearPreset(id){
+  const p = YEAR_PRESETS.find(x => x.id === id); if (!p) return;
+  lb.yearFrom = p.from; lb.yearTo = p.to;
+  renderTeam();
+  $('lbLogoScroll').scrollTop = 0;
+}
 $('lbClose').onclick = $('lbDone').onclick = () => closeBrowser();
 $('lb').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); closeBrowser(); } });
+$('lbFilterSheet').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); closeFilterSheet(); } });
+$('lbFilterBtn').onclick = () => openFilterSheet();
+$('lbFilterBackdrop').onclick = $('lbFilterClose').onclick = $('lbFilterApply').onclick = () => closeFilterSheet();
+$('lbFilterReset').onclick = () => { resetLogoFilters(); renderTeam(); $('lbLogoScroll').scrollTop = 0; };
 document.querySelector('.seg').onclick = e => { const b = e.target.closest('[role=tab]'); if (b && b.dataset.slot !== lb.slot){ lb.slot = b.dataset.slot; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); } };
 document.querySelector('.seg').onkeydown = e => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
@@ -1824,11 +2041,18 @@ document.querySelector('.seg').onkeydown = e => {
 };
 $('lbQ').oninput = e => { lb.q = e.target.value; renderTeams(); };
 $('lbLeagues').onclick = e => { const b = e.target.closest('[data-league]'); if (b){ lb.league = b.dataset.league; renderTeams(); } };
-$('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; lb.kind = 'suggested'; lb.era = 'all'; renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
-$('lbBack').onclick = () => { const from = lb.fr; lb.fr = null; renderBrowser(); $('lbTeamGrid').querySelector(`[data-fr="${from}"]`)?.focus({preventScroll:false}); };
-$('lbEra').onchange = e => { lb.era = e.target.value; renderTeam(); };
-$('lbKinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b){ lb.kind = b.dataset.kind; renderTeam(); $('lbLogoScroll').scrollTop = 0; } };
+$('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; resetLogoFilters(); renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
+$('lbBack').onclick = () => { const from = lb.fr; lb.fr = null; closeFilterSheet(false); renderBrowser(); $('lbTeamGrid').querySelector(`[data-fr="${from}"]`)?.focus({preventScroll:false}); };
+$('lbEra').onchange = $('lbSheetEra').onchange = e => { lb.era = e.target.value; renderTeam(); };
+$('lbYearFrom').oninput = $('lbSheetYearFrom').oninput = e => onYearInput('yearFrom', e.target.value, false);
+$('lbYearFrom').onchange = $('lbSheetYearFrom').onchange = e => onYearInput('yearFrom', e.target.value, true);
+$('lbYearTo').oninput = $('lbSheetYearTo').oninput = e => onYearInput('yearTo', e.target.value, false);
+$('lbYearTo').onchange = $('lbSheetYearTo').onchange = e => onYearInput('yearTo', e.target.value, true);
+$('lbYearClear').onclick = () => { lb.yearFrom = null; lb.yearTo = null; renderTeam(); };
+$('lbDecades').onclick = $('lbSheetDecades').onclick = e => { const b = e.target.closest('[data-preset]'); if (b) applyYearPreset(b.dataset.preset); };
+$('lbKinds').onclick = $('lbSheetKinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b){ lb.kind = b.dataset.kind; renderTeam(); $('lbLogoScroll').scrollTop = 0; } };
 $('lbLogos').onclick = e => {
+  if (e.target.id === 'lbResetEmpty'){ resetLogoFilters(); renderTeam(); return; }
   const b = e.target.closest('[data-id]'); if (!b) return;
   const l = catalog.logos.find(x => x.id === +b.dataset.id), off = picks[lb.slot]?.id === l.id; // tapping the picked logo again takes it off
   setPick(lb.slot, off ? null : l);
