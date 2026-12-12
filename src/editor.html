@@ -337,7 +337,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 
 /* ---- floating glass logo browser ---- */
 #lb{position:absolute;z-index:6;top:var(--s3);left:84px;bottom:84px;width:min(440px,calc(100% - var(--sheet-w) - 116px));display:flex;flex-direction:column;background:rgba(16,18,24,.94);backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--line-strong);border-radius:var(--r-xl);box-shadow:var(--shadow);overflow:hidden}
-#lb>div:not(.lb-head):not(.lb-foot){display:flex;flex-direction:column;min-height:0;flex:1}
+#lb>div:not(.lb-brand):not(.lb-head):not(.lb-foot){display:flex;flex-direction:column;min-height:0;flex:1}
 .lb-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) 0}
 .seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
 .seg button{border:0;background:transparent;min-height:34px;font-size:var(--text-xs);color:var(--mute);border-radius:9px}
@@ -404,6 +404,85 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 #toast{position:fixed;left:50%;top:calc(var(--topbar-h) + var(--s3));transform:translate(-50%,-10px);background:var(--surface-3);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);padding:9px 18px;border-radius:var(--r-pill);font-size:var(--text-sm);opacity:0;transition:opacity .22s var(--ease),transform .22s var(--ease);pointer-events:none;z-index:16;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ---- split-view Patch Studio mode ---- */
+body.lb-open #sheet,body.lb-open #rail{opacity:0;pointer-events:none;visibility:hidden}
+body.lb-open #lb{
+  top:var(--s3);left:var(--s3);bottom:var(--s3);
+  width:min(540px,46vw);border-radius:var(--r-xl);
+}
+body.lb-open #hudWrap,body.lb-open #turntableDial{
+  left:calc(50% + min(540px,46vw) / 2);
+  transform:translateX(-50%);
+  max-width:calc(100% - min(540px,46vw) - 40px);
+}
+#patchPreviewBar{
+  position:absolute;top:var(--s3);right:var(--s4);z-index:6;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 10px 8px 12px;border-radius:var(--r-xl);
+  background:rgba(16,18,24,.90);backdrop-filter:blur(20px) saturate(140%);
+  border:1px solid var(--line-strong);box-shadow:var(--shadow);
+  max-width:calc(100% - min(540px,46vw) - 36px);
+}
+.ps-slots{display:flex;align-items:center;gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-pill)}
+.ps-slot{min-height:32px;height:32px;padding:0 12px;border-radius:var(--r-pill);border:0;background:transparent;color:var(--mute);font-size:12px;font-weight:500}
+.ps-slot:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.ps-slot[aria-pressed=true]{background:var(--surface-3);color:var(--acc);font-weight:600}
+.ps-cur{display:flex;align-items:center;gap:8px;min-width:0;max-width:210px}
+.ps-cur img{width:28px;height:28px;object-fit:contain;border-radius:6px;background:rgba(255,255,255,.06);padding:2px;flex:none}
+.ps-cur span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-apply{min-height:34px;height:34px;padding:0 14px;border-radius:var(--r-pill);font-size:12.5px}
+.lb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:var(--s3) var(--s3) 0}
+.lb-brand-title{font:700 15px/1 var(--font-display);letter-spacing:-.02em;color:var(--ink);display:flex;align-items:center;gap:8px}
+.lb-brand-tag{font:600 10px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:var(--r-pill);background:var(--acc-soft);color:var(--acc);border:1px solid rgba(197,248,42,.24)}
+
+/* ---- My Projects full-workspace overlay ---- */
+#projectsOverlay{
+  position:absolute;inset:0;z-index:10;
+  background:rgba(9,10,14,.95);backdrop-filter:blur(22px) saturate(130%);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.proj-head{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;
+  padding:var(--s4) var(--s6);border-bottom:1px solid var(--line);background:var(--surface);
+}
+.proj-title-wrap{display:flex;align-items:center;gap:10px}
+.proj-title-wrap h2{margin:0;font-size:19px}
+.proj-count{font:600 11px/1 var(--font-mono);color:var(--acc);padding:4px 9px;border-radius:var(--r-pill);background:var(--acc-soft);border:1px solid rgba(197,248,42,.24)}
+.proj-save-bar{display:flex;align-items:center;gap:8px;flex:1;max-width:440px;min-width:240px}
+.proj-save-bar input{flex:1;height:38px}
+.proj-save-bar button{min-height:38px;height:38px;white-space:nowrap}
+.proj-body{flex:1;overflow-y:auto;padding:var(--s6);overscroll-behavior:contain}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;max-width:1240px;margin:0 auto}
+.proj-card{
+  display:flex;flex-direction:column;border-radius:var(--r-xl);overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  transition:border-color .16s var(--ease),transform .16s var(--ease);
+}
+.proj-card:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+.proj-thumb{
+  position:relative;aspect-ratio:4/3;background:radial-gradient(100% 90% at 50% 40%,var(--stage-top),var(--stage-bot));
+  display:grid;place-items:center;overflow:hidden;border-bottom:1px solid var(--line);
+}
+.proj-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.proj-style{
+  position:absolute;top:10px;left:10px;
+  font:600 10.5px/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;
+  padding:5px 8px;border-radius:var(--r-pill);background:rgba(16,18,24,.82);color:var(--ink);border:1px solid var(--line);
+}
+.proj-info{padding:14px 16px 12px;display:flex;flex-direction:column;gap:4px}
+.proj-name{font:600 15px/1.25 var(--font-display);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj-date{font:500 11.5px/1 var(--font-mono);color:var(--dim)}
+.proj-actions{display:flex;align-items:center;gap:6px;padding:0 14px 14px}
+.proj-actions .pri{flex:1;min-height:34px;height:34px;font-size:12.5px}
+.proj-actions button:not(.pri){min-height:34px;height:34px;padding:0 10px;font-size:12px}
+.proj-actions .proj-del:hover{color:var(--danger);border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.1)}
+.proj-empty{
+  max-width:440px;margin:64px auto;text-align:center;padding:36px 28px;
+  border-radius:var(--r-xl);border:1px dashed var(--line-strong);background:var(--surface);
+}
+.proj-empty h3{font-size:18px;margin-bottom:8px}
+.proj-empty p{color:var(--mute);font-size:13.5px;margin-bottom:20px}
+
 @media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .2s var(--ease)}@keyframes lbIn{from{opacity:0;transform:translateX(-8px)}}#lbFilterSheet{animation:lbSheetIn .22s var(--ease)}@keyframes lbSheetIn{from{opacity:0;transform:translateY(24px)}}}
 @media(prefers-reduced-motion:reduce){#toast,button,.btn,.tile{transition:none}}
 @media(max-width:900px){
@@ -414,13 +493,18 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
   #stage{position:sticky;top:var(--topbar-h);height:52vh;min-height:320px;z-index:2}
   #turntableDial{transform:translateX(-50%);bottom:64px;width:min(320px,76vw)}
   #hudWrap{transform:translateX(-50%);max-width:calc(100% - 24px)}
+  body.lb-open #hudWrap,body.lb-open #turntableDial{left:50%;max-width:calc(100% - 24px)}
+  #patchPreviewBar{top:8px;right:8px;left:8px;max-width:none;justify-content:space-between}
   #rail{display:none}
   #sheet{position:relative;top:auto;right:auto;bottom:auto;width:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none}
   #viewerSettingsPop{position:fixed;top:calc(var(--topbar-h) + 8px);right:12px;left:12px;width:auto;max-height:72vh}
-  #lb{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:min(58vh,560px);border-radius:var(--r-xl) var(--r-xl) 0 0;z-index:9}
+  #lb,body.lb-open #lb{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:min(58vh,560px);border-radius:var(--r-xl) var(--r-xl) 0 0;z-index:9}
   body.lb-open #stage{z-index:8}
   .lb-filters-desktop,#lbEra{display:none}
   .lb-filter-btn{display:inline-flex}
+  #projectsOverlay{position:fixed;top:var(--topbar-h);left:0;right:0;bottom:0;z-index:12}
+  .proj-head{padding:var(--s3)}
+  .proj-body{padding:var(--s3)}
 }
 @media(max-width:480px){
   #hint{display:none}
@@ -453,6 +537,10 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
     </button>
     <button class="top-icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+    </button>
+    <button id="btnQuickSave" type="button" title="Save to My Projects">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span>Save</span>
     </button>
     <button class="btn-settings" id="btnViewerSettings" type="button" aria-expanded="false" aria-controls="viewerSettingsPop" title="3D Viewer Settings">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -566,15 +654,28 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
       </div>
     </div>
 
+    <div id="patchPreviewBar" role="region" aria-label="Patch Studio 3D preview controls" hidden>
+      <div class="ps-slots" role="group" aria-label="Cap placement slot">
+        <button class="ps-slot" type="button" data-pslot="front" aria-pressed="true">Front</button>
+        <button class="ps-slot" type="button" data-pslot="side" aria-pressed="false">Side</button>
+        <button class="ps-slot" type="button" data-pslot="back" aria-pressed="false">Rear</button>
+      </div>
+      <div class="ps-cur" id="psCur"><span>No patch on Front</span></div>
+      <button class="pri ps-apply" id="psApply" type="button">Apply Patch</button>
+    </div>
+
     <div id="lb" role="dialog" aria-modal="false" aria-labelledby="lbTitle" hidden>
+      <div class="lb-brand">
+        <span class="lb-brand-title">Patch Studio <span class="lb-brand-tag">Live 3D</span></span>
+        <button class="icon" id="lbClose" aria-label="Close Patch Studio">✕</button>
+      </div>
       <div class="lb-head">
         <h2 id="lbTitle" class="vh">Choose a logo</h2>
         <div class="seg" role="tablist" aria-label="Where on the cap">
           <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front</button>
           <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side</button>
-          <button role="tab" id="lbTabBack" data-slot="back" aria-selected="false">Back</button>
+          <button role="tab" id="lbTabBack" data-slot="back" aria-selected="false">Rear</button>
         </div>
-        <button class="icon" id="lbClose" aria-label="Close logo browser">✕</button>
       </div>
       <div id="lbTeams">
         <label class="search"><span class="vh">Search teams</span><input type="search" id="lbQ" placeholder="Search teams, incl. past names" autocomplete="off"></label>
@@ -792,6 +893,28 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 
     <footer class="credit"><span>Cap Studio</span><span>Logos: <a href="https://www.sportslogos.net/">SportsLogos.net</a></span></footer>
   </aside>
+
+  <section id="projectsOverlay" role="dialog" aria-modal="false" aria-labelledby="projTitle" hidden>
+    <div class="proj-head">
+      <div class="proj-title-wrap">
+        <h2 id="projTitle">My Projects</h2>
+        <span class="proj-count" id="projCount">0 saved</span>
+      </div>
+      <form class="proj-save-bar" id="projSaveForm">
+        <input type="text" id="projNameInput" placeholder="Name your current cap design…" maxlength="80" aria-label="Project name">
+        <button class="pri" id="btnSaveProject" type="submit">Save Current Cap</button>
+      </form>
+      <button class="ghost" id="projClose" type="button">← Back to Studio</button>
+    </div>
+    <div class="proj-body">
+      <div class="proj-grid" id="projGrid"></div>
+      <div class="proj-empty" id="projEmpty" hidden>
+        <h3>No saved cap designs yet</h3>
+        <p>Save your current 59FIFTY or Snapback design locally in your browser with a live 3D thumbnail so you can reopen, duplicate, and iterate anytime.</p>
+        <button class="pri" id="btnEmptySave" type="button">Save Current Cap</button>
+      </div>
+    </div>
+  </section>
 </main>
 <div id="toast" role="status"></div>
 <script type="module">
@@ -1072,9 +1195,9 @@ shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const stage = $('stage');
 function resize(){
   const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const sheetEl = $('sheet'), sheetFloat = sheetEl && getComputedStyle(sheetEl).position === 'absolute';
-  const rightCover = sheetFloat ? sheetEl.offsetWidth + 24 : 0;
   const lbEl = document.getElementById('lb'), open = lbEl && !lbEl.hidden, side = open && getComputedStyle(lbEl).position === 'absolute';
+  const sheetEl = $('sheet'), sheetFloat = sheetEl && getComputedStyle(sheetEl).position === 'absolute';
+  const rightCover = (sheetFloat && !(open && side)) ? sheetEl.offsetWidth + 24 : 0;
   const leftCover = side ? lbEl.offsetLeft + lbEl.offsetWidth + 16 : 0;
   const under = open && !side ? Math.max(0, stage.getBoundingClientRect().bottom - lbEl.getBoundingClientRect().top) : 0;
   const netShiftX = (rightCover - leftCover) / 2;
@@ -1606,10 +1729,10 @@ function setTab(name){
   $('navProjects').classList.remove('on');
 }
 for (const b of document.querySelectorAll('.sheet-tab, .rail-btn')) b.addEventListener('click', () => setTab(b.dataset.tab));
-$('navStudio').onclick = () => { if (!$('lb').hidden) closeBrowser(false); setTab('design'); };
-$('navPatches').onclick = () => { setTab('logos'); if (cap && $('lb').hidden) openBrowser('front', $('navPatches')); };
-$('navProjects').onclick = () => toast('My Projects coming in Phase 3');
-$('topExport').onclick = () => setTab('export');
+$('navStudio').onclick = () => { closeProjects(); if (!$('lb').hidden) closeBrowser(false); setTab('design'); };
+$('navPatches').onclick = () => { closeProjects(); setTab('logos'); if (cap && $('lb').hidden) openBrowser('front', $('navPatches')); };
+$('navProjects').onclick = () => openProjects();
+$('topExport').onclick = () => { closeProjects(); if (!$('lb').hidden) closeBrowser(false); setTab('export'); };
 $('hudSpin').onclick = () => { $('auto').checked = !$('auto').checked; syncScene(); };
 $('hudWire').onclick = () => applyWireframe(!wireOn);
 $('hudReset').onclick = () => { faceRun++; controls.target.set(0, modelH / 2, 0); camera.position.set(0, modelH * 0.7, 4.6); controls.update(); requestRender(); };
@@ -2481,9 +2604,13 @@ function closeFilterSheet(refocus = true){
   if (refocus) $('lbFilterBtn')?.focus({preventScroll:true});
 }
 function openBrowser(slot, opener){
+  closeProjects();
   lb.slot = slot; lb.opener = opener || null; resetLogoFilters();
   const wasOpen = !$('lb').hidden;
-  $('lb').hidden = false; document.body.classList.add('lb-open'); resize();
+  $('lb').hidden = false; $('patchPreviewBar').hidden = false;
+  document.body.classList.add('lb-open');
+  $('navStudio').classList.remove('on'); $('navPatches').classList.add('on'); $('navProjects').classList.remove('on');
+  resize();
   if (!wasOpen){ lb.rotate = controls.autoRotate; controls.autoRotate = false; } // hold the cap still while choosing
   if (matchMedia('(max-width:900px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
   faceSlot(slot);
@@ -2500,7 +2627,12 @@ function startBrowser(){
 }
 function closeBrowser(refocus = true){
   closeFilterSheet(false);
-  if ($('lb').hidden) return; $('lb').hidden = true; document.body.classList.remove('lb-open'); resize();
+  if ($('lb').hidden) return;
+  $('lb').hidden = true; $('patchPreviewBar').hidden = true;
+  document.body.classList.remove('lb-open');
+  $('navStudio').classList.toggle('on', activeTab !== 'logos');
+  $('navPatches').classList.toggle('on', activeTab === 'logos');
+  resize();
   controls.autoRotate = lb.rotate ?? $('auto').checked;
   requestRender();
   if (refocus) (document.querySelector(`.slot[data-slot="${lb.slot}"] [data-open]`) || lb.opener)?.focus();
@@ -2590,8 +2722,24 @@ function renderTeam(){
   $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + body;
 }
 function renderPicked(){
-  const l = picks[lb.slot]; $('lbPicked').textContent = l ? `${SLOT_TEXT[lb.slot].name}: ${describe(l)}` : `No ${SLOT_TEXT[lb.slot].name.toLowerCase()} yet. Tap a logo to try it on.`;
+  const l = picks[lb.slot];
+  const slotLabel = lb.slot === 'back' ? 'Rear' : lb.slot === 'side' ? 'Side' : 'Front';
+  $('lbPicked').textContent = l ? `${SLOT_TEXT[lb.slot].name}: ${describe(l)}` : `No ${SLOT_TEXT[lb.slot].name.toLowerCase()} yet. Tap a logo to try it on.`;
+  for (const b of document.querySelectorAll('#patchPreviewBar [data-pslot]'))
+    b.setAttribute('aria-pressed', String(b.dataset.pslot === lb.slot));
+  $('psCur').innerHTML = l
+    ? `<img src="${esc(l.src)}" alt=""><span>${esc(describe(l))}</span>`
+    : `<span>No patch on ${slotLabel}</span>`;
 }
+$('patchPreviewBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-pslot]');
+  if (b){ lb.slot = b.dataset.pslot; faceSlot(lb.slot); renderBrowser(false); }
+});
+$('psApply').onclick = () => {
+  closeBrowser(false);
+  setTab('logos');
+  toast('Patch applied to cap');
+};
 function onYearInput(field, raw, commit){
   const s = String(raw).trim();
   if (s === ''){ lb[field] = null; renderTeam(); return; }
@@ -2759,6 +2907,258 @@ $('exHtml').onclick = async () => {
 };
 $('copyEmbed').onclick = async () => { try { await navigator.clipboard.writeText($('embed').textContent); toast('Embed code copied'); } catch { toast('Select the code below and copy it'); } };
 
+// ---------- My Projects (IndexedDB with localStorage fallback + live 3D thumbnail capture) ----------
+// <my-projects> pure functions, no DOM: tests/projects.test.mjs runs this block in Node
+function makeProjectRecord({id, name, style, thumb, state, now = Date.now()}){
+  const cleanName = String(name || '').trim().slice(0, 80) || (style === 'cap' ? 'Snapback Cap' : '59FIFTY Cap');
+  return {
+    id: String(id || ('proj_' + now + '_' + Math.random().toString(36).slice(2, 7))),
+    name: cleanName,
+    style: style === 'cap' ? 'cap' : 'fitted',
+    updatedAt: Number.isFinite(+now) ? +now : Date.now(),
+    thumb: typeof thumb === 'string' && thumb.startsWith('data:image/') ? thumb : null,
+    state: state || {},
+  };
+}
+function upsertProject(list, record){
+  const out = (list || []).filter(p => p && p.id !== record.id);
+  out.push(record);
+  return out.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+function duplicateProject(list, id, newId, now = Date.now()){
+  const src = (list || []).find(p => p && p.id === id);
+  if (!src) return {list: list || [], copy: null};
+  const copy = makeProjectRecord({
+    id: newId || ('proj_' + now + '_' + Math.random().toString(36).slice(2, 7)),
+    name: (src.name + ' (Copy)').slice(0, 80),
+    style: src.style,
+    thumb: src.thumb,
+    state: JSON.parse(JSON.stringify(src.state || {})),
+    now,
+  });
+  return {list: upsertProject(list, copy), copy};
+}
+function renameProject(list, id, newName, now = Date.now()){
+  const clean = String(newName || '').trim().slice(0, 80);
+  if (!clean) return list || [];
+  return (list || []).map(p => p && p.id === id ? {...p, name:clean, updatedAt:now} : p)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+function deleteProject(list, id){
+  return (list || []).filter(p => p && p.id !== id);
+}
+// </my-projects>
+
+const PROJ_LS_KEY = 'cap_studio_projects_v1';
+const PROJ_DB_NAME = 'cap_studio_db', PROJ_STORE = 'projects';
+function openProjDB(){
+  return new Promise((ok, no) => {
+    if (typeof indexedDB === 'undefined') return no(new Error('no idb'));
+    const req = indexedDB.open(PROJ_DB_NAME, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(PROJ_STORE)) req.result.createObjectStore(PROJ_STORE, {keyPath:'id'}); };
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => no(req.error);
+  });
+}
+const ProjectStore = {
+  async list(){
+    try {
+      const db = await openProjDB();
+      return await new Promise((ok, no) => {
+        const tx = db.transaction(PROJ_STORE, 'readonly'), req = tx.objectStore(PROJ_STORE).getAll();
+        req.onsuccess = () => ok((req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
+        req.onerror = () => no(req.error);
+      });
+    } catch {
+      try { return JSON.parse(localStorage.getItem(PROJ_LS_KEY) || '[]').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
+      catch { return []; }
+    }
+  },
+  async put(rec){
+    try {
+      const db = await openProjDB();
+      await new Promise((ok, no) => {
+        const tx = db.transaction(PROJ_STORE, 'readwrite');
+        tx.objectStore(PROJ_STORE).put(rec);
+        tx.oncomplete = () => ok();
+        tx.onerror = () => no(tx.error);
+      });
+    } catch {
+      const list = upsertProject(await this.list(), rec);
+      try { localStorage.setItem(PROJ_LS_KEY, JSON.stringify(list)); } catch {}
+    }
+  },
+  async remove(id){
+    try {
+      const db = await openProjDB();
+      await new Promise((ok, no) => {
+        const tx = db.transaction(PROJ_STORE, 'readwrite');
+        tx.objectStore(PROJ_STORE).delete(id);
+        tx.oncomplete = () => ok();
+        tx.onerror = () => no(tx.error);
+      });
+    } catch {
+      const list = deleteProject(await this.list(), id);
+      try { localStorage.setItem(PROJ_LS_KEY, JSON.stringify(list)); } catch {}
+    }
+  },
+};
+
+let savedProjects = [], activeProjectId = null;
+function captureProjectSnapshot(){
+  return {
+    mats: parts.map(p => ({name:p.mat.name, ...look(p.mat)})),
+    separate: $('split').checked,
+    picks: Object.fromEntries(SLOTS.map(s => [s, picks[s] ? {id:picks[s].id, src:picks[s].src, label:describe(picks[s])} : null])),
+    scale: Object.fromEntries(SLOTS.map(s => [s, scale[s]])),
+    pos: Object.fromEntries(SLOTS.map(s => [s, {...pos[s]}])),
+    recolor: Object.fromEntries(SLOTS.map(s => [s, {mode:recolor[s].mode, color:recolor[s].color, swaps:{...recolor[s].swaps}}])),
+    rig: activeRig,
+    exposure: +$('pExp').value,
+    bg: $('bg').value,
+    clear: $('clear').checked,
+    title: $('title').value,
+  };
+}
+function captureThumbnail(){
+  try {
+    renderer.render(scene, camera);
+    return canvas.toDataURL('image/png');
+  } catch { return null; }
+}
+function applyProjectSnapshot(st){
+  if (!st) return;
+  const byName = new Map(parts.map(p => [p.mat.name, p.mat]));
+  for (const m of st.mats || []){
+    const target = byName.get(m.name);
+    if (target) applyLook(target, {color:m.color, rough:m.rough ?? STOCK_FABRIC.rough, metal:m.metal ?? STOCK_FABRIC.metal, tex:m.tex ?? null, repeat:m.repeat ?? 1});
+  }
+  if (st.separate != null && !$('splitRow').hidden) $('split').checked = !!st.separate;
+  if (st.rig) applyRig(st.rig);
+  if (Number.isFinite(+st.exposure)){ $('pExp').value = +st.exposure; $('oExp').textContent = (+st.exposure).toFixed(2); renderer.toneMappingExposure = +st.exposure; }
+  if (st.bg){ $('bg').value = $('bgHex').value = st.bg; }
+  if (st.clear != null) $('clear').checked = !!st.clear;
+  if (st.title) $('title').value = st.title;
+  if (cap && st.picks){
+    const applyLogos = () => {
+      for (const s of SLOTS){
+        const p = st.picks[s];
+        const found = p ? (idx?.logos?.get(p.id) || {id:p.id, src:p.src, label:p.label}) : null;
+        picks[s] = found;
+        scale[s] = st.scale?.[s] ?? 1;
+        pos[s] = st.pos?.[s] ? {...st.pos[s]} : {x:0, y:0};
+        recolor[s] = st.recolor?.[s] ? normalizeRecolor(st.recolor[s]) : {mode:'orig', color:'#ffffff', swaps:{}};
+      }
+      renderSlots(); drawDecals(); renderPicked();
+    };
+    if (SLOTS.some(s => st.picks[s]) && !idx) getCatalog().then(() => { idx || indexCatalog(); applyLogos(); }).catch(applyLogos);
+    else applyLogos();
+  }
+  syncScene(); refreshUI(); resetHistory(); requestRender();
+}
+function formatProjDate(ts){
+  try { return new Date(ts).toLocaleDateString(undefined, {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
+  catch { return ''; }
+}
+function renderProjects(){
+  $('projCount').textContent = `${savedProjects.length} saved`;
+  $('projEmpty').hidden = savedProjects.length > 0;
+  $('projGrid').innerHTML = savedProjects.map(p => `
+    <article class="proj-card" data-pid="${esc(p.id)}">
+      <div class="proj-thumb">
+        ${p.thumb ? `<img src="${esc(p.thumb)}" alt="${esc(p.name)}">` : ''}
+        <span class="proj-style">${p.style === 'cap' ? 'Snapback' : '59FIFTY'}</span>
+      </div>
+      <div class="proj-info">
+        <span class="proj-name" title="${esc(p.name)}">${esc(p.name)}</span>
+        <span class="proj-date">${esc(formatProjDate(p.updatedAt))}</span>
+      </div>
+      <div class="proj-actions">
+        <button class="pri" type="button" data-act="open">Open</button>
+        <button type="button" data-act="dup" title="Duplicate project">Duplicate</button>
+        <button type="button" data-act="ren" title="Rename project">Rename</button>
+        <button class="proj-del" type="button" data-act="del" aria-label="Delete ${esc(p.name)}" title="Delete">✕</button>
+      </div>
+    </article>`).join('');
+}
+async function openProjects(){
+  if (!$('lb').hidden) closeBrowser(false);
+  setViewerSettings(false);
+  $('projectsOverlay').hidden = false;
+  $('navStudio').classList.remove('on'); $('navPatches').classList.remove('on'); $('navProjects').classList.add('on');
+  $('projNameInput').value = $('title').value || (currentStyle === 'cap' ? 'Snapback Custom' : '59FIFTY Custom');
+  savedProjects = await ProjectStore.list();
+  renderProjects();
+}
+function closeProjects(){
+  if ($('projectsOverlay').hidden) return;
+  $('projectsOverlay').hidden = true;
+  $('navProjects').classList.remove('on');
+  $('navStudio').classList.toggle('on', activeTab !== 'logos');
+  $('navPatches').classList.toggle('on', activeTab === 'logos');
+}
+async function saveCurrentProject(customName){
+  if (!root) return toast('Load a cap first before saving.');
+  const name = (customName || $('projNameInput').value || $('title').value || '').trim() || (currentStyle === 'cap' ? 'Snapback Custom' : '59FIFTY Custom');
+  const rec = makeProjectRecord({
+    id: null,
+    name,
+    style: currentStyle,
+    thumb: captureThumbnail(),
+    state: captureProjectSnapshot(),
+  });
+  await ProjectStore.put(rec);
+  activeProjectId = rec.id;
+  savedProjects = upsertProject(savedProjects, rec);
+  renderProjects();
+  toast(`Saved "${rec.name}" to My Projects`);
+}
+$('projClose').onclick = closeProjects;
+$('btnQuickSave').onclick = () => saveCurrentProject($('title').value);
+$('btnEmptySave').onclick = () => saveCurrentProject();
+$('projSaveForm').onsubmit = e => { e.preventDefault(); saveCurrentProject($('projNameInput').value); };
+$('projGrid').onclick = async e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const card = btn.closest('[data-pid]'); if (!card) return;
+  const id = card.dataset.pid, act = btn.dataset.act;
+  const proj = savedProjects.find(p => p.id === id); if (!proj) return;
+  if (act === 'open'){
+    activeProjectId = proj.id;
+    closeProjects();
+    if (proj.style !== currentStyle){
+      await loadExample(proj.style, () => applyProjectSnapshot(proj.state));
+    } else {
+      applyProjectSnapshot(proj.state);
+    }
+    toast(`Opened "${proj.name}"`);
+  } else if (act === 'dup'){
+    const res = duplicateProject(savedProjects, id);
+    if (res.copy){
+      await ProjectStore.put(res.copy);
+      savedProjects = res.list;
+      renderProjects();
+      toast(`Duplicated "${proj.name}"`);
+    }
+  } else if (act === 'ren'){
+    const next = prompt('Rename cap project:', proj.name);
+    if (next && next.trim()){
+      savedProjects = renameProject(savedProjects, id, next.trim());
+      const updated = savedProjects.find(p => p.id === id);
+      if (updated) await ProjectStore.put(updated);
+      renderProjects();
+      toast('Project renamed');
+    }
+  } else if (act === 'del'){
+    await ProjectStore.remove(id);
+    savedProjects = deleteProject(savedProjects, id);
+    renderProjects();
+    toast(`Deleted "${proj.name}"`);
+  }
+};
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('projectsOverlay').hidden) closeProjects();
+});
+
 // ---------- built-in cap silhouettes (#fitted, #cap) ----------
 const EXAMPLES = {
   fitted: {title:'59FIFTY Fitted', file:'cap-fitted', url:'models/cap-fitted.glb'},
@@ -2769,7 +3169,7 @@ function syncStyleCards(key){
     b.setAttribute('aria-pressed', String(b.dataset.style === key));
 }
 let exLoad = 0, currentStyle = 'fitted';
-async function loadExample(rawHash){
+async function loadExample(rawHash, onLoaded){
   const h = String(rawHash || '').toLowerCase();
   const key = Object.hasOwn(EXAMPLES, h) ? h : 'fitted';
   currentStyle = key;
@@ -2787,8 +3187,9 @@ async function loadExample(rawHash){
     if (my !== exLoad) return;
     loadGLB(buf, ex.title, () => {
       syncScene(); refreshUI();
-      if (h === 'patches'){ setTab('logos'); openBrowser('front', $('navPatches')); }
-      else if (h === 'projects'){ $('navProjects').click(); }
+      onLoaded?.();
+      if (!onLoaded && h === 'patches'){ setTab('logos'); openBrowser('front', $('navPatches')); }
+      else if (!onLoaded && h === 'projects'){ openProjects(); }
     });
   } catch (e){
     if (my !== exLoad) return;
@@ -2799,8 +3200,8 @@ async function loadExample(rawHash){
 $('example').onchange = e => { try { history.replaceState(null, '', '#' + e.target.value); } catch {} loadExample(e.target.value); };
 addEventListener('hashchange', () => {
   const h = location.hash.slice(1).toLowerCase();
-  if (h === 'patches'){ setTab('logos'); if (cap) openBrowser('front', $('navPatches')); return; }
-  if (h === 'projects'){ $('navProjects').click(); return; }
+  if (h === 'patches'){ closeProjects(); setTab('logos'); if (cap) openBrowser('front', $('navPatches')); return; }
+  if (h === 'projects'){ openProjects(); return; }
   if (Object.hasOwn(EXAMPLES, h) && h !== currentStyle) loadExample(h);
 });
 loadExample(location.hash.slice(1));
