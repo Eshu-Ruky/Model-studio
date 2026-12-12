@@ -2164,7 +2164,7 @@ $('exHtml').onclick = async () => {
   try {
     const D = {title:$('title').value, autoRotate:$('auto').checked, speed:+$('speed').value, bg:$('clear').checked ? 'transparent' : $('bg').value, allowDownload:$('allowDl').checked,
       rig:activeRig, exposure:+$('pExp').value,
-      parts:shown().filter(p => p.options.length).map(p => ({mat:p.mat.name, mats:p.mats.map(m => m.name), label:p.label, options:p.options})), glb:b64(await exportGLB())};
+      parts:shown().filter(p => p.options.length).map(p => ({mat:p.mat.name, mats:p.mats.map(m => m.name), label:p.label, options:p.options, ...(p.members ? {members:p.members.map(m => ({mat:m.mat.name, label:m.label}))} : {})})), glb:b64(await exportGLB())};
     const html = VIEWER.replace('__TITLE__', () => esc(D.title || '3D model')).replace('__DATA__', () => JSON.stringify(D).replace(/</g, '\\u003c'));
     saveFile(fileBase + '-viewer.html', new Blob([html], {type:'text/html'}));
   } catch (e){ toast('Export failed: ' + e.message); }

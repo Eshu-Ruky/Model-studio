@@ -30,8 +30,13 @@ body.clear{background:transparent}
 #tools button:hover{background:rgba(255,255,255,.08);color:var(--acc)}
 #tools button:focus-visible,.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #tools svg{width:19px;height:19px}
-#panel{position:fixed;left:50%;bottom:var(--s4);transform:translateX(-50%);max-width:calc(100% - var(--s8));background:var(--surface-glass);border:1px solid var(--line);border-radius:var(--r-xl);padding:10px 18px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow)}
+#panel{position:fixed;left:50%;bottom:var(--s4);transform:translateX(-50%);max-width:calc(100% - var(--s8));max-height:46vh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface-glass);border:1px solid var(--line);border-radius:var(--r-xl);padding:10px 18px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow)}
 #panel:empty{display:none}
+.sep-bar{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.sep-toggle{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--ink);cursor:pointer;user-select:none;min-height:32px}
+.sep-toggle input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer;margin:0}
+.sep-toggle:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+#panelRows{display:flex;flex-direction:column;gap:6px}
 .row{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
 .row b{font-weight:600;font-size:var(--text-sm);color:var(--mute);min-width:64px;letter-spacing:.01em}
 .sws{display:flex;gap:var(--s1);flex-wrap:wrap}
@@ -248,20 +253,65 @@ new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gl
     }
     [].concat(o.material).forEach(m => mats.set(m.name, m));
   });
+  // <viewer-parts> pure functions, no DOM: tests/viewer-separate.test.mjs runs this block in Node
+  function prettyMatName(s){
+    s = String(s || '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+    return s ? s[0].toUpperCase() + s.slice(1) : 'Part';
+  }
+  function hasGroupedParts(parts){
+    return (parts || []).some(p => p?.options?.length && (p.mats?.length || 0) > 1);
+  }
+  function resolveViewerRows(parts, separate){
+    const rows = [];
+    for (const p of parts || []){
+      if (!p?.options?.length) continue;
+      const matNames = Array.isArray(p.mats) && p.mats.length ? p.mats : (p.mat ? [p.mat] : []);
+      if (!matNames.length) continue;
+      if (separate && matNames.length > 1){
+        const byMat = new Map((p.members || []).map(m => [m.mat, m.label]));
+        for (const mn of matNames) rows.push({label: byMat.get(mn) || prettyMatName(mn), mats:[mn], options:p.options, grouped:false});
+      } else {
+        rows.push({label:p.label, mats:matNames, options:p.options, grouped:matNames.length > 1});
+      }
+    }
+    return rows;
+  }
+  // </viewer-parts>
+
   const panel = $('panel');
-  for (const p of D.parts || []){
-    const ms = (p.mats || [p.mat]).map(n => mats.get(n)).filter(Boolean); if (!ms.length || !p.options?.length) continue;
-    const row = document.createElement('div'); row.className = 'row';
-    const b = document.createElement('b'); b.textContent = p.label; row.append(b);
-    const sws = document.createElement('div'); sws.className = 'sws';
-    p.options.forEach(L => {
-      const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', p.label + ': ' + L.name);
-      sw.style.background = L.color;
-      if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
-      sw.onclick = () => { ms.forEach(m => { const sh = ms.length > 1 && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); m.userData.picked = true; }); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
-      sws.append(sw);
-    });
-    row.append(sws); panel.append(row);
+  const activeParts = (D.parts || []).filter(p => p?.options?.length && (p.mats || [p.mat]).some(n => mats.has(n)));
+  if (activeParts.length){
+    const canSeparate = hasGroupedParts(activeParts);
+    let separate = false;
+    if (canSeparate){
+      const bar = document.createElement('div'); bar.className = 'sep-bar';
+      const lbl = document.createElement('label'); lbl.className = 'sep-toggle';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'sepToggle';
+      const sp = document.createElement('span'); sp.textContent = 'Colour panels separately';
+      lbl.append(cb, sp); bar.append(lbl); panel.append(bar);
+      cb.onchange = () => { separate = cb.checked; renderPanelRows(); };
+    }
+    const rowsHost = document.createElement('div'); rowsHost.id = 'panelRows'; panel.append(rowsHost);
+    function renderPanelRows(){
+      rowsHost.innerHTML = '';
+      for (const r of resolveViewerRows(activeParts, separate)){
+        const ms = r.mats.map(n => mats.get(n)).filter(Boolean); if (!ms.length) continue;
+        const row = document.createElement('div'); row.className = 'row';
+        const b = document.createElement('b'); b.textContent = r.label; row.append(b);
+        const sws = document.createElement('div'); sws.className = 'sws';
+        r.options.forEach(L => {
+          const sw = document.createElement('button'); sw.className = 'sw'; sw.title = L.name; sw.setAttribute('aria-label', r.label + ': ' + L.name);
+          sw.style.background = L.color;
+          if (L.tex){ sw.style.backgroundImage = `url("${L.tex}")`; sw.style.backgroundBlendMode = 'multiply'; }
+          const curHex = '#' + ms[0].color.getHexString();
+          if (ms.every(m => (m.userData?.shade && ms.length > 1) || ('#' + m.color.getHexString()) === L.color.toLowerCase()) && curHex === L.color.toLowerCase() && (!!ms[0].map === !!L.tex)) sw.classList.add('on');
+          sw.onclick = () => { ms.forEach(m => { const sh = ms.length > 1 && m.userData?.shade; applyLook(m, sh ? {...L, color:'#' + new THREE.Color(L.color).multiplyScalar(sh).getHexString(), tex:null} : L); m.userData.picked = true; }); sws.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === sw)); };
+          sws.append(sw);
+        });
+        row.append(sws); rowsHost.append(row);
+      }
+    }
+    renderPanelRows();
   }
   requestRender();
 }, e => { $('msg').textContent = 'Could not load the model.'; console.error(e); });
