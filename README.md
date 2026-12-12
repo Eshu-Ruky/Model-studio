@@ -6,14 +6,16 @@ Recolor and texture GLB/glTF models in the browser, set up colour and material c
 https://eshu-ruky.github.io/Model-studio/ (deployed by GitHub Actions on every push to `main`).
 
 ## Examples
-Open an example from the **Example** menu, or link straight to it:
-- https://eshu-ruky.github.io/Model-studio/#lamp (table lamp, built in)
+Open an example from the **Example** menu in the studio, or link straight to it:
+- https://eshu-ruky.github.io/Model-studio/ (landing page with live 3D Fitted Cap preview)
+- https://eshu-ruky.github.io/Model-studio/#fitted (fitted cap, `models/cap-fitted.glb`)
 - https://eshu-ruky.github.io/Model-studio/#cap (strapback cap, `models/cap-strapback.glb`)
+- https://eshu-ruky.github.io/Model-studio/#lamp (table lamp, built in)
 
 ## Files
-- `dist/`: build output, not committed. Run `node build.mjs`, then open `dist/index.html` from a web server. GitHub Pages publishes that build.
+- `dist/`: build output, not committed. Run `node build.mjs`, then open `dist/index.html` (landing page) or `dist/studio.html` (editor) from a web server. GitHub Pages publishes that build.
 - `models/`: example models, copied into `dist/models/` by the build. `assets/logos/` is copied the same way when present.
-- `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
+- `src/landing.html`, `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
 - `src/logo-catalog.mjs`: turns `data/seed/` (leagues, teams, logos) into `dist/data/logo-catalog.json` at build time.
 
 ## Logos & patches (cap)

@@ -9,13 +9,22 @@ import {join} from 'node:path';
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
 execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
-const html = readFileSync(p('dist/index.html'), 'utf8');
+const landing = readFileSync(p('dist/index.html'), 'utf8');
+const html = readFileSync(p('dist/studio.html'), 'utf8');
 
 test('a rebuild removes stale files from dist/', () => {
   writeFileSync(p('dist/stale-from-earlier-build.txt'), 'old');
   execFileSync(process.execPath, [new URL('build.mjs', root).pathname], {cwd: root.pathname});
   assert.equal(existsSync(p('dist/stale-from-earlier-build.txt')), false);
   assert.ok(existsSync(p('dist/index.html')));
+  assert.ok(existsSync(p('dist/studio.html')));
+});
+
+test('landing page links to studio, redirects example hashes, and keeps SportsLogos credit', () => {
+  assert.ok(landing.includes('href="studio.html#fitted"'));
+  assert.ok(landing.includes('href="studio.html#cap"'));
+  assert.ok(landing.includes("location.replace('studio.html' + location.hash)"));
+  assert.ok(landing.includes('Logos: <a href="https://www.sportslogos.net/">SportsLogos.net</a>'));
 });
 
 test('build output has no unresolved placeholders', () => {
@@ -32,25 +41,29 @@ test('embedded viewer template is valid JSON and keeps its slots', () => {
 
 test('inline module scripts parse', () => {
   const dir = mkdtempSync(join(tmpdir(), 'cap-'));
-  [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].forEach((m, i) => {
-    const f = join(dir, `s${i}.mjs`); writeFileSync(f, m[1]);
-    execFileSync(process.execPath, ['--check', f]);
-  });
+  for (const [name, src] of [['landing', landing], ['studio', html]]) {
+    [...src.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].forEach((m, i) => {
+      const f = join(dir, `${name}-${i}.mjs`); writeFileSync(f, m[1]);
+      execFileSync(process.execPath, ['--check', f]);
+    });
+  }
 });
 
 test('models are copied into dist', () => {
   for (const f of ['cap-strapback.glb', 'cap-fitted.glb']) assert.equal(statSync(p('dist/models/' + f)).size, statSync(p('models/' + f)).size);
 });
 
-test('icon files are copied next to the editor and linked from its head', () => {
-  const head = html.slice(0, html.indexOf('</head>'));
-  for (const tag of [
-    '<link rel="icon" href="favicon.ico" sizes="32x32">',
-    '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
-    '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
-    '<link rel="manifest" href="site.webmanifest">',
-    '<meta name="theme-color" content="#2f5bff">',
-  ]) assert.ok(head.includes(tag), tag);
+test('icon files are copied next to the pages and linked from their heads', () => {
+  for (const [name, src] of [['landing', landing], ['studio', html]]) {
+    const head = src.slice(0, src.indexOf('</head>'));
+    for (const tag of [
+      '<link rel="icon" href="favicon.ico" sizes="32x32">',
+      '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+      '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+      '<link rel="manifest" href="site.webmanifest">',
+      '<meta name="theme-color" content="#2f5bff">',
+    ]) assert.ok(head.includes(tag), `${name}: ${tag}`);
+  }
   for (const f of [
     'apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png', 'favicon.ico', 'favicon.svg',
     'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'site.webmanifest',

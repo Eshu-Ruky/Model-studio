@@ -48,8 +48,10 @@ body.clear{background:transparent}
 <canvas id="c" aria-label="3D model, drag to rotate, scroll to zoom"></canvas>
 <div id="msg">Loading model…</div>
 <div id="tools">
-  <button id="spin" title="Pause rotation" aria-label="Pause rotation"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+  <button id="spin" title="Pause rotation (Space)" aria-label="Pause rotation"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+  <button id="reset" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
   <button id="shot" title="Save picture" aria-label="Save picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button id="fs" title="Fullscreen (F)" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
   <button id="dl" title="Download 3D model" aria-label="Download 3D model" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
 </div>
 <div id="panel"></div>
@@ -70,15 +72,31 @@ else if (D.bg && D.bg.toLowerCase() !== '#0d0f14') document.body.style.backgroun
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = Number.isFinite(+D.exposure) ? Math.min(1.8, Math.max(0.5, +D.exposure)) : 1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const STUDIO_RIGS = {
+  studio:   {env:1.0,  key:0.45, keyCol:0xfffaf0, rim:0.35, rimCol:0xdbeafe, fill:0.15},
+  contrast: {env:0.65, key:1.15, keyCol:0xffffff, rim:0.9,  rimCol:0x93c5fd, fill:0.05},
+  soft:     {env:1.25, key:0.25, keyCol:0xfffdf8, rim:0.2,  rimCol:0xf8fafc, fill:0.35},
+  rim:      {env:0.55, key:0.55, keyCol:0xf8fafc, rim:1.4,  rimCol:0xc5f82a, fill:0.1},
+};
+const rig = STUDIO_RIGS[D.rig] || STUDIO_RIGS.studio;
+scene.environmentIntensity = rig.env;
+const keyLight = new THREE.DirectionalLight(rig.keyCol, rig.key); keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(rig.rimCol, rig.rim); rimLight.position.set(-4, 3.5, -4); scene.add(rimLight);
+const fillLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e222d, rig.fill); scene.add(fillLight);
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.autoRotate = D.autoRotate !== false;
 controls.autoRotateSpeed = D.speed ?? 2;
 controls.enablePan = false;
+let renderPending = false;
+function renderFrame(){ renderPending = false; const moved = controls.update(); renderer.render(scene, camera); if (controls.autoRotate || moved) requestRender(); }
+function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
+controls.addEventListener('change', requestRender);
 
 // soft contact shadow
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
@@ -91,7 +109,7 @@ shadow.rotation.x = -Math.PI/2; scene.add(shadow);
 const texCache = new Map();
 function tex(src, rep){
   let t = texCache.get(src);
-  if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => pend.forEach(x => x.needsUpdate = true)); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }
+  if (!t){ const pend = []; t = new THREE.TextureLoader().load(src, () => { pend.forEach(x => x.needsUpdate = true); requestRender(); }); t.userData.pend = pend; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; texCache.set(src, t); }
   const b = t; t = new THREE.Texture(); t.source = b.source; t.userData.src = src; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (b.image?.width) t.needsUpdate = true; else b.userData.pend.push(t); return t;
 }
 function applyLook(m, L){
@@ -102,6 +120,7 @@ function applyLook(m, L){
   if (m.map) m.userData.uvRef = m.map;
   m.map = L.tex ? tex(L.tex, L.repeat || 1) : null; if (m.map) m.map.channel = ch;
   m.needsUpdate = true;
+  if (typeof requestRender === 'function') requestRender();
 }
 
 // <glb-bytes> pure functions, no DOM: tests/glb-bytes.test.mjs runs this block in Node
@@ -202,7 +221,7 @@ function patchGLB(buf, edits, decals){
 }
 // </glb-bytes>
 
-let root;
+let root, homePos = null, homeTarget = null;
 const bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
 const dracoLoader = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); // the embedded model keeps its original Draco compression
 new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gltf => {
@@ -214,16 +233,18 @@ new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gl
   const h = size.y * s, w = Math.max(size.x, size.z) * s;
   shadow.scale.set(w * 1.6, w * 1.6, 1);
   const withPanel = (D.parts || []).some(p => p.options?.length);
-  controls.target.set(0, h * (withPanel ? 0.36 : 0.5), 0);
-  camera.position.set(0, h * 0.7, withPanel ? 5.2 : 4.6);
+  homeTarget = new THREE.Vector3(0, h * (withPanel ? 0.36 : 0.5), 0);
+  homePos = new THREE.Vector3(0, h * 0.7, withPanel ? 5.2 : 4.6);
+  controls.target.copy(homeTarget);
+  camera.position.copy(homePos);
   $('msg').remove();
   const mats = new Map(), maxAniso = renderer.capabilities.getMaxAnisotropy();
   root.traverse(o => {
     if (!o.isMesh) return;
     const dc = o.userData?.studioDecal || [].concat(o.material)[0]?.userData?.studioDecal;
     if (dc){
-      o.renderOrder = dc === 'side' ? 2 : 1;
-      [].concat(o.material).forEach(m => { m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true; m.polygonOffsetFactor = dc === 'side' ? -5 : -4; if (m.map) m.map.anisotropy = maxAniso; });
+      o.renderOrder = dc === 'back' ? 3 : dc === 'side' ? 2 : 1;
+      [].concat(o.material).forEach(m => { m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true; m.polygonOffsetFactor = dc === 'back' ? -6 : dc === 'side' ? -5 : -4; if (m.map) m.map.anisotropy = maxAniso; });
     }
     [].concat(o.material).forEach(m => mats.set(m.name, m));
   });
@@ -242,17 +263,30 @@ new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gl
     });
     row.append(sws); panel.append(row);
   }
+  requestRender();
 }, e => { $('msg').textContent = 'Could not load the model.'; console.error(e); });
 
-function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); requestRender(); }
 addEventListener('resize', resize); resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
 const spin = $('spin');
 const icons = {pause: spin.innerHTML, play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>'};
-function setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation' : 'Rotate'; spin.setAttribute('aria-label', spin.title); }
+function setSpin(on){ controls.autoRotate = on; spin.innerHTML = on ? icons.pause : icons.play; spin.title = on ? 'Pause rotation (Space)' : 'Rotate (Space)'; spin.setAttribute('aria-label', on ? 'Pause rotation' : 'Rotate'); requestRender(); }
 setSpin(controls.autoRotate);
 spin.onclick = () => setSpin(!controls.autoRotate);
+function resetView(){ if (!homePos) return; controls.target.copy(homeTarget); camera.position.copy(homePos); controls.update(); requestRender(); }
+$('reset').onclick = resetView;
+const fsBtn = $('fs');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+function toggleFs(){ if (!document.fullscreenEnabled) return; (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
+fsBtn.onclick = toggleFs;
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON'){ e.preventDefault(); setSpin(!controls.autoRotate); }
+  else if (k === 'r'){ e.preventDefault(); resetView(); }
+  else if (k === 'f'){ e.preventDefault(); toggleFs(); }
+});
 // the looks the visitor picked, as patchGLB edits, matched to the file's materials by name
 function viewerEdits(){
   const J = glbParts(bytes.buffer)?.json, out = []; if (!J) return out;

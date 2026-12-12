@@ -217,7 +217,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 #lb{position:absolute;z-index:3;top:var(--s4);left:92px;bottom:84px;width:min(440px,calc(100% - 108px));display:flex;flex-direction:column;background:rgba(16,18,24,.92);backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--line-strong);border-radius:var(--r-xl);box-shadow:var(--shadow);overflow:hidden}
 #lb>div:not(.lb-head):not(.lb-foot){display:flex;flex-direction:column;min-height:0;flex:1}
 .lb-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) 0}
-.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.seg{flex:1;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
 .seg button{border:0;background:transparent;min-height:36px;font-size:var(--text-sm);color:var(--mute);border-radius:9px}
 .seg button:hover{color:var(--ink);background:rgba(255,255,255,.04)}
 .seg button[aria-selected=true]{background:var(--surface-3);color:var(--acc);font-weight:600}
@@ -249,8 +249,26 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 .lb-foot .sub{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-xs)}
 
 /* ---- toast ---- */
-#toast{position:fixed;left:50%;bottom:var(--s6);transform:translate(-50%,16px);background:var(--surface-3);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);padding:10px 18px;border-radius:var(--r-pill);font-size:var(--text-sm);opacity:0;transition:opacity .22s var(--ease),transform .22s var(--ease);pointer-events:none;z-index:12;max-width:90vw}
+#toast{position:fixed;left:50%;top:calc(var(--topbar-h) + var(--s3));transform:translate(-50%,-10px);background:var(--surface-3);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);padding:9px 18px;border-radius:var(--r-pill);font-size:var(--text-sm);opacity:0;transition:opacity .22s var(--ease),transform .22s var(--ease);pointer-events:none;z-index:12;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+.top-icon{width:38px;min-height:38px;height:38px;padding:0;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink)}
+.top-icon:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.top-icon:disabled:hover{background:var(--surface-2);border-color:var(--line)}
+.rig-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:var(--s2) 0 var(--s3)}
+.rig-btn{min-height:38px;font-size:var(--text-xs);border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line);color:var(--mute)}
+.rig-btn[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.sw-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 var(--s3)}
+.sw-dot{width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.sw-dot:hover{transform:scale(1.1);border-color:var(--ink)}
+.sw-dot[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.fin-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:var(--s2) 0 var(--s3)}
+.fin-btn{min-height:34px;padding:0 6px;font-size:var(--text-xs);border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--line);color:var(--mute)}
+.fin-btn:hover{color:var(--ink);border-color:var(--line-strong)}
+.fin-btn[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.cw-row{display:flex;gap:6px;flex-wrap:wrap}
+.cw-btn{min-height:34px;padding:0 10px 0 7px;border-radius:var(--r-pill);font-size:var(--text-xs);gap:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--mute)}
+.cw-btn:hover{color:var(--ink);border-color:var(--line-strong)}
+.cw-btn i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 
 @media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .2s var(--ease)}@keyframes lbIn{from{opacity:0;transform:translateX(-8px)}}}
 @media(prefers-reduced-motion:reduce){#toast,button,.btn,.tile{transition:none}}
@@ -277,7 +295,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 </head>
 <body>
 <header id="topbar">
-  <div class="brand">
+  <a class="brand" href="./" title="Model Studio home" style="text-decoration:none;color:inherit">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="M3 17l9 5 9-5"/><path d="M3 12l9 5 9-5"/></svg>
     </span>
@@ -285,7 +303,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
       <h1>Model Studio</h1>
       <span class="brand-badge">3D</span>
     </div>
-  </div>
+  </a>
   <div class="top-center">
     <div class="model-pill">
       <label class="vh" for="example">Example model</label>
@@ -298,6 +316,12 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
     </div>
   </div>
   <div class="top-actions">
+    <button class="top-icon" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+    </button>
+    <button class="top-icon" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+    </button>
     <label class="btn">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <span>Open GLB</span>
@@ -335,18 +359,23 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
     <div id="hudWrap">
       <div id="hint" role="status">Loading 3D engine…</div>
       <div id="hud" role="toolbar" aria-label="Viewport controls">
-        <button class="hud-btn on" id="hudSpin" title="Toggle 360° turntable" aria-pressed="true">
+        <button class="hud-btn on" id="hudSpin" title="Toggle 360° turntable (Space)" aria-pressed="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           <span>Turntable</span>
         </button>
-        <button class="hud-btn" id="hudReset" title="Reset camera view">
+        <button class="hud-btn" id="hudWire" title="Toggle wireframe mesh inspection (W)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+          <span>Wire</span>
+        </button>
+        <button class="hud-btn" id="hudReset" title="Reset camera view (R)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          <span>Reset view</span>
+          <span>Reset</span>
         </button>
         <div id="hudCapViews" hidden>
           <span class="hud-sep" aria-hidden="true"></span>
           <button class="hud-btn" id="hudFront" title="Face front logo"><span>Front</span></button>
           <button class="hud-btn" id="hudSide" title="Face side patch"><span>Side</span></button>
+          <button class="hud-btn" id="hudBack" title="Face back of cap"><span>Back</span></button>
         </div>
         <span class="hud-sep" aria-hidden="true"></span>
         <button class="hud-btn" id="hudShot" title="Save studio screenshot">
@@ -360,8 +389,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
       <div class="lb-head">
         <h2 id="lbTitle" class="vh">Choose a logo</h2>
         <div class="seg" role="tablist" aria-label="Where on the cap">
-          <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front logo</button>
-          <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side patch</button>
+          <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front</button>
+          <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side</button>
+          <button role="tab" id="lbTabBack" data-slot="back" aria-selected="false">Back</button>
         </div>
         <button class="icon" id="lbClose" aria-label="Close logo browser">✕</button>
       </div>
@@ -391,6 +421,16 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
 
     <div class="sheet-body">
       <div class="tab-pane on" data-pane="design">
+        <section id="capPresets" hidden>
+          <h2>Quick colourways</h2>
+          <div class="cw-row" id="cwRow" role="group" aria-label="Cap colourway presets">
+            <button class="cw-btn" data-cw="stealth"><i style="background:linear-gradient(135deg,#141518 50%,#525866 50%)"></i>Stealth</button>
+            <button class="cw-btn" data-cw="navy"><i style="background:linear-gradient(135deg,#162238 50%,#15803d 50%)"></i>Classic Navy</button>
+            <button class="cw-btn" data-cw="twotone"><i style="background:linear-gradient(135deg,#ebe6dc 50%,#193829 50%)"></i>Two-Tone</button>
+            <button class="cw-btn" data-cw="bred"><i style="background:linear-gradient(135deg,#141518 50%,#9e1b32 50%)"></i>Bred</button>
+            <button class="cw-btn" data-cw="white"><i style="background:linear-gradient(135deg,#f4f5f7 50%,#9ca3af 50%)"></i>All-White</button>
+          </div>
+        </section>
         <section>
           <h2>Parts</h2>
           <label class="ck" id="splitRow" hidden><input type="checkbox" id="split"> <span id="splitText">Colour panels separately</span></label>
@@ -400,6 +440,25 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
           <h2 id="editTitle">Part</h2>
           <label class="f"><span>Visitor label</span><input type="text" id="pLabel"><span></span></label>
           <label class="f"><span>Colour</span><input type="text" id="pHex" maxlength="7"><input type="color" id="pColor"></label>
+          <div class="sw-row" id="pSwatches" role="group" aria-label="Quick colour swatches">
+            <button class="sw-dot" data-hex="#141518" style="background:#141518" title="Jet Black" aria-label="Jet Black"></button>
+            <button class="sw-dot" data-hex="#162238" style="background:#162238" title="Navy" aria-label="Navy"></button>
+            <button class="sw-dot" data-hex="#193829" style="background:#193829" title="Forest" aria-label="Forest"></button>
+            <button class="sw-dot" data-hex="#9e1b32" style="background:#9e1b32" title="Cardinal" aria-label="Cardinal"></button>
+            <button class="sw-dot" data-hex="#1d4ed8" style="background:#1d4ed8" title="Royal" aria-label="Royal"></button>
+            <button class="sw-dot" data-hex="#b89368" style="background:#b89368" title="Camel" aria-label="Camel"></button>
+            <button class="sw-dot" data-hex="#4b5260" style="background:#4b5260" title="Graphite" aria-label="Graphite"></button>
+            <button class="sw-dot" data-hex="#ebe6dc" style="background:#ebe6dc" title="Cream" aria-label="Cream"></button>
+            <button class="sw-dot" data-hex="#f4f5f7" style="background:#f4f5f7" title="White" aria-label="White"></button>
+          </div>
+          <div class="fin-row" id="pFinishes" role="group" aria-label="Material finish presets">
+            <button class="fin-btn" data-rough="0.88" data-metal="0.00">Twill</button>
+            <button class="fin-btn" data-rough="0.96" data-metal="0.00">Wool</button>
+            <button class="fin-btn" data-rough="0.38" data-metal="0.05">Satin</button>
+            <button class="fin-btn" data-rough="0.45" data-metal="0.00">Leather</button>
+            <button class="fin-btn" data-rough="0.28" data-metal="0.92">Metal</button>
+            <button class="fin-btn" data-rough="0.12" data-metal="0.00">Gloss</button>
+          </div>
           <label class="f"><span>Roughness</span><input type="range" id="pRough" min="0" max="1" step="0.01"><output id="oRough"></output></label>
           <label class="f"><span>Metalness</span><input type="range" id="pMetal" min="0" max="1" step="0.01"><output id="oMetal"></output></label>
           <div class="texs" id="texs"></div>
@@ -426,11 +485,22 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
           <div id="logoBody" hidden>
             <div class="slot" data-slot="front"></div>
             <div class="slot" data-slot="side"></div>
+            <div class="slot" data-slot="back"></div>
           </div>
         </section>
       </div>
 
       <div class="tab-pane" data-pane="scene">
+        <section>
+          <h2>Studio lighting</h2>
+          <div class="rig-grid" id="lightRig" role="group" aria-label="Studio lighting preset">
+            <button class="rig-btn" data-rig="studio" aria-pressed="true">Studio</button>
+            <button class="rig-btn" data-rig="contrast" aria-pressed="false">Contrast</button>
+            <button class="rig-btn" data-rig="soft" aria-pressed="false">Softbox</button>
+            <button class="rig-btn" data-rig="rim" aria-pressed="false">Cyber Rim</button>
+          </div>
+          <label class="f"><span>Exposure</span><input type="range" id="pExp" min="0.5" max="1.8" step="0.05" value="1"><output id="oExp">1.00</output></label>
+        </section>
         <section>
           <h2>Viewer settings</h2>
           <label class="f"><span>Title</span><input type="text" id="title" value="Table lamp"><span></span></label>
@@ -514,17 +584,47 @@ const SAMPLES = [
   {name:'Stripe', src:draw(g => { for (let i = 0; i < 16; i++){ g.fillStyle = i % 2 ? '#ffffff' : '#1f3d7a'; g.fillRect(i*32, 0, 32, 512); } })},
 ];
 
-// ---------- renderer ----------
+// ---------- renderer & studio lighting ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const keyLight = new THREE.DirectionalLight(0xfffaf0, 0.45); keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.35); rimLight.position.set(-4, 3.5, -4); scene.add(rimLight);
+const fillLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e222d, 0.15); scene.add(fillLight);
+const STUDIO_RIGS = {
+  studio:   {env:1.0,  key:0.45, keyCol:0xfffaf0, rim:0.35, rimCol:0xdbeafe, fill:0.15},
+  contrast: {env:0.65, key:1.15, keyCol:0xffffff, rim:0.9,  rimCol:0x93c5fd, fill:0.05},
+  soft:     {env:1.25, key:0.25, keyCol:0xfffdf8, rim:0.2,  rimCol:0xf8fafc, fill:0.35},
+  rim:      {env:0.55, key:0.55, keyCol:0xf8fafc, rim:1.4,  rimCol:0xc5f82a, fill:0.1},
+};
+let activeRig = 'studio';
+function applyRig(name){
+  activeRig = Object.hasOwn(STUDIO_RIGS, name) ? name : 'studio';
+  const r = STUDIO_RIGS[activeRig];
+  scene.environmentIntensity = r.env;
+  keyLight.intensity = r.key; keyLight.color.setHex(r.keyCol);
+  rimLight.intensity = r.rim; rimLight.color.setHex(r.rimCol);
+  fillLight.intensity = r.fill;
+  for (const b of document.querySelectorAll('.rig-btn')) b.setAttribute('aria-pressed', String(b.dataset.rig === activeRig));
+  requestRender();
+}
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 2; controls.enablePan = false;
+let renderPending = false;
+function renderFrame(){
+  renderPending = false;
+  const moved = controls.update();
+  renderer.render(scene, camera);
+  if (controls.autoRotate || moved) requestRender();
+}
+function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
+controls.addEventListener('change', requestRender);
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
 { const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba(0,0,0,.35)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0,0,128,128); }
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
@@ -539,9 +639,10 @@ function resize(){
   if (cover && w - cover > 200) camera.setViewOffset(w, h, -cover / 2, 0, w, h);
   else if (under && h - under > 120) camera.setViewOffset(w, h, 0, under / 2, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
+  requestRender();
 }
 new ResizeObserver(resize).observe(stage);
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+applyRig('studio');
 
 // ---------- original GLB bytes ----------
 // <glb-bytes> pure functions, no DOM: tests/glb-bytes.test.mjs runs this block in Node
@@ -652,7 +753,7 @@ const applyAll = (p, L) => p.mats.forEach(m => { const sh = p.group && m.userDat
 const texCache = new Map();
 function makeTex(src, rep){
   let base = texCache.get(src);
-  if (!base){ base = new THREE.TextureLoader().load(src, () => { base.userData.pend.forEach(t => t.needsUpdate = true); base.userData.pend = []; refreshUI(); }); base.userData.pend = []; base.colorSpace = THREE.SRGBColorSpace; base.flipY = false; base.wrapS = base.wrapT = THREE.RepeatWrapping; texCache.set(src, base); }
+  if (!base){ base = new THREE.TextureLoader().load(src, () => { base.userData.pend.forEach(t => t.needsUpdate = true); base.userData.pend = []; refreshUI(); requestRender(); }); base.userData.pend = []; base.colorSpace = THREE.SRGBColorSpace; base.flipY = false; base.wrapS = base.wrapT = THREE.RepeatWrapping; texCache.set(src, base); }
   const t = new THREE.Texture(); t.source = base.source; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (base.image?.width) t.needsUpdate = true; else base.userData.pend.push(t); t.userData.src = src; t.userData.made = true; return t;
 }
 function texToURL(t, m){ // original textures from a model, so they can be saved as a choice (the file's own image bytes, full size)
@@ -670,6 +771,7 @@ function applyLook(m, L){
   const ch = (m.map ?? m.userData.uvRef)?.channel ?? 0; // keep the UV set the part's own texture uses (the cap's second set)
   if (m.map) m.userData.uvRef = m.map;
   m.map = L.tex ? makeTex(L.tex, L.repeat || 1) : null; if (m.map) m.map.channel = ch; m.needsUpdate = true;
+  if (typeof requestRender === 'function') requestRender();
 }
 
 function sampleLamp(){
@@ -730,8 +832,11 @@ function setModel(obj, name){
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
   $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
+  applyWireframe(false);
   logosForModel(baked);
+  resetHistory();
   select(shown()[0]);
+  requestRender();
 }
 
 let gltfLoader = null;
@@ -767,7 +872,11 @@ async function openFile(f){
       }
       $('title').value = D.title || ''; $('auto').checked = D.autoRotate !== false; $('speed').value = D.speed ?? 2;
       $('clear').checked = D.bg === 'transparent'; if (D.bg && D.bg !== 'transparent') $('bg').value = $('bgHex').value = D.bg;
-      $('allowDl').checked = !!D.allowDownload; syncScene(); refreshUI(); toast('Viewer opened for editing');
+      $('allowDl').checked = !!D.allowDownload;
+      if (D.rig) applyRig(D.rig);
+      const exp = clamp(D.exposure, 0.5, 1.8, 1);
+      $('pExp').value = exp; $('oExp').textContent = exp.toFixed(2); renderer.toneMappingExposure = exp;
+      syncScene(); refreshUI(); toast('Viewer opened for editing');
     });
     return;
   }
@@ -802,10 +911,101 @@ const emis0 = new WeakMap(); // original emissive per material, so overlapping f
 function flash(m){
   if (!m.emissive) return; if (!emis0.has(m)) emis0.set(m, m.emissive.clone());
   const e0 = emis0.get(m), t0 = performance.now();
-  const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500); m.emissive.copy(e0).lerp(new THREE.Color('#c5f82a'), k * 0.45); if (k > 0) requestAnimationFrame(step); else m.emissive.copy(e0); };
+  const step = () => { const k = Math.max(0, 1 - (performance.now() - t0) / 500); m.emissive.copy(e0).lerp(new THREE.Color('#c5f82a'), k * 0.45); requestRender(); if (k > 0) requestAnimationFrame(step); else m.emissive.copy(e0); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) step();
 }
 function select(p){ if (!p) return; sel = p; p.mats.forEach(flash); refreshUI(); }
+
+// ---------- undo / redo history ----------
+const HIST_MAX = 40;
+let histUndo = [], histRedo = [], histLast = 0, histGroup = '';
+function captureState(){
+  return {
+    mats: parts.map(p => look(p.mat)),
+    picks: Object.fromEntries(SLOTS.map(s => [s, picks[s]])),
+    scale: Object.fromEntries(SLOTS.map(s => [s, scale[s]])),
+    pos: Object.fromEntries(SLOTS.map(s => [s, {...pos[s]}])),
+    recolor: Object.fromEntries(SLOTS.map(s => [s, {mode:recolor[s].mode, color:recolor[s].color, swaps:{...recolor[s].swaps}}])),
+  };
+}
+function updateHistoryBtns(){
+  $('btnUndo').disabled = !histUndo.length;
+  $('btnRedo').disabled = !histRedo.length;
+}
+function resetHistory(){ histUndo = []; histRedo = []; histLast = 0; histGroup = ''; updateHistoryBtns(); }
+function recordHistory(group = ''){
+  const now = performance.now();
+  if (group && group === histGroup && now - histLast < 450){ histLast = now; return; }
+  histUndo.push(captureState());
+  if (histUndo.length > HIST_MAX) histUndo.shift();
+  histRedo = []; histLast = now; histGroup = group;
+  updateHistoryBtns();
+}
+function restoreState(s){
+  if (!s) return;
+  parts.forEach((p, i) => { if (s.mats[i]) applyLook(p.mat, s.mats[i]); });
+  if (cap){
+    for (const k of SLOTS){
+      picks[k] = s.picks[k]; scale[k] = s.scale[k]; pos[k] = {...s.pos[k]};
+      recolor[k] = {mode:s.recolor[k].mode, color:s.recolor[k].color, swaps:{...s.recolor[k].swaps}};
+    }
+    renderSlots(); drawDecals(); renderPicked();
+  }
+  refreshUI(); requestRender();
+}
+function doUndo(){ if (!histUndo.length) return; histRedo.push(captureState()); restoreState(histUndo.pop()); histGroup = ''; updateHistoryBtns(); toast('Undone'); }
+function doRedo(){ if (!histRedo.length) return; histUndo.push(captureState()); restoreState(histRedo.pop()); histGroup = ''; updateHistoryBtns(); toast('Redone'); }
+$('btnUndo').onclick = doUndo;
+$('btnRedo').onclick = doRedo;
+addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && !e.altKey){
+    if (k === 'z' && !e.shiftKey){ e.preventDefault(); doUndo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y'){ e.preventDefault(); doRedo(); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || !$('lb').hidden) return;
+  if (e.code === 'Space' && tag !== 'BUTTON'){ e.preventDefault(); $('hudSpin').click(); }
+  else if (k === 'w'){ e.preventDefault(); $('hudWire').click(); }
+  else if (k === 'r'){ e.preventDefault(); $('hudReset').click(); }
+  else if (k === '1') setTab('design');
+  else if (k === '2') setTab('logos');
+  else if (k === '3') setTab('scene');
+  else if (k === '4') setTab('export');
+});
+
+const CAP_COLORWAYS = {
+  stealth: {name:'Stealth',      crown:'#141518', brim:'#141518', underbrim:'#525866', button:'#141518', eyelets:'#141518'},
+  navy:    {name:'Classic Navy', crown:'#162238', brim:'#162238', underbrim:'#15803d', button:'#162238', eyelets:'#162238'},
+  twotone: {name:'Two-Tone',     crown:'#ebe6dc', brim:'#193829', underbrim:'#6b7280', button:'#193829', eyelets:'#193829'},
+  bred:    {name:'Bred',         crown:'#141518', brim:'#9e1b32', underbrim:'#9e1b32', button:'#9e1b32', eyelets:'#141518'},
+  white:   {name:'All-White',    crown:'#f4f5f7', brim:'#f4f5f7', underbrim:'#9ca3af', button:'#f4f5f7', eyelets:'#f4f5f7'},
+};
+$('cwRow').onclick = e => {
+  const b = e.target.closest('.cw-btn'); if (!b || !cap) return;
+  const cw = CAP_COLORWAYS[b.dataset.cw]; if (!cw) return;
+  recordHistory();
+  for (const p of parts){
+    const m = p.mat, grp = (m.userData?.group || m.name.match(/^(crown|brim|underbrim|button|eyelets)/i)?.[1] || '').toLowerCase();
+    if (/lining|sweatband/i.test(m.name)) continue;
+    const hex = cw[grp]; if (!hex) continue;
+    const L = look(m), sh = m.userData?.shade;
+    applyLook(m, sh ? {...L, color:'#' + new THREE.Color(hex).multiplyScalar(sh).getHexString(), tex:null} : {...L, color:hex});
+  }
+  refreshUI(); toast(cw.name + ' colourway applied');
+};
+
+// ---------- wireframe mesh overlay ----------
+let wireOn = false;
+function applyWireframe(on){
+  wireOn = !!on;
+  if (root) root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if ('wireframe' in m) m.wireframe = wireOn; }); });
+  $('hudWire').classList.toggle('on', wireOn);
+  $('hudWire').setAttribute('aria-pressed', String(wireOn));
+  requestRender();
+}
 
 // ---------- workspace tabs, rail & floating viewport HUD ----------
 let activeTab = 'design';
@@ -818,15 +1018,19 @@ function setTab(name){
 for (const b of document.querySelectorAll('.sheet-tab, .rail-btn')) b.addEventListener('click', () => setTab(b.dataset.tab));
 $('topExport').onclick = () => setTab('export');
 $('hudSpin').onclick = () => { $('auto').checked = !$('auto').checked; syncScene(); };
-$('hudReset').onclick = () => { faceRun++; controls.target.set(0, modelH / 2, 0); camera.position.set(0, modelH * 0.7, 4.6); controls.update(); };
+$('hudWire').onclick = () => applyWireframe(!wireOn);
+$('hudReset').onclick = () => { faceRun++; controls.target.set(0, modelH / 2, 0); camera.position.set(0, modelH * 0.7, 4.6); controls.update(); requestRender(); };
 $('hudFront').onclick = () => faceSlot('front');
 $('hudSide').onclick = () => faceSlot('side');
+$('hudBack').onclick = () => faceBack();
 $('hudShot').onclick = () => $('exPng').click();
 $('tryCapBtn').onclick = () => { $('example').value = 'cap'; $('example').dispatchEvent(new Event('change')); };
 $('tryFittedBtn').onclick = () => { $('example').value = 'fitted'; $('example').dispatchEvent(new Event('change')); };
 for (const b of document.querySelectorAll('.bg-pre')) b.addEventListener('click', () => {
   $('bg').value = $('bgHex').value = b.dataset.bg; $('clear').checked = false; syncScene();
 });
+for (const b of document.querySelectorAll('.rig-btn')) b.addEventListener('click', () => applyRig(b.dataset.rig));
+$('pExp').oninput = e => { renderer.toneMappingExposure = +e.target.value; $('oExp').textContent = (+e.target.value).toFixed(2); requestRender(); };
 
 // ---------- UI ----------
 const swatchCss = L => esc(L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`);
@@ -839,6 +1043,8 @@ function refreshUI(){
   $('editTitle').textContent = 'Part: ' + (sel.group ? `${sel.label} (all ${sel.mats.length} ${sel.mats.every(m => /panel/i.test(m.name)) ? 'panels' : 'parts'})` : pretty(sel.mat.name));
   if (document.activeElement !== $('pLabel')) $('pLabel').value = sel.label;
   $('pColor').value = L.color; if (document.activeElement !== $('pHex')) $('pHex').value = L.color;
+  for (const b of document.querySelectorAll('#pSwatches .sw-dot')) b.setAttribute('aria-pressed', String(b.dataset.hex === L.color.toLowerCase()));
+  for (const b of document.querySelectorAll('#pFinishes .fin-btn')) b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.rough - L.rough) < 0.025 && Math.abs(+b.dataset.metal - L.metal) < 0.025));
   $('pRough').value = L.rough; $('oRough').textContent = (+L.rough).toFixed(2);
   $('pMetal').value = L.metal; $('oMetal').textContent = (+L.metal).toFixed(2);
   $('pRep').value = L.repeat; $('oRep').textContent = L.repeat + '×';
@@ -854,15 +1060,17 @@ $('split').onchange = () => {
   const list = shown();
   select(list.includes(sel) ? sel : list.find(p => p.mats.includes(sel?.mat)) || list[0]);
 };
-const edit = fn => { if (!sel) return; const L = look(sel.mat); fn(L); applyAll(sel, L); refreshUI(); };
-$('pColor').oninput = e => edit(L => L.color = e.target.value);
-$('pHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) edit(L => L.color = e.target.value); };
-$('pRough').oninput = e => edit(L => L.rough = +e.target.value);
-$('pMetal').oninput = e => edit(L => L.metal = +e.target.value);
-$('pRep').oninput = e => edit(L => L.repeat = +e.target.value);
+const edit = (fn, group = '') => { if (!sel) return; recordHistory(group); const L = look(sel.mat); fn(L); applyAll(sel, L); refreshUI(); };
+$('pColor').oninput = e => edit(L => L.color = e.target.value, 'pColor');
+$('pHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) edit(L => L.color = e.target.value, 'pColor'); };
+$('pSwatches').onclick = e => { const b = e.target.closest('.sw-dot'); if (b) edit(L => L.color = b.dataset.hex); };
+$('pFinishes').onclick = e => { const b = e.target.closest('.fin-btn'); if (b) edit(L => { L.rough = +b.dataset.rough; L.metal = +b.dataset.metal; }); };
+$('pRough').oninput = e => edit(L => L.rough = +e.target.value, 'pRough');
+$('pMetal').oninput = e => edit(L => L.metal = +e.target.value, 'pMetal');
+$('pRep').oninput = e => edit(L => L.repeat = +e.target.value, 'pRep');
 $('pLabel').oninput = e => { if (sel){ sel.label = e.target.value || pretty(sel.group ? sel.key : pretty(sel.mat.name)); refreshUI(); } };
 $('texs').onclick = e => { const b = e.target.closest('.tx'); if (b) edit(L => { L.tex = $('texs').list[b.dataset.t].src; if (L.tex && L.color === '#000000') L.color = '#ffffff'; }); };
-$('reset').onclick = () => { if (sel){ sel.mats.forEach((m, i) => applyLook(m, sel.orig[i])); refreshUI(); } };
+$('reset').onclick = () => { if (sel){ recordHistory(); sel.mats.forEach((m, i) => applyLook(m, sel.orig[i])); refreshUI(); } };
 const uploads = [];
 function uploadTex(f){
   // keep the file's own bytes (png/jpeg); other formats become a lossless full-size PNG. No resizing.
@@ -887,7 +1095,7 @@ $('addOpt').onclick = () => {
 };
 $('chips').onclick = e => { const x = e.target.closest('[data-x]'); if (x){ sel.options.splice(+x.dataset.x, 1); refreshUI(); } };
 $('chips').onchange = e => { if (e.target.dataset.n != null) sel.options[+e.target.dataset.n].name = e.target.value || 'Choice'; };
-$('chips').addEventListener('click', e => { if (e.target.closest('.chip i') && sel){ const i = [...$('chips').querySelectorAll('.chip i')].indexOf(e.target); applyAll(sel, sel.options[i]); refreshUI(); } });
+$('chips').addEventListener('click', e => { if (e.target.closest('.chip i') && sel){ recordHistory(); const i = [...$('chips').querySelectorAll('.chip i')].indexOf(e.target); applyAll(sel, sel.options[i]); refreshUI(); } });
 
 function syncScene(){
   controls.autoRotate = $('auto').checked; controls.autoRotateSpeed = +$('speed').value; $('oSpeed').textContent = $('speed').value;
@@ -896,6 +1104,7 @@ function syncScene(){
   const bgVal = $('bg').value.toLowerCase();
   stage.style.background = $('clear').checked || bgVal === '#0d0f14' ? '' : $('bg').value;
   $('embed').textContent = `<iframe src="/${fileBase}-viewer.html" title="${$('title').value.replace(/"/g, '')}" style="width:100%;aspect-ratio:1/1;border:0;border-radius:12px" loading="lazy" allow="fullscreen"></iframe>`;
+  requestRender();
 }
 ['auto','speed','clear','title'].forEach(id => $(id).addEventListener('input', syncScene));
 $('bg').oninput = e => { $('bgHex').value = e.target.value; $('clear').checked = false; syncScene(); };
@@ -1027,6 +1236,7 @@ function contentBox(a, w, h, step = 1, at = 0){
 const SLOT = {
   front:{ang:0, h:0.45, maxW:0.5, maxH:0.36, span:55, rise:0.27},
   side:{ang:-88, h:0.31, maxW:0.38, maxH:0.38, span:50, rise:0.26},
+  back:{ang:180, h:0.48, maxW:0.34, maxH:0.28, span:45, rise:0.26},
 };
 const clampSlot = v => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
 function slotPose(slot, fwd, boxMinY, sizeY, off = {x:0, y:0}){
@@ -1155,10 +1365,11 @@ function recolorPixels(rgba, alpha, spec){
 // ---------- logos & patches on the cap ----------
 // Logos come from dist/data/logo-catalog.json (built from data/seed by build.mjs) and are drawn as decals: the image file is
 // used as is (full size, its own bytes) and projected onto the crown panels. The model and its materials are not changed.
-const picks = {front:null, side:null}; // per slot: a catalog logo or null
-const scale = {front:1, side:1}, pos = {front:{x:0, y:0}, side:{x:0, y:0}};
-const recolor = {front:defaultRecolor(), side:defaultRecolor()};
-const recolorTex = {front:null, side:null};
+const SLOTS = ['front', 'side', 'back'];
+const picks = {front:null, side:null, back:null}; // per slot: a catalog logo or null
+const scale = {front:1, side:1, back:1}, pos = {front:{x:0, y:0}, side:{x:0, y:0}, back:{x:0, y:0}};
+const recolor = {front:defaultRecolor(), side:defaultRecolor(), back:defaultRecolor()};
+const recolorTex = {front:null, side:null, back:null};
 const decals = new THREE.Group(); decals.name = 'logo decals'; scene.add(decals);
 let cap = null, catalog = null, catalogLoad = null;
 // a cap = a model with crown and brim parts (by glTF extras group, else by material name); the lining is never a target
@@ -1240,9 +1451,9 @@ function cutoutTex(im){
   const t = new THREE.DataTexture(px, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return {mask:t, box:contentBox(a, w, h), alpha:a, rgba};
 }
-const decalRun = {front:0, side:0}, slotFrame = {front:0, side:0};
+const decalRun = {front:0, side:0, back:0}, slotFrame = {front:0, side:0, back:0};
 function clearRecolorTex(slot){
-  for (const s of slot ? [slot] : ['front', 'side']) if (recolorTex[s]){ recolorTex[s].dispose(); recolorTex[s] = null; }
+  for (const s of slot ? [slot] : SLOTS) if (recolorTex[s]){ recolorTex[s].dispose(); recolorTex[s] = null; }
 }
 function slotColorMap(slot, entry){
   const rc = recolor[slot];
@@ -1263,6 +1474,7 @@ function clearSlotDecals(slot){
   for (const m of [...decals.children]) if (!slot || m.userData.slot === slot){ m.geometry.dispose(); mats.add(m.material); decals.remove(m); }
   mats.forEach(m => m.dispose());
   clearRecolorTex(slot);
+  requestRender();
 }
 function placeSlotDecal(slot, t){
   clearSlotDecals(slot); if (!cap || !t) return;
@@ -1270,13 +1482,14 @@ function placeSlotDecal(slot, t){
   const {w, h, d} = decalBoxSize(slot, cap.size, t.aspect, scale[slot]), sz = new THREE.Vector3(w, h, d);
   const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
   const map = slotColorMap(slot, t);
-  const mat = new THREE.MeshStandardMaterial({map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:slot === 'side' ? -5 : -4, roughness:0.85, metalness:0});
+  const mat = new THREE.MeshStandardMaterial({map, alphaMap:t.mask, alphaTest:0.01, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:slot === 'back' ? -6 : slot === 'side' ? -5 : -4, roughness:0.85, metalness:0});
   let placed = 0;
   for (const mesh of cap.crown){
     const g = decalGeo(mesh, spot.p, o.rotation, sz);
-    if (g){ const dm = new THREE.Mesh(g, mat); dm.name = slot + ' logo'; dm.userData.slot = slot; dm.renderOrder = slot === 'side' ? 2 : 1; decals.add(dm); placed++; }
+    if (g){ const dm = new THREE.Mesh(g, mat); dm.name = slot + ' logo'; dm.userData.slot = slot; dm.renderOrder = slot === 'back' ? 3 : slot === 'side' ? 2 : 1; decals.add(dm); placed++; }
   }
   if (!placed) mat.dispose();
+  requestRender();
 }
 async function drawSlot(slot){
   const run = ++decalRun[slot], l = cap && picks[slot];
@@ -1286,7 +1499,7 @@ async function drawSlot(slot){
   const t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
   if (run === decalRun[slot]){ placeSlotDecal(slot, t); if (t && recolor[slot].mode === 'swap') renderSlots(); }
 }
-const drawDecals = only => only ? drawSlot(only) : Promise.all(['front', 'side'].map(drawSlot));
+const drawDecals = only => only ? drawSlot(only) : Promise.all(SLOTS.map(drawSlot));
 const scheduleSlot = slot => { cancelAnimationFrame(slotFrame[slot]); slotFrame[slot] = requestAnimationFrame(() => drawSlot(slot)); };
 async function getCatalog(){
   return catalogLoad ??= fetch('data/logo-catalog.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -1300,6 +1513,7 @@ const describe = l => [logoTeam(l), kindLabel(l), years(l)].filter(Boolean).join
 const SLOT_TEXT = {
   front:{name:'Front logo', none:'Team logo over the brim', x:'Left / right'},
   side:{name:'Side patch', none:'Patch centred on the left side panel', x:'Back / front'},
+  back:{name:'Back logo', none:'Emblem centred on the back panel', x:'Left / right'},
 };
 const fmtPct = k => Math.round(k * 100) + '%';
 const fmtOff = v => { const n = Math.round(v * 100) || 0; return (n > 0 ? '+' : '') + n + '%'; };
@@ -1307,18 +1521,18 @@ const atDefault = s => Math.abs(scale[s] - 1) < 1e-3 && Math.abs(pos[s].x) < 1e-
 function logosForModel(baked = []){
   cap = root ? findCap() : null;
   $('logoBody').hidden = !cap;
+  $('capPresets').hidden = !cap;
   $('capCta').hidden = !!cap;
   $('hudCapViews').hidden = !cap;
   $('railLogoDot').hidden = !cap;
-  $('logoHint').textContent = cap ? 'A team logo on the front and a patch on the side. Pick any logo for either spot.' : 'Open a cap example to add team logos and side patches.';
+  $('logoHint').textContent = cap ? 'Place team logos and patches on the front, side, or back of the cap.' : 'Open a cap example to add team logos and side patches.';
   if (!cap){ closeBrowser(false); clearSlotDecals(); canvas.style.cursor = ''; renderSlots(); return; }
   const load = idx ? Promise.resolve() : getCatalog().then(() => idx || indexCatalog()).catch(() => {}); // fetch early so the browser opens at once
   if (baked.length){
-    picks.front = picks.side = null; scale.front = scale.side = 1; pos.front = {x:0, y:0}; pos.side = {x:0, y:0};
-    recolor.front = defaultRecolor(); recolor.side = defaultRecolor();
+    for (const s of SLOTS){ picks[s] = null; scale[s] = 1; pos[s] = {x:0, y:0}; recolor[s] = defaultRecolor(); }
     const applyBaked = () => {
       for (const b of baked){
-        if (b.slot !== 'front' && b.slot !== 'side') continue;
+        if (!SLOTS.includes(b.slot)) continue;
         if (Number.isFinite(+b.scale)) scale[b.slot] = Math.min(1.5, Math.max(0.5, +b.scale));
         if (b.pos) pos[b.slot] = {x:clampSlot(+b.pos.x), y:clampSlot(+b.pos.y)};
         const match = catalog?.logos.find(x => x.id === b.logoId || (b.src && x.src === b.src));
@@ -1373,6 +1587,7 @@ function syncSlotControls(slot){
   if (rs) rs.hidden = atDefault(slot);
 }
 function setPick(slot, l){
+  recordHistory();
   const changed = picks[slot]?.src !== l?.src;
   picks[slot] = l;
   if (!l){ scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); }
@@ -1383,29 +1598,32 @@ $('logoBody').addEventListener('click', e => {
   const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
   if (e.target.closest('[data-open]')) openBrowser(slot, e.target.closest('[data-open]'));
   else if (e.target.closest('[data-rm]')){ setPick(slot, null); toast(SLOT_TEXT[slot].name + ' removed'); }
-  else if (e.target.closest('[data-reset]')){ scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); renderSlots(); scheduleSlot(slot); }
-  else if (e.target.closest('[data-rc-clear]')){ recolor[slot].swaps = {}; renderSlots(); scheduleSlot(slot); }
+  else if (e.target.closest('[data-reset]')){ recordHistory(); scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); renderSlots(); scheduleSlot(slot); }
+  else if (e.target.closest('[data-rc-clear]')){ recordHistory(); recolor[slot].swaps = {}; renderSlots(); scheduleSlot(slot); }
   else if (e.target.closest('[data-rc-mode]')){
     const m = e.target.closest('[data-rc-mode]').dataset.rcMode;
-    if (recolor[slot].mode !== m){ recolor[slot].mode = m; renderSlots(); scheduleSlot(slot); }
+    if (recolor[slot].mode !== m){ recordHistory(); recolor[slot].mode = m; renderSlots(); scheduleSlot(slot); }
   }
 });
 $('logoBody').addEventListener('input', e => {
   const el = e.target.closest('.slot'); if (!el) return;
   const slot = el.dataset.slot, v = +e.target.value;
-  if (e.target.matches('[data-size]')) scale[slot] = v;
-  else if (e.target.matches('[data-x]')) pos[slot].x = clampSlot(v);
-  else if (e.target.matches('[data-y]')) pos[slot].y = clampSlot(v);
+  if (e.target.matches('[data-size]')){ recordHistory('lsize-' + slot); scale[slot] = v; }
+  else if (e.target.matches('[data-x]')){ recordHistory('lx-' + slot); pos[slot].x = clampSlot(v); }
+  else if (e.target.matches('[data-y]')){ recordHistory('ly-' + slot); pos[slot].y = clampSlot(v); }
   else if (e.target.matches('[data-rc-color]')){
+    recordHistory('lrc-' + slot);
     recolor[slot].color = e.target.value.toLowerCase();
     const hx = el.querySelector('[data-rc-hex]'); if (hx) hx.value = recolor[slot].color;
     syncSlotControls(slot); scheduleSlot(slot); return;
   } else if (e.target.matches('[data-rc-hex]')){
     if (!hexToRgb(e.target.value)) return;
+    recordHistory('lrc-' + slot);
     recolor[slot].color = e.target.value.trim().toLowerCase();
     const cp = el.querySelector('[data-rc-color]'); if (cp) cp.value = recolor[slot].color;
     syncSlotControls(slot); scheduleSlot(slot); return;
   } else if (e.target.matches('[data-rc-swap]')){
+    recordHistory('lsw-' + slot + '-' + e.target.dataset.rcSwap);
     const orig = e.target.dataset.rcSwap, next = e.target.value.toLowerCase();
     if (next === orig) delete recolor[slot].swaps[orig]; else recolor[slot].swaps[orig] = next;
     const sw = e.target.closest('.rc-sw');
@@ -1468,13 +1686,9 @@ function endDecalGrab(e, tap){
 canvas.addEventListener('pointerup', e => endDecalGrab(e, true), true);
 canvas.addEventListener('pointercancel', e => endDecalGrab(e, false), true);
 
-// turn the camera round the cap to look at a slot (keeps height and distance); a jump with reduced motion
+// turn the camera round the cap to look at a slot or the back (keeps height and distance); a jump with reduced motion
 let faceRun = 0;
-function faceSlot(slot){
-  if (!cap) return;
-  const pose = slotPose(slot, cap.fwd, cap.box.min.y, cap.size.y, pos[slot]);
-  const d = new THREE.Vector3(pose.dir.x, 0, pose.dir.z);
-  if (slot === 'side') d.applyAxisAngle(UP, 6 * Math.PI / 180); // show a little of the front brim beside the side panel
+function orbitToDir(d){
   const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
   let delta = Math.atan2(d.x, d.z) - sph.theta; delta = Math.atan2(Math.sin(delta), Math.cos(delta));
   const run = ++faceRun, t0 = performance.now(), th0 = sph.theta, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
@@ -1482,9 +1696,21 @@ function faceSlot(slot){
     if (run !== faceRun) return;
     const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1, e = 1 - (1 - k) ** 3;
     sph.theta = th0 + delta * e; camera.position.setFromSpherical(sph).add(controls.target);
+    requestRender();
     if (k < 1) requestAnimationFrame(step);
   };
   step();
+}
+function faceSlot(slot){
+  if (!cap) return;
+  const pose = slotPose(slot, cap.fwd, cap.box.min.y, cap.size.y, pos[slot]);
+  const d = new THREE.Vector3(pose.dir.x, 0, pose.dir.z);
+  if (slot === 'side') d.applyAxisAngle(UP, 6 * Math.PI / 180); // show a little of the front brim beside the side panel
+  orbitToDir(d);
+}
+function faceBack(){
+  if (!cap) return;
+  orbitToDir(new THREE.Vector3(-cap.fwd.x, 0, -cap.fwd.z));
 }
 
 // ---- logo browser: teams -> one team's logos, grouped by kind ----
@@ -1501,6 +1727,7 @@ function indexCatalog(){
     f.team = teams.get(f.id); f.name = teamName(f.team); f.league = f.team.league;
     f.names = [...new Set([f.name, ...f.rows.map(teamName), ...f.logos.filter(l => l.as).map(l => l.as)])];
     f.n = {front:f.logos.filter(l => l.slot === 'front').length, side:f.logos.filter(l => l.slot === 'side').length};
+    f.n.back = f.n.front;
     const newest = (a, b) => (a.to == null ? 1 : 0) - (b.to == null ? 1 : 0) || (a.from ?? 0) - (b.from ?? 0);
     f.cover = f.logos.filter(l => l.kind === 'primary' && l.team === f.id).sort(newest).pop() || f.logos.filter(l => l.kind === 'primary').sort(newest).pop() || f.logos[0];
     idx.list.push(f);
@@ -1512,7 +1739,7 @@ function openBrowser(slot, opener){
   const wasOpen = !$('lb').hidden;
   $('lb').hidden = false; resize();
   if (!wasOpen){ lb.rotate = controls.autoRotate; controls.autoRotate = false; } // hold the cap still while choosing
-  if (matchMedia('(max-width:860px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
+  if (matchMedia('(max-width:900px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
   faceSlot(slot);
   if (!idx){
     showState('Loading logos…');
@@ -1520,14 +1747,15 @@ function openBrowser(slot, opener){
   } else startBrowser();
 }
 function startBrowser(){
-  // open on the team already picked for this spot (or the other spot), else on the team list
-  const cur = picks[lb.slot] || picks[lb.slot === 'front' ? 'side' : 'front'];
+  // open on the team already picked for this spot (or another spot), else on the team list
+  const cur = picks[lb.slot] || SLOTS.map(s => picks[s]).find(Boolean);
   lb.fr = cur ? idx.teams.get(cur.team).franchise : null;
   showState(null); renderBrowser(true);
 }
 function closeBrowser(refocus = true){
   if ($('lb').hidden) return; $('lb').hidden = true; resize();
   controls.autoRotate = lb.rotate ?? $('auto').checked;
+  requestRender();
   if (refocus) (document.querySelector(`.slot[data-slot="${lb.slot}"] [data-open]`) || lb.opener)?.focus();
 }
 function showState(text, retry){
@@ -1549,9 +1777,11 @@ function renderTeams(){
   const q = lb.q.trim().toLowerCase(), hit = f => f.names.find(n => n.toLowerCase().includes(q));
   const list = idx.list.filter(f => (lb.league === 'all' || f.league === lb.league) && (!q || hit(f)));
   $('lbCount').textContent = list.length ? `${list.length} team${list.length > 1 ? 's' : ''}` : '';
+  const want = lb.slot === 'side' ? 'side' : 'front', other = want === 'front' ? 'side' : 'front';
   $('lbTeamGrid').innerHTML = list.map(f => {
     const was = q && !f.name.toLowerCase().includes(q) ? hit(f) : null;
-    return `<button class="tile" data-fr="${f.id}">${pic(f.cover)}<span>${esc(f.name)}<small>${was ? 'Formerly ' + esc(was) : `${f.league} · ${f.n[lb.slot]} ${lb.slot === 'front' ? 'logos' : 'patches'}`}</small></span></button>`;
+    const cnt = f.n[want] ? `${f.n[want]} ${want === 'front' ? 'logos' : 'patches'}` : `${f.n[other]} ${other === 'front' ? 'logos' : 'patches'}`;
+    return `<button class="tile" data-fr="${f.id}">${pic(f.cover)}<span>${esc(f.name)}<small>${was ? 'Formerly ' + esc(was) : `${f.league} · ${cnt}`}</small></span></button>`;
   }).join('') || `<p class="empty">No teams match “${esc(lb.q.trim())}”. Try a city, a nickname or a past name.</p>`;
 }
 function renderTeam(){
@@ -1567,12 +1797,13 @@ function renderTeam(){
   const inEra = f.logos.filter(l => lb.era === 'all' || eraKey(l) === lb.era);
   const counts = new Map(); for (const l of inEra) counts.set(l.kind, (counts.get(l.kind) || 0) + 1);
   const kinds = [...counts.keys()].sort((a, b) => catalog.kinds[a].order - catalog.kinds[b].order);
-  const suggested = inEra.filter(l => l.slot === lb.slot);
+  const wantSlot = lb.slot === 'side' ? 'side' : 'front';
+  const suggested = inEra.filter(l => l.slot === wantSlot);
   if (lb.kind !== 'suggested' && !counts.has(lb.kind)) lb.kind = 'suggested';
-  $('lbKinds').innerHTML = `<button data-kind="suggested" aria-pressed="${lb.kind === 'suggested'}">${lb.slot === 'front' ? 'Team logos' : 'Patches'} <small>${suggested.length}</small></button>`
+  $('lbKinds').innerHTML = `<button data-kind="suggested" aria-pressed="${lb.kind === 'suggested'}">${wantSlot === 'front' ? 'Team logos' : 'Patches'} <small>${suggested.length}</small></button>`
     + kinds.map(k => `<button data-kind="${esc(k)}" aria-pressed="${lb.kind === k}">${esc(catalog.kinds[k].label)} <small>${counts.get(k)}</small></button>`).join('');
   let shownLogos = lb.kind === 'suggested' ? suggested : inEra.filter(l => l.kind === lb.kind), note = '';
-  if (lb.kind === 'suggested' && !suggested.length){ shownLogos = inEra; note = `<p class="empty">No ${lb.slot === 'front' ? 'team logos' : 'side patches'} for ${esc(f.name)}${lb.era === 'all' ? '' : ' in these years'}. Any of its logos can go here instead:</p>`; }
+  if (lb.kind === 'suggested' && !suggested.length){ shownLogos = inEra; note = `<p class="empty">No ${wantSlot === 'front' ? 'team logos' : 'side patches'} for ${esc(f.name)}${lb.era === 'all' ? '' : ' in these years'}. Any of its logos can go here instead:</p>`; }
   const groups = new Map(); for (const l of shownLogos) (groups.get(l.kind) ?? groups.set(l.kind, []).get(l.kind)).push(l);
   const manyNames = eraList.length > 1 && lb.era === 'all';
   $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + [...groups].sort((a, b) => catalog.kinds[a[0]].order - catalog.kinds[b[0]].order).map(([k, ls]) =>
@@ -1585,7 +1816,12 @@ function renderPicked(){
 $('lbClose').onclick = $('lbDone').onclick = () => closeBrowser();
 $('lb').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); closeBrowser(); } });
 document.querySelector('.seg').onclick = e => { const b = e.target.closest('[role=tab]'); if (b && b.dataset.slot !== lb.slot){ lb.slot = b.dataset.slot; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); } };
-document.querySelector('.seg').onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ lb.slot = lb.slot === 'front' ? 'side' : 'front'; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); document.querySelector(`.seg [data-slot="${lb.slot}"]`).focus(); } };
+document.querySelector('.seg').onkeydown = e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+    const i = SLOTS.indexOf(lb.slot), next = SLOTS[(i + (e.key === 'ArrowRight' ? 1 : SLOTS.length - 1)) % SLOTS.length];
+    lb.slot = next; lb.kind = 'suggested'; renderBrowser(); faceSlot(lb.slot); document.querySelector(`.seg [data-slot="${lb.slot}"]`).focus();
+  }
+};
 $('lbQ').oninput = e => { lb.q = e.target.value; renderTeams(); };
 $('lbLeagues').onclick = e => { const b = e.target.closest('[data-league]'); if (b){ lb.league = b.dataset.league; renderTeams(); } };
 $('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; lb.kind = 'suggested'; lb.era = 'all'; renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
@@ -1665,12 +1901,12 @@ function logoExportBytes(src, entry, rc){
 async function glbDecals(){
   if (!cap) return [];
   await drawDecals();
-  if (!picks.front && !picks.side) return [];
+  if (!SLOTS.some(s => picks[s])) return [];
   root.updateMatrixWorld(true);
   const toRoot = root.matrixWorld.clone().invert(), nMat = new THREE.Matrix3().getNormalMatrix(toRoot);
   const lift = (Math.max(cap.size.x, cap.size.y, cap.size.z) / (holder.scale.x || 1)) * 0.0004;
   const vp = new THREE.Vector3(), vn = new THREE.Vector3(), out = [];
-  for (const slot of ['front', 'side']){
+  for (const slot of SLOTS){
     const pick = picks[slot]; if (!pick) continue;
     const entry = loadedLogoTex.get(pick.src); if (!entry) continue;
     const ms = decals.children.filter(m => m.userData.slot === slot);
@@ -1703,6 +1939,7 @@ $('exHtml').onclick = async () => {
   if (!root) return; toast('Building viewer…');
   try {
     const D = {title:$('title').value, autoRotate:$('auto').checked, speed:+$('speed').value, bg:$('clear').checked ? 'transparent' : $('bg').value, allowDownload:$('allowDl').checked,
+      rig:activeRig, exposure:+$('pExp').value,
       parts:shown().filter(p => p.options.length).map(p => ({mat:p.mat.name, mats:p.mats.map(m => m.name), label:p.label, options:p.options})), glb:b64(await exportGLB())};
     const html = VIEWER.replace('__TITLE__', () => esc(D.title || '3D model')).replace('__DATA__', () => JSON.stringify(D).replace(/</g, '\\u003c'));
     saveFile(fileBase + '-viewer.html', new Blob([html], {type:'text/html'}));

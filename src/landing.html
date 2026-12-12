@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model Studio — 3D Customizer &amp; 360° Viewer Builder</title>
+<meta name="description" content="Recolour and texture GLB models in the browser, place lossless team logos and side patches, dial in PBR studio lighting, and export a single-file 360° website viewer.">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#2f5bff">
+<script>
+// Preserve direct deep links like /#cap, /#fitted, /#lamp -> studio.html#cap
+const goStudio = () => { if (/^#(cap|fitted|lamp)$/i.test(location.hash)) location.replace('studio.html' + location.hash); };
+goStudio(); addEventListener('hashchange', goStudio);
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090a0e;--stage-top:#161923;--stage-bot:#08090d;
+  --surface:#101218;--surface-2:#171a23;--surface-3:#202533;
+  --surface-glass:rgba(16,18,24,.82);
+  --ink:#f3f5f8;--mute:#969eab;--dim:#6b7382;
+  --line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.16);
+  --acc:#c5f82a;--acc-hover:#d4ff4d;--acc-ink:#090a0e;--acc-soft:rgba(197,248,42,.12);
+  --font-ui:Inter,system-ui,-apple-system,sans-serif;
+  --font-display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-pill:999px;
+  --tap:44px;--max-w:1220px;
+  --shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;min-width:0}
+::selection{background:var(--acc);color:var(--acc-ink)}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font-ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:var(--font-display);margin:0;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+p{margin:0}
+
+/* ---- buttons ---- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:46px;padding:0 22px;border-radius:var(--r-pill);
+  border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
+  font:500 14px/1 var(--font-ui);cursor:pointer;white-space:nowrap;
+  transition:background .16s var(--ease),border-color .16s var(--ease),transform .12s var(--ease);
+}
+.btn:hover{background:var(--surface-3);border-color:rgba(255,255,255,.26)}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.btn.pri:hover{background:var(--acc-hover);border-color:var(--acc-hover)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* ---- header ---- */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(9,10,14,.78);backdrop-filter:blur(18px) saturate(140%);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{
+  max-width:var(--max-w);margin:0 auto;height:64px;padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-.02em}
+.brand-mark{
+  width:32px;height:32px;border-radius:9px;
+  background:linear-gradient(145deg,var(--acc),#84cc16);color:var(--acc-ink);
+  display:grid;place-items:center;box-shadow:0 4px 14px rgba(197,248,42,.24);
+}
+.brand-mark svg{width:18px;height:18px}
+.brand-tag{
+  font:600 10px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 7px;border-radius:var(--r-pill);background:var(--acc-soft);color:var(--acc);
+  border:1px solid rgba(197,248,42,.24);
+}
+nav{display:flex;align-items:center;gap:28px}
+nav a{font-size:14px;color:var(--mute);transition:color .16s var(--ease)}
+nav a:hover{color:var(--ink)}
+.nav-cta{min-height:40px;padding:0 18px;font-size:13.5px}
+
+/* ---- layout containers ---- */
+.wrap{max-width:var(--max-w);margin:0 auto;padding:0 24px}
+section.band{padding:96px 0;border-top:1px solid var(--line)}
+
+/* ---- hero ---- */
+.hero{
+  position:relative;padding:56px 0 72px;
+  background:radial-gradient(80% 70% at 72% 38%,rgba(197,248,42,.055),transparent 65%);
+}
+.hero-grid{
+  display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+  gap:48px;align-items:center;min-height:min(76vh,680px);
+}
+.hero-copy h1{font-size:clamp(2.6rem,4.9vw,4.35rem);line-height:1.03;letter-spacing:-.035em;margin-bottom:22px}
+.hero-lead{font-size:17px;line-height:1.6;color:var(--mute);max-width:50ch;margin-bottom:32px}
+.hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+.hero-specs{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding-top:22px;border-top:1px solid var(--line);
+  font:500 12.5px/1.4 var(--font-mono);color:var(--mute);
+}
+.hero-specs span{display:inline-flex;align-items:center;gap:8px}
+.hero-specs span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--acc)}
+
+/* ---- live 3D hero viewport ---- */
+.hero-stage{
+  position:relative;aspect-ratio:4/3.6;min-height:420px;width:100%;
+  border-radius:var(--r-xl);border:1px solid var(--line-strong);
+  background:radial-gradient(110% 88% at 50% 34%,var(--stage-top) 0%,var(--stage-bot) 80%);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#heroCanvas:active{cursor:grabbing}
+.stage-top{
+  position:absolute;top:14px;left:14px;right:14px;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;
+}
+.stage-chip{
+  font:500 11.5px/1 var(--font-mono);color:var(--mute);
+  padding:7px 12px;border-radius:var(--r-pill);
+  background:var(--surface-glass);backdrop-filter:blur(14px);border:1px solid var(--line);
+}
+.stage-dock{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;
+  display:flex;align-items:center;gap:6px;padding:6px 8px;
+  border-radius:var(--r-pill);border:1px solid var(--line-strong);
+  background:var(--surface-glass);backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow);
+}
+.hero-sw{
+  width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;
+  border:2px solid rgba(255,255,255,.22);cursor:pointer;
+  transition:transform .14s var(--ease),outline-color .16s var(--ease);
+}
+.hero-sw:hover{transform:scale(1.1)}
+.hero-sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.dock-sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.dock-link{
+  font:600 12px/1 var(--font-ui);color:var(--acc);padding:8px 12px;
+  border-radius:var(--r-pill);white-space:nowrap;
+  transition:background .16s var(--ease);
+}
+.dock-link:hover{background:var(--acc-soft)}
+
+/* ---- section heads ---- */
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:44px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.1}
+.sec-head p{color:var(--mute);max-width:46ch;font-size:15px}
+
+/* ---- starter templates ---- */
+.tpl-list{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tpl{
+  display:flex;flex-direction:column;justify-content:space-between;gap:24px;
+  padding:28px;border-radius:var(--r-xl);
+  background:var(--surface);border:1px solid var(--line);
+  transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease);
+}
+.tpl:hover{border-color:var(--line-strong);background:var(--surface-2);transform:translateY(-2px)}
+.tpl-meta{font:500 11.5px/1 var(--font-mono);color:var(--acc);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
+.tpl h3{font-size:21px;margin-bottom:10px}
+.tpl p{color:var(--mute);font-size:14px;line-height:1.55}
+.tpl-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-top:18px;border-top:1px solid var(--line);
+  font:500 13.5px/1 var(--font-ui);color:var(--ink);
+}
+.tpl-foot span:last-child{color:var(--acc)}
+
+/* ---- workflow steps ---- */
+.wf-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wf-item{padding:36px 28px 36px 0}
+.wf-item+.wf-item{padding-left:28px;border-left:1px solid var(--line)}
+.wf-item h3{font-size:19px;margin-bottom:10px;color:var(--ink)}
+.wf-item p{color:var(--mute);font-size:14.5px;line-height:1.6}
+.wf-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.wf-tags span{
+  font:500 11.5px/1 var(--font-mono);color:var(--mute);
+  padding:6px 10px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line);
+}
+
+/* ---- embed & quality showcase ---- */
+.embed-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:48px;align-items:center}
+.embed-grid h2{font-size:clamp(1.7rem,2.8vw,2.35rem);line-height:1.12;margin-bottom:16px}
+.embed-grid p{color:var(--mute);font-size:15px;line-height:1.65;margin-bottom:24px;max-width:48ch}
+.check-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.check-list li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink)}
+.check-list svg{width:16px;height:16px;color:var(--acc);flex:none}
+.code-box{
+  border-radius:var(--r-xl);border:1px solid var(--line-strong);
+  background:var(--surface);overflow:hidden;box-shadow:var(--shadow);
+}
+.code-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);
+  font:500 12px/1 var(--font-mono);color:var(--mute);
+}
+.copy-btn{
+  min-height:32px;padding:0 12px;border-radius:var(--r-pill);
+  border:1px solid var(--line-strong);background:var(--surface-3);color:var(--ink);
+  font:500 12px/1 var(--font-ui);cursor:pointer;
+}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc)}
+.code-box pre{
+  margin:0;padding:22px 20px;overflow-x:auto;
+  font:13px/1.65 var(--font-mono);color:#d7e0ec;
+}
+.code-box .k{color:var(--acc)}
+.code-box .v{color:#7dd3fc}
+
+/* ---- closing CTA ---- */
+.cta-band{
+  text-align:center;padding:88px 24px;border-top:1px solid var(--line);
+  background:radial-gradient(60% 90% at 50% 100%,rgba(197,248,42,.08),transparent 72%);
+}
+.cta-band h2{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.08;margin-bottom:14px}
+.cta-band p{color:var(--mute);font-size:16px;max-width:46ch;margin:0 auto 28px}
+
+/* ---- footer ---- */
+footer{border-top:1px solid var(--line);background:var(--surface)}
+.foot-in{
+  max-width:var(--max-w);margin:0 auto;padding:22px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--dim);
+}
+.foot-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.foot-links a{color:var(--mute);transition:color .15s var(--ease)}
+.foot-links a:hover{color:var(--acc)}
+.credit a{text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:960px){
+  .hero-grid,.embed-grid{grid-template-columns:1fr;gap:36px}
+  .hero-stage{min-height:360px}
+  .tpl-list{grid-template-columns:1fr}
+  .wf-grid{grid-template-columns:1fr}
+  .wf-item{padding:28px 0}
+  .wf-item+.wf-item{padding-left:0;border-left:0;border-top:1px solid var(--line)}
+}
+@media(max-width:640px){
+  nav{display:none}
+  .hero{padding:36px 0 56px}
+  section.band{padding:64px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav-in">
+    <a class="brand" href="./" aria-label="Model Studio home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="M3 17l9 5 9-5"/><path d="M3 12l9 5 9-5"/></svg>
+      </span>
+      <span>Model Studio</span>
+      <span class="brand-tag">3D</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#templates">Templates</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#export">Embed</a>
+    </nav>
+    <a class="btn pri nav-cta" href="studio.html#fitted">Launch Studio →</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>Design 3D models. Ship interactive viewers.</h1>
+        <p class="hero-lead">Recolour GLB meshes, apply lossless team logos and side patches, dial in PBR fabrics and studio lighting, and export a single-file 360° viewer for any website.</p>
+        <div class="hero-actions">
+          <a class="btn pri" href="studio.html#fitted">Launch Studio →</a>
+          <a class="btn" href="studio.html#cap">Try Strapback Cap</a>
+        </div>
+        <div class="hero-specs">
+          <span>Lossless GLB</span>
+          <span>MLB · NBA · NHL Logos</span>
+          <span>Single-File HTML Export</span>
+        </div>
+      </div>
+
+      <div class="hero-stage" aria-label="Interactive 3D fitted cap preview">
+        <canvas id="heroCanvas" aria-label="Interactive 3D cap preview, drag to rotate"></canvas>
+        <div class="stage-top">
+          <span class="stage-chip" id="heroStatus">Loading 3D preview…</span>
+          <span class="stage-chip">Drag to orbit</span>
+        </div>
+        <div class="stage-dock" role="group" aria-label="Preview cap colourways">
+          <button class="hero-sw" data-col="#141518" style="background:#141518" title="Obsidian" aria-label="Obsidian" aria-pressed="true"></button>
+          <button class="hero-sw" data-col="#162238" style="background:#162238" title="Navy" aria-label="Navy" aria-pressed="false"></button>
+          <button class="hero-sw" data-col="#9e1b32" style="background:#9e1b32" title="Cardinal" aria-label="Cardinal" aria-pressed="false"></button>
+          <button class="hero-sw" data-col="#193829" style="background:#193829" title="Forest" aria-label="Forest" aria-pressed="false"></button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <a class="dock-link" href="studio.html#fitted">Edit in Studio →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="templates">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Start from a studio model or drop your own GLB</h2>
+        <p>Every model loads directly in the browser with full-resolution geometry and textures intact.</p>
+      </div>
+      <div class="tpl-list">
+        <a class="tpl" href="studio.html#fitted">
+          <div>
+            <div class="tpl-meta">6-Panel · Flat Brim</div>
+            <h3>Fitted Cap</h3>
+            <p>Photorealistic 6-panel silhouette with twill weave normal map, interior seam taping, and live front &amp; side decal placement.</p>
+          </div>
+          <div class="tpl-foot"><span>Open Fitted Cap</span><span>→</span></div>
+        </a>
+        <a class="tpl" href="studio.html#cap">
+          <div>
+            <div class="tpl-meta">5-Panel · Curved Brim</div>
+            <h3>Strapback Cap</h3>
+            <p>Full-quality 3D scan with per-panel colour grouping, matching thread shading, and instant MLB, NBA, and NHL logo recolouring.</p>
+          </div>
+          <div class="tpl-foot"><span>Open Strapback Cap</span><span>→</span></div>
+        </a>
+        <a class="tpl" href="studio.html#lamp">
+          <div>
+            <div class="tpl-meta">Bring Your Own Asset</div>
+            <h3>Custom GLB / glTF</h3>
+            <p>Drop any <code>.glb</code>, <code>.gltf</code>, or previously exported viewer <code>.html</code> into the studio to customize materials, finishes, and visitor swatches.</p>
+          </div>
+          <div class="tpl-foot"><span>Open Blank Studio</span><span>→</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="workflow">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Built like a desktop 3D workstation, running in one tab</h2>
+        <p>No accounts, no cloud queue, and zero compression on your models or artwork.</p>
+      </div>
+      <div class="wf-grid">
+        <div class="wf-item">
+          <h3>PBR Materials &amp; Finishes</h3>
+          <p>Click any part on the 3D mesh to recolour it, switch between 1-click Twill, Wool, Satin, Leather, Metal, and Gloss finishes, or upload full-res textures with UV preservation.</p>
+          <div class="wf-tags"><span>Undo / Redo</span><span>Wireframe</span><span>Split Panels</span></div>
+        </div>
+        <div class="wf-item">
+          <h3>Lossless Logos &amp; Patches</h3>
+          <p>Search thousands of current and historical MLB, NBA, and NHL marks, drag decals directly across the crown, and swap embroidery colours non-destructively.</p>
+          <div class="wf-tags"><span>Auto Cutout Mask</span><span>Solid &amp; Swap</span><span>3D Drag</span></div>
+        </div>
+        <div class="wf-item">
+          <h3>Studio Lighting &amp; Choices</h3>
+          <p>Preview under 4 studio lighting rigs with live exposure control, save visitor swatch options per part, and export a self-contained 360° viewer that matches your exact lighting.</p>
+          <div class="wf-tags"><span>4 Light Rigs</span><span>360° Turntable</span><span>GLB + PNG</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="export">
+    <div class="wrap embed-grid">
+      <div>
+        <h2>One HTML file. Drop it into any site.</h2>
+        <p>Export generates a standalone <code>.html</code> viewer holding your untouched GLB bytes, logo decals, lighting rig, and visitor colourway choices—ready for a single iframe line.</p>
+        <ul class="check-list">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Original mesh &amp; image quality preserved byte-for-byte</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Always-on dark glass UI with optional transparent backdrop</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Re-open any exported <code>.html</code> back in the studio to edit later</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span>embed.html</span>
+          <button class="copy-btn" id="copySnippet" type="button">Copy snippet</button>
+        </div>
+        <pre id="snippet">&lt;<span class="k">iframe</span>
+  <span class="k">src</span>=<span class="v">"/cap-fitted-viewer.html"</span>
+  <span class="k">title</span>=<span class="v">"Custom Fitted Cap"</span>
+  <span class="k">style</span>=<span class="v">"width:100%;aspect-ratio:1/1;border:0;border-radius:16px"</span>
+  <span class="k">loading</span>=<span class="v">"lazy"</span>
+  <span class="k">allow</span>=<span class="v">"fullscreen"</span>
+&gt;&lt;/<span class="k">iframe</span>&gt;</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <h2>Ready to build your next 3D model?</h2>
+    <p>Jump straight into the dark studio workspace—no install, no sign-up.</p>
+    <a class="btn pri" href="studio.html#fitted">Launch Model Studio →</a>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <span>Model Studio</span>
+    <div class="foot-links">
+      <a href="studio.html#fitted">Fitted Cap</a>
+      <a href="studio.html#cap">Strapback Cap</a>
+      <a href="studio.html#lamp">Blank Studio</a>
+      <span class="credit">Logos: <a href="https://www.sportslogos.net/">SportsLogos.net</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('heroCanvas');
+const statusEl = document.getElementById('heroStatus');
+const stageEl = canvas.parentElement;
+
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+const keyLight = new THREE.DirectionalLight(0xfffaf0, 0.7); keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xc5f82a, 0.55); rimLight.position.set(-4, 3.5, -4); scene.add(rimLight);
+const fillLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e222d, 0.2); scene.add(fillLight);
+
+const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.enableZoom = false;
+controls.enablePan = false;
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+controls.autoRotateSpeed = 1.6;
+
+// soft studio contact shadow
+const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+gr.addColorStop(0,'rgba(0,0,0,.45)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+g.fillStyle = gr; g.fillRect(0,0,128,128);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+
+let visible = true, renderPending = false;
+function renderFrame(){
+  renderPending = false;
+  const moved = controls.update();
+  renderer.render(scene, camera);
+  if (visible && (controls.autoRotate || moved)) requestRender();
+}
+function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
+controls.addEventListener('change', requestRender);
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) requestRender(); }).observe(stageEl);
+
+function resize(){
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); requestRender();
+}
+new ResizeObserver(resize).observe(stageEl); resize();
+
+const crownMats = [];
+function paintCap(hex){
+  for (const m of crownMats){
+    const sh = m.userData?.shade;
+    m.color.set(hex);
+    if (sh) m.color.multiplyScalar(sh);
+    m.needsUpdate = true;
+  }
+  for (const b of document.querySelectorAll('.hero-sw')) b.setAttribute('aria-pressed', String(b.dataset.col === hex));
+  requestRender();
+}
+
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+new GLTFLoader().setDRACOLoader(draco).load('models/cap-fitted.glb', gltf => {
+  const root = gltf.scene;
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const s = 2.05 / Math.max(size.x, size.y, size.z, 1e-6);
+  const holder = new THREE.Group(); holder.scale.setScalar(s);
+  root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z));
+  holder.add(root); scene.add(holder);
+  const h = size.y * s, w = Math.max(size.x, size.z) * s;
+  shadow.scale.set(w * 1.65, w * 1.65, 1);
+  controls.target.set(0, h * 0.44, 0);
+  camera.position.set(1.6, h * 0.82, 4.1);
+  controls.update();
+  const seen = new Set();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    [].concat(o.material).forEach(m => {
+      if (seen.has(m.uuid)) return; seen.add(m.uuid);
+      const grp = m.userData?.group || m.name.match(/^(crown|brim)/i)?.[1]?.toLowerCase();
+      if (grp === 'crown' || grp === 'brim' || /^button$/i.test(m.name)) crownMats.push(m);
+    });
+  });
+  paintCap('#141518');
+  statusEl.textContent = 'Live 3D · Fitted Cap';
+}, undefined, () => {
+  statusEl.textContent = '3D preview unavailable offline';
+});
+
+for (const b of document.querySelectorAll('.hero-sw')) b.addEventListener('click', () => paintCap(b.dataset.col));
+
+document.getElementById('copySnippet').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(document.getElementById('snippet').textContent);
+    btn.textContent = 'Copied'; setTimeout(() => btn.textContent = 'Copy snippet', 1800);
+  } catch { btn.textContent = 'Select & copy'; }
+});
+</script>
+</body>
+</html>

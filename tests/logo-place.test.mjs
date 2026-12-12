@@ -78,6 +78,25 @@ test('decalBoxSize scales width and height proportionally with the size slider a
   }
 });
 
+test('back slot sits centred on the rear panel, inverts 3D drag tracking, and scales safely', () => {
+  const fwd = {x: 0, y: 0, z: 1};
+  const back = slotPose('back', fwd, 0.2, 0.8);
+  near(back.dir.x, 0);
+  near(back.dir.z, -1);
+  near(back.y0, 0.2 + 0.8 * SLOT.back.h);
+
+  const center = {x: 0, y: 0.5, z: 0}, off = {x: 0.4, y: -0.25};
+  const pose = slotPose('back', fwd, 0.2, 0.8, off);
+  const pt = {x: pose.dir.x * 0.6, y: pose.y0, z: pose.dir.z * 0.6};
+  const inv = pointToSlotOffset('back', pt, center, fwd, 0.2, 0.8);
+  near(inv.x, off.x, 1e-6);
+  near(inv.y, off.y, 1e-6);
+
+  const sz = decalBoxSize('back', {x: 1.3, y: 0.82, z: 1.46}, 1.4, 1);
+  near(sz.w / sz.h, 1.4);
+  assert.ok(editor.includes('data-slot="back"') && editor.includes('id="lbTabBack"'));
+});
+
 test('editor wires scale[slot] into decal sizing and renders size, position and reset controls', () => {
   assert.match(editor, /decalBoxSize\(slot,\s*cap\.size,\s*t\.aspect,\s*scale\[slot\]\)/);
   for (const attr of ['data-size', 'data-x', 'data-y', 'data-reset']) assert.ok(editor.includes(attr), attr);
