@@ -158,7 +158,16 @@ function patchGLB(buf, edits, decals){
     return added.get(url);
   };
   for (const e of edits){
-    const m = J.materials?.[e.material]; if (!m) continue;
+    let m = J.materials?.[e.material];
+    if (!m && e.mesh != null && e.cloneFrom != null){
+      const prim = J.meshes?.[e.mesh]?.primitives?.[e.primitive ?? 0], base = J.materials?.[e.cloneFrom];
+      if (!prim || !base) continue;
+      m = JSON.parse(JSON.stringify(base));
+      (J.materials ||= []).push(m);
+      prim.material = J.materials.length - 1;
+      dirty = true;
+    }
+    if (!m) continue;
     const pbr = {...m.pbrMetallicRoughness}, bc = pbr.baseColorFactor || [1, 1, 1, 1]; let ch = false;
     if (e.name != null && m.name !== e.name){ m.name = e.name; ch = true; } // the editor's de-duplicated names, which the viewer looks parts up by
     if (e.color.some((v, i) => !same(bc[i], v))){ pbr.baseColorFactor = [...e.color, bc[3]]; ch = true; }

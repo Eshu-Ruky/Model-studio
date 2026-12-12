@@ -164,7 +164,7 @@ output{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(
 .ck+.ck{margin-top:var(--s2)}
 .ck:hover{border-color:var(--line-strong)}
 .ck .sub{display:block;font-size:var(--text-xs);margin-top:2px}
-#splitRow{margin-bottom:var(--s3)}
+#splitRow,#splitObjRow{margin-bottom:var(--s3)}
 
 /* ---- studio backdrop presets ---- */
 .bg-presets{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) 0 var(--s3);flex-wrap:wrap}
@@ -517,6 +517,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);
         <section>
           <h2>Parts</h2>
           <label class="ck" id="splitRow" hidden><input type="checkbox" id="split"> <span id="splitText">Colour panels separately</span></label>
+          <label class="ck" id="splitObjRow" hidden><input type="checkbox" id="splitObj"> <span id="splitObjText">Split by object</span></label>
           <div class="parts" id="parts"></div>
         </section>
         <section id="edit">
@@ -758,7 +759,16 @@ function patchGLB(buf, edits, decals){
     return added.get(url);
   };
   for (const e of edits){
-    const m = J.materials?.[e.material]; if (!m) continue;
+    let m = J.materials?.[e.material];
+    if (!m && e.mesh != null && e.cloneFrom != null){
+      const prim = J.meshes?.[e.mesh]?.primitives?.[e.primitive ?? 0], base = J.materials?.[e.cloneFrom];
+      if (!prim || !base) continue;
+      m = JSON.parse(JSON.stringify(base));
+      (J.materials ||= []).push(m);
+      prim.material = J.materials.length - 1;
+      dirty = true;
+    }
+    if (!m) continue;
     const pbr = {...m.pbrMetallicRoughness}, bc = pbr.baseColorFactor || [1, 1, 1, 1]; let ch = false;
     if (e.name != null && m.name !== e.name){ m.name = e.name; ch = true; } // the editor's de-duplicated names, which the viewer looks parts up by
     if (e.color.some((v, i) => !same(bc[i], v))){ pbr.baseColorFactor = [...e.color, bc[3]]; ch = true; }
@@ -870,22 +880,45 @@ function sampleLamp(){
   return g;
 }
 
-function setModel(obj, name){
-  if (holder){ scene.remove(holder); }
-  root = obj; holder = new THREE.Group(); parts = []; groups = []; sel = null;
-  const baked = [], bakedMeshes = [];
+// <split-object> pure functions, no DOM: tests/split-object.test.mjs runs this block in Node
+function countSharedMaterialMeshes(meshEntries){
+  const matUses = new Map();
+  for (const e of meshEntries){
+    const seenOnMesh = new Set();
+    for (const m of e.materials){
+      if (!m || seenOnMesh.has(m)) continue;
+      seenOnMesh.add(m);
+      matUses.set(m, (matUses.get(m) || 0) + 1);
+    }
+  }
+  const sharedMats = new Set([...matUses.entries()].filter(([, c]) => c > 1).map(([m]) => m));
+  let sharedCount = 0;
+  for (const e of meshEntries) if (e.materials.some(m => sharedMats.has(m))) sharedCount++;
+  return {sharedCount, meshCount:meshEntries.length, sharedMats};
+}
+function uniqueSplitName(meshName, matName, usedNames){
+  const base = String(meshName || '').trim() || String(matName || '').trim() || 'Object';
+  let nm = base, i = 2;
+  while (usedNames.has(nm)) nm = `${base} ${i++}`;
+  usedNames.add(nm);
+  return nm;
+}
+// </split-object>
+
+function nonDecalMeshes(){
+  const out = [];
+  if (!root) return out;
   root.traverse(o => {
     if (!o.isMesh) return;
-    const m0 = [].concat(o.material)[0], ex = o.userData?.studioDecal ? o.userData : m0?.userData?.studioDecal ? m0.userData : null;
-    if (!ex) return;
-    const texUrl = srcGLB && glbTextureURL(srcGLB.parts, glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m0)?.materials));
-    baked.push({slot:ex.studioDecal, logoId:ex.logoId, src:ex.src, label:ex.label, scale:ex.scale, pos:ex.pos, recolor:ex.recolor, texUrl});
-    bakedMeshes.push(o);
+    if (o.userData?.studioDecal || [].concat(o.material)[0]?.userData?.studioDecal) return;
+    out.push({mesh:o, materials:[].concat(o.material)});
   });
-  bakedMeshes.forEach(o => o.parent?.remove(o));
+  return out;
+}
+function rebuildPartsAndGroups(){
+  parts = []; groups = []; sel = null;
   const seen = new Map(), names = new Set();
-  root.traverse(o => {
-    if (!o.isMesh) return;
+  for (const {mesh:o} of nonDecalMeshes()){
     o.material = [].concat(o.material).map(m => {
       if (seen.has(m.uuid)) return m;
       if (!m.isMeshStandardMaterial){ const n = new THREE.MeshStandardMaterial({color:m.color ?? 0xcccccc, map:m.map ?? null, name:m.name}); m = n; }
@@ -895,12 +928,7 @@ function setModel(obj, name){
       return m;
     });
     if (o.material.length === 1) o.material = o.material[0];
-  });
-  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const s = 2 / Math.max(size.x, size.y, size.z, 1e-6);
-  holder.scale.setScalar(s); root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)); holder.add(root); scene.add(holder);
-  const h = size.y * s, w = Math.max(size.x, size.z) * s; modelH = h;
-  shadow.scale.set(w * 1.6, w * 1.6, 1); controls.target.set(0, h / 2, 0); camera.position.set(0, h * 0.7, 4.6); controls.update();
+  }
   // panels named like crown_panel_1, crown_panel_2 … form one group (e.g. "Crown")
   // a material's glTF extras {"group": "crown"} (Blender custom property "group") puts it in that group;
   // otherwise panels named like crown_panel_1 group by their prefix
@@ -914,6 +942,68 @@ function setModel(obj, name){
   $('splitRow').hidden = !groups.length; $('split').checked = false;
   const allPanels = g => g.mats.every(m => /panel/i.test(m.name));
   $('splitText').textContent = !groups.length ? '' : groups.length === 1 ? `Colour ${groups[0].label.toLowerCase()} ${allPanels(groups[0]) ? 'panels' : 'parts'} separately` : 'Colour every piece separately (panels, stitching, trims)';
+}
+function setSplitByObject(on){
+  if (!root) return;
+  const entries = nonDecalMeshes();
+  if (on){
+    const {sharedMats} = countSharedMaterialMeshes(entries);
+    if (!sharedMats.size) return;
+    const usedNames = new Set();
+    for (const {materials} of entries) for (const m of materials) if (!sharedMats.has(m) && m?.name) usedNames.add(m.name);
+    for (const {mesh:o} of entries){
+      const arr = [].concat(o.material);
+      if (!arr.some(m => sharedMats.has(m))) continue;
+      const next = arr.map(m => {
+        if (!sharedMats.has(m)) return m;
+        const cm = m.clone();
+        cm.userData = {...(m.userData || {})};
+        const origIdx = srcGLB?.parser?.associations?.get(m)?.materials;
+        if (origIdx != null) cm.userData._splitFrom = origIdx;
+        cm.name = uniqueSplitName(o.name, m.name, usedNames);
+        return cm;
+      });
+      o.material = next.length === 1 ? next[0] : next;
+    }
+  } else {
+    for (const {mesh:o} of entries) if (o.userData._origMat) o.material = o.userData._origMat;
+  }
+  rebuildPartsAndGroups();
+  applyWireframe(wireOn);
+  resetHistory();
+  select(shown()[0]);
+  refreshUI();
+  requestRender();
+}
+$('splitObj').onchange = () => {
+  setSplitByObject($('splitObj').checked);
+  toast($('splitObj').checked ? `Split into ${parts.length} object parts` : 'Restored shared materials');
+};
+
+function setModel(obj, name){
+  if (holder){ scene.remove(holder); }
+  root = obj; holder = new THREE.Group(); parts = []; groups = []; sel = null;
+  const baked = [], bakedMeshes = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const m0 = [].concat(o.material)[0], ex = o.userData?.studioDecal ? o.userData : m0?.userData?.studioDecal ? m0.userData : null;
+    if (!ex) return;
+    const texUrl = srcGLB && glbTextureURL(srcGLB.parts, glbColorTexture(srcGLB.parts, srcGLB.parser.associations.get(m0)?.materials));
+    baked.push({slot:ex.studioDecal, logoId:ex.logoId, src:ex.src, label:ex.label, scale:ex.scale, pos:ex.pos, recolor:ex.recolor, texUrl});
+    bakedMeshes.push(o);
+  });
+  bakedMeshes.forEach(o => o.parent?.remove(o));
+  rebuildPartsAndGroups();
+  const entries = nonDecalMeshes();
+  for (const {mesh:o} of entries) o.userData._origMat = o.material;
+  const {sharedCount} = countSharedMaterialMeshes(entries);
+  $('splitObjRow').hidden = !sharedCount; $('splitObj').checked = false;
+  $('splitObjText').textContent = sharedCount ? `Split by object (${sharedCount} meshes share a material)` : 'Split by object';
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const s = 2 / Math.max(size.x, size.y, size.z, 1e-6);
+  holder.scale.setScalar(s); root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)); holder.add(root); scene.add(holder);
+  const h = size.y * s, w = Math.max(size.x, size.z) * s; modelH = h;
+  shadow.scale.set(w * 1.6, w * 1.6, 1); controls.target.set(0, h / 2, 0); camera.position.set(0, h * 0.7, 4.6); controls.update();
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
   applyWireframe(false);
   logosForModel(baked);
@@ -2066,9 +2156,14 @@ $('lbState').onclick = e => { if (e.target.id === 'lbRetry') openBrowser(lb.slot
 function glbEdits(){
   const out = [], seen = new Set(), assoc = o => srcGLB.parser.associations.get(o);
   root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => {
-    const i = assoc(m)?.materials; if (i == null || seen.has(i)) return; seen.add(i);
-    out.push({material:i, name:m.name, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x,
-      tex:m.map ? (m.map.userData.made ? m.map.userData.src : undefined) : null});
+    const base = {name:m.name, color:[m.color.r, m.color.g, m.color.b], rough:m.roughness, metal:m.metalness, repeat:m.map?.repeat.x,
+      tex:m.map ? (m.map.userData.made ? m.map.userData.src : undefined) : null};
+    const i = assoc(m)?.materials;
+    if (i != null){ if (seen.has(i)) return; seen.add(i); out.push({material:i, ...base}); return; }
+    if (m.userData?._splitFrom != null){
+      const ma = assoc(o);
+      if (ma?.meshes != null) out.push({mesh:ma.meshes, primitive:ma.primitives ?? 0, cloneFrom:m.userData._splitFrom, ...base});
+    }
   }); });
   return out;
 }
