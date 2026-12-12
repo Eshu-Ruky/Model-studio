@@ -110,10 +110,14 @@ test('a texture that is already in the file is reused, a new one is embedded unt
   const url = 'data:image/png;base64,' + png.toString('base64');
   const out = patchGLB(capBuf, [{...base, tex: url, repeat: 2}]), p = glbParts(out);
   const info = p.json.materials[mi].pbrMetallicRoughness.baseColorTexture;
-  assert.equal(p.json.images[p.json.textures[info.index].source].uri, url);
+  const img = p.json.images[p.json.textures[info.index].source];
+  assert.equal(img.uri, undefined, 'added texture stored as binary bufferView, not base64 data URI');
+  assert.equal(img.mimeType, 'image/png');
+  assert.equal(typeof img.bufferView, 'number');
+  assert.equal(glbTextureURL(p, info.index), url, 'round-trips exact PNG bytes untouched');
   assert.deepEqual(info.extensions.KHR_texture_transform.scale, [2, 2]);
   assert.ok(p.json.extensionsUsed.includes('KHR_texture_transform'));
-  assert.equal(sha(Buffer.from(tail(out, p))), sha(Buffer.from(tail(capBuf, capParts))));
+  assert.equal(sha(Buffer.from(p.bin.subarray(0, capParts.bin.byteLength))), sha(Buffer.from(capParts.bin)), 'original BIN prefix byte-identical');
   const gone = glbParts(patchGLB(capBuf, [{...base, tex: null}]));
   assert.equal(gone.json.materials[mi].pbrMetallicRoughness.baseColorTexture, undefined);
 });

@@ -152,9 +152,27 @@ function glbTextureURL(parts, i){
 function patchGLB(buf, edits, decals){
   const parts = glbParts(buf); if (!parts) return buf;
   const J = parts.json, same = (a, b) => Math.abs(a - b) < 1e-6, added = new Map(), urls = []; let dirty = false;
+  const origBin = parts.bin || new Uint8Array(0), origPad = (4 - origBin.byteLength % 4) % 4, extra = [];
+  let cur = origBin.byteLength + origPad;
+  const addView = (arr, target) => {
+    const u = arr instanceof Uint8Array ? arr : new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - u.byteLength % 4) % 4;
+    const bv = {buffer:0, byteOffset:cur, byteLength:u.byteLength}; if (target) bv.target = target;
+    (J.bufferViews ||= []).push(bv); extra.push(u); if (pad) extra.push(new Uint8Array(pad)); cur += u.byteLength + pad;
+    return J.bufferViews.length - 1;
+  };
   const textureFor = url => {
     for (let i = 0; i < (J.textures || []).length; i++) if ((urls[i] ??= glbTextureURL(parts, i)) === url) return i; // already in the file
-    if (!added.has(url)){ (J.images ||= []).push({uri:url}); (J.textures ||= []).push({source:J.images.length - 1}); added.set(url, J.textures.length - 1); }
+    if (!added.has(url)){
+      const dm = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(url || '');
+      if (dm){
+        const raw = Uint8Array.from(atob(dm[2]), c => c.charCodeAt(0));
+        (J.images ||= []).push({bufferView:addView(raw), mimeType:dm[1]});
+      } else {
+        (J.images ||= []).push({uri:url});
+      }
+      (J.textures ||= []).push({source:J.images.length - 1});
+      added.set(url, J.textures.length - 1);
+    }
     return added.get(url);
   };
   for (const e of edits){
@@ -190,14 +208,6 @@ function patchGLB(buf, edits, decals){
   }
   const validDecals = Array.isArray(decals) ? decals.filter(d => d?.pos?.length && d.img?.byteLength) : [];
   if (validDecals.length){
-    const origBin = parts.bin || new Uint8Array(0), origPad = (4 - origBin.byteLength % 4) % 4, extra = [];
-    let cur = origBin.byteLength + origPad;
-    const addView = (arr, target) => {
-      const u = arr instanceof Uint8Array ? arr : new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - u.byteLength % 4) % 4;
-      const bv = {buffer:0, byteOffset:cur, byteLength:u.byteLength}; if (target) bv.target = target;
-      (J.bufferViews ||= []).push(bv); extra.push(u); if (pad) extra.push(new Uint8Array(pad)); cur += u.byteLength + pad;
-      return J.bufferViews.length - 1;
-    };
     const addAcc = (bv, count, type, min, max) => {
       const a = {bufferView:bv, componentType:5126, count, type}; if (min){ a.min = min; a.max = max; }
       (J.accessors ||= []).push(a); return J.accessors.length - 1;
@@ -216,6 +226,8 @@ function patchGLB(buf, edits, decals){
       (J.nodes ||= []).push({name:nm, mesh:J.meshes.length - 1, extras:d.extras});
       (sc.nodes ||= []).push(J.nodes.length - 1);
     }
+  }
+  if (extra.length){
     (J.buffers ||= [{byteLength:0}])[0].byteLength = cur;
     const js = new TextEncoder().encode(JSON.stringify(J)), padN = (4 - js.length % 4) % 4, binOff = 20 + js.length + padN;
     const out = new Uint8Array(binOff + 8 + cur), dv = new DataView(out.buffer);
@@ -233,10 +245,40 @@ function patchGLB(buf, edits, decals){
   dv.setUint32(8, out.length, true); dv.setUint32(12, js.length + padN, true);
   return out.buffer;
 }
+function packViewerTextures(partsList, glbBuf){
+  const gp = glbBuf ? glbParts(glbBuf) : null, glbByUrl = new Map();
+  if (gp) for (let i = 0; i < (gp.json.textures || []).length; i++){ const u = glbTextureURL(gp, i); if (u && !glbByUrl.has(u)) glbByUrl.set(u, i); }
+  const textures = [], texIdx = new Map();
+  const packTex = tex => {
+    if (typeof tex !== 'string' || !tex.startsWith('data:')) return tex;
+    if (glbByUrl.has(tex)) return 'glb:' + glbByUrl.get(tex);
+    if (!texIdx.has(tex)){ texIdx.set(tex, textures.length); textures.push(tex); }
+    return 'tex:' + texIdx.get(tex);
+  };
+  return {parts:(partsList || []).map(p => ({...p, options:(p.options || []).map(o => o?.tex ? {...o, tex:packTex(o.tex)} : o)})), textures};
+}
+function unpackViewerTextures(partsList, textures, gp){
+  const glbCache = new Map();
+  const resolve = tex => {
+    if (typeof tex !== 'string') return tex;
+    if (tex.startsWith('glb:')){
+      const i = +tex.slice(4); if (!Number.isInteger(i) || i < 0 || !gp) return null;
+      if (!glbCache.has(i)) glbCache.set(i, glbTextureURL(gp, i));
+      return glbCache.get(i);
+    }
+    if (tex.startsWith('tex:')){
+      const i = +tex.slice(4);
+      return Number.isInteger(i) && i >= 0 && Array.isArray(textures) ? (textures[i] ?? null) : null;
+    }
+    return tex;
+  };
+  return (partsList || []).map(p => ({...p, options:(p.options || []).map(o => o?.tex ? {...o, tex:resolve(o.tex)} : o)}));
+}
 // </glb-bytes>
 
 let root, homePos = null, homeTarget = null;
 const bytes = Uint8Array.from(atob(D.glb), c => c.charCodeAt(0));
+if (D.parts) D.parts = unpackViewerTextures(D.parts, D.textures, glbParts(bytes.buffer));
 const dracoLoader = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/'); // the embedded model keeps its original Draco compression
 new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gltf => {
   root = gltf.scene;
