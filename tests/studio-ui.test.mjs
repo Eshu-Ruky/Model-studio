@@ -1,20 +1,26 @@
 // node --test tests/*.test.mjs   (no dependencies)
-// Verifies the Meshy-inspired always-on dark studio shell, on-demand rendering, Undo/Redo,
-// wireframe overlay, PBR finish presets, quick swatches, and lighting rig export/import parity.
+// Verifies the Cap Studio dark workshop shell, on-demand rendering, Undo/Redo,
+// wireframe overlay, universal stock fabric (no per-part PBR sliders), 9 quick colourways,
+// recolourable Camo + real hat patterns, progressive disclosure, and 3D Viewer Settings parity.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
+const landing = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
 const viewer = readFileSync(new URL('../src/viewer.html', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../design/tokens.css', import.meta.url), 'utf8');
 
-test('editor, viewer, and design tokens lock always-on dark mode by default', () => {
-  for (const [name, src] of [['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
+test('landing, editor, viewer, and design tokens lock always-on dark mode and Cap Studio brand', () => {
+  for (const [name, src] of [['landing', landing], ['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
     assert.match(src, /color-scheme:\s*dark;/, `${name} locks color-scheme: dark`);
     assert.ok(!src.includes('color-scheme:light dark'), `${name} does not fall back to light-dark`);
   }
+  assert.ok(landing.includes('Cap Studio') && landing.includes('Engineer Your Crown'), 'landing has Cap Studio headline');
+  assert.ok(landing.includes('orbital-ring') && landing.includes('orbitalDot'), 'landing has 360° orbital dial ring');
   assert.ok(editor.includes('value="#0d0f14"'), 'default stage background is obsidian dark');
+  assert.ok(!editor.includes('Table lamp') && !landing.includes('Table lamp'), 'Table Lamp removed completely');
+  assert.ok(!editor.includes('Strapback') && !landing.includes('Strapback'), 'Strapback renamed to Snapback everywhere');
 });
 
 test('editor and viewer use on-demand WebGL rendering instead of an always-spinning animation loop', () => {
@@ -25,13 +31,30 @@ test('editor and viewer use on-demand WebGL rendering instead of an always-spinn
   }
 });
 
-test('editor includes studio workstation shell, Undo/Redo, wireframe, swatches, PBR finishes, and cap colourways', () => {
+test('editor includes Cap Studio shell, silhouette cards, icon part selector, 9 colourways, camo/hat patterns, and progressive disclosure', () => {
   for (const id of [
     'topbar', 'rail', 'hud', 'hudSpin', 'hudWire', 'hudReset', 'hudFront', 'hudSide', 'hudBack', 'hudShot',
-    'btnUndo', 'btnRedo', 'capPresets', 'cwRow', 'pSwatches', 'pFinishes', 'lightRig', 'pExp', 'oExp',
+    'btnUndo', 'btnRedo', 'btnViewerSettings', 'viewerSettingsPop', 'turntableDial',
+    'capStyleCards', 'capPresets', 'cwRow', 'pSwatches', 'patCats', 'camoControls', 'camoPalettes', 'camoCustomCol',
+    'toggleUploadTex', 'uploadTexWrap', 'toggleCustomGlb', 'customGlbWrap',
+    'lightRig', 'pExp', 'oExp', 'exPng', 'exGlb', 'exHtml',
   ]) {
     assert.ok(editor.includes(`id="${id}"`), `missing #${id}`);
   }
+  // Removed clutter & per-part PBR sliders
+  for (const removed of ['id="pRough"', 'id="pMetal"', 'id="pFinishes"', 'id="pLabel"', 'id="addOpt"', 'data-pane="scene"']) {
+    assert.ok(!editor.includes(removed), `should have removed ${removed}`);
+  }
+  // 9 quick colourways
+  for (const cw of ['varsity', 'offwhite_burgundy', 'olive_orange', 'vintage_navy', 'desert_teal', 'black_on_black', 'bred', 'twotone', 'white']) {
+    assert.ok(editor.includes(`data-cw="${cw}"`), `missing colourway ${cw}`);
+  }
+  // Real hat patterns & recolourable camo
+  for (const pat of ['camo-realtree', 'camo-military', 'camo-tiger', 'corduroy', 'denim', 'paisley', 'plaid']) {
+    assert.ok(editor.includes(`'${pat}'`), `missing pattern ${pat}`);
+  }
+  assert.ok(editor.includes('const STOCK_FABRIC ='), 'defines universal stock fabric');
+  assert.ok(editor.includes('function partIconSvg('), 'defines icon-based part selector');
   assert.ok(editor.includes('function doUndo(') && editor.includes('function doRedo('));
   assert.ok(editor.includes('function applyWireframe('));
   assert.ok(editor.includes('const CAP_COLORWAYS ='));

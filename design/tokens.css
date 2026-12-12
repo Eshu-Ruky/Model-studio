@@ -1,5 +1,5 @@
-/* Model Studio — Modern Futuristic Dark Design System (Meshy-inspired, always-on dark mode).
-   Shared token reference for src/editor.html and src/viewer.html. */
+/* Cap Studio — Modern Dark Studio Design System (always-on dark mode).
+   Shared token reference for src/landing.html, src/editor.html, and src/viewer.html. */
 :root{
   color-scheme:dark;
   /* surfaces: layered obsidian grounds */
