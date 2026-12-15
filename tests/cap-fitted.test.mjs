@@ -19,12 +19,30 @@ test('models/59fifty/cap-fitted.glb is a valid uncompressed glTF 2.0 binary (no 
   assert.ok(!(gltf.extensionsRequired || []).includes('KHR_draco_mesh_compression'));
 });
 
-test('models/59fifty/cap-fitted.glb includes full PBR textures (baseColor, metallicRoughness, normal)', () => {
-  assert.ok(Array.isArray(gltf.materials) && gltf.materials.length >= 1, 'expected at least one material');
-  const mat = gltf.materials[0];
-  assert.ok(mat.pbrMetallicRoughness?.baseColorTexture, 'missing baseColorTexture');
-  assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, 'missing metallicRoughnessTexture');
-  assert.ok(mat.normalTexture, 'missing normalTexture');
+test('models/59fifty/cap-fitted.glb has split colorable parts with PBR textures and group extras', () => {
+  const byName = new Map(gltf.materials.map(m => [m.name, m]));
+  const expected = [
+    ['crown_panel_1', {group: 'crown'}],
+    ['crown_panel_2', {group: 'crown'}],
+    ['crown_panel_3', {group: 'crown'}],
+    ['crown_panel_4', {group: 'crown'}],
+    ['crown_panel_5', {group: 'crown'}],
+    ['crown_panel_6', {group: 'crown'}],
+    ['brim', {group: 'brim'}],
+    ['underbrim', {group: 'underbrim'}],
+    ['button', undefined],
+    ['eyelets', undefined],
+    ['crown_lining', undefined],
+  ];
+  assert.equal(gltf.materials.length, expected.length);
+  for (const [name, extras] of expected) {
+    const mat = byName.get(name);
+    assert.ok(mat, `missing material ${name}`);
+    assert.deepEqual(mat.extras, extras, `extras mismatch on ${name}`);
+    assert.ok(mat.pbrMetallicRoughness?.baseColorTexture, `${name} missing baseColorTexture`);
+    assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${name} missing metallicRoughnessTexture`);
+    assert.ok(mat.normalTexture, `${name} missing normalTexture`);
+  }
   assert.ok(Array.isArray(gltf.images) && gltf.images.length >= 3, 'expected embedded PBR images');
 });
 
