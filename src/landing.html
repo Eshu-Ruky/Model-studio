@@ -854,7 +854,7 @@ function applyHeroCw(key){
 }
 
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
-new GLTFLoader().setDRACOLoader(draco).load('models/cap-fitted.glb', gltf => {
+new GLTFLoader().setDRACOLoader(draco).load('models/59fifty/cap-fitted.glb', gltf => {
   const root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const s = 2.15 / Math.max(size.x, size.y, size.z, 1e-6);

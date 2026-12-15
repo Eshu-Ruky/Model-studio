@@ -50,7 +50,7 @@ test('inline module scripts parse', () => {
 });
 
 test('models are copied into dist', () => {
-  for (const f of ['cap-strapback.glb', 'cap-fitted.glb']) assert.equal(statSync(p('dist/models/' + f)).size, statSync(p('models/' + f)).size);
+  for (const f of ['cap-strapback.glb', '59fifty/cap-fitted.glb']) assert.equal(statSync(p('dist/models/' + f)).size, statSync(p('models/' + f)).size);
 });
 
 test('icon files are copied next to the pages and linked from their heads', () => {

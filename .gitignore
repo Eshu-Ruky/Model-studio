@@ -7,3 +7,9 @@ dist/
 # logo collector HTTP cache and state (rebuildable)
 local-cache/
 __pycache__/
+
+# local environment and API keys
+.env
+.env.*
+*.pem
+*.key

@@ -8,7 +8,7 @@ https://eshu-ruky.github.io/Model-studio/ (deployed by GitHub Actions on every p
 ## Examples
 Open an example from the **Example** menu in the studio, or link straight to it:
 - https://eshu-ruky.github.io/Model-studio/ (landing page with live 3D Fitted Cap preview)
-- https://eshu-ruky.github.io/Model-studio/#fitted (fitted cap, `models/cap-fitted.glb`)
+- https://eshu-ruky.github.io/Model-studio/#fitted (fitted cap, `models/59fifty/cap-fitted.glb`)
 - https://eshu-ruky.github.io/Model-studio/#cap (strapback cap, `models/cap-strapback.glb`)
 - https://eshu-ruky.github.io/Model-studio/#lamp (table lamp, built in)
 
