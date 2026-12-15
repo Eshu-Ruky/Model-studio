@@ -49,15 +49,18 @@ test('upsertProject, duplicateProject, renameProject, and deleteProject manage p
   assert.deepEqual(list.map(p => p.id), ['p1', 'p3']);
 });
 
-test('editor wires split-view Patch Studio and My Projects storage + UI', () => {
+test('editor wires split-view Patch Studio, Thread Workbench, and My Projects storage + UI', () => {
   for (const id of [
-    'patchPreviewBar', 'psCur', 'psApply',
-    'projectsOverlay', 'projCount', 'projSaveForm', 'projNameInput', 'btnSaveProject', 'projGrid', 'projEmpty', 'btnQuickSave',
+    'patchPreviewBar', 'psCur', 'psApply', 'psDirectGrid', 'psLeagueSel', 'psTeamSel', 'psCommemChip', 'psUploadPatch',
+    'psThreadBench', 'tbStitchSpec', 'tbRegions', 'tbSpools',
+    'projectsOverlay', 'projCount', 'projSaveForm', 'projNameInput', 'btnSaveProject', 'projFilterTabs', 'projSearch', 'projSort', 'projGrid', 'projEmpty', 'btnQuickSave',
   ]) {
     assert.ok(editor.includes(`id="${id}"`), `missing #${id}`);
   }
   assert.ok(editor.includes('data-pslot="front"') && editor.includes('data-pslot="side"') && editor.includes('data-pslot="back"'));
+  assert.ok(editor.includes('const THREAD_SPOOLS ='));
   assert.ok(editor.includes('const ProjectStore ='));
   assert.ok(editor.includes('function captureThumbnail('));
   assert.ok(editor.includes('function applyProjectSnapshot('));
 });
+

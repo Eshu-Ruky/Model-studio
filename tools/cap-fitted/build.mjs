@@ -103,10 +103,11 @@ function generateTwillNormalPNG(size = 512, repeats = 32, strength = 1.65) {
       const diag2 = 0.25 * Math.sin(2 * (u + v));
       const warp = Math.cos(u * 2) * (0.5 + 0.5 * Math.sin(u + v));
       const weft = Math.cos(v * 2) * (0.5 - 0.5 * Math.sin(u + v));
-      // Subtle tileable low-frequency weave slub
+      // Subtle tileable low-frequency weave slub + fine brushed wool-blend fiber grain
       const slub = 0.08 * Math.sin((x / size) * twoPi * 4 + (y / size) * twoPi * 2)
-                 + 0.06 * (hash(x & 63, y & 63) - 0.5);
-      height[y * size + x] = 0.55 * diag + diag2 + 0.28 * warp + 0.22 * weft + slub;
+                 + 0.14 * (hash(x & 127, y & 127) - 0.5)
+                 + 0.08 * (hash((x * 3) & 255, (y * 3) & 255) - 0.5);
+      height[y * size + x] = 0.54 * diag + diag2 + 0.28 * warp + 0.22 * weft + slub;
     }
   }
 
@@ -1024,27 +1025,27 @@ const hexToLinear = hex => {
 };
 const shadeLinear = (rgba, s) => [rgba[0] * s, rgba[1] * s, rgba[2] * s, 1.0];
 
-// Clean CustomLids-inspired studio white + classic cool grey undervisor + black sweatband/taping
-const COL_CROWN = hexToLinear('#edeff2');
-const COL_BRIM = hexToLinear('#edeff2');
-const COL_UNDERBRIM = hexToLinear('#9498a1');
-const COL_BUTTON = hexToLinear('#edeff2');
-const COL_EYELETS = hexToLinear('#edeff2');
-const COL_LINING = hexToLinear('#d6d8de');
-const COL_SWEAT = hexToLinear('#18191d');
+// Signature Cap Studio stock colourway: Varsity Navy Wool crown + Kelly Green visor, undervisor & squatchee button
+const COL_CROWN = hexToLinear('#1c2538');
+const COL_BRIM = hexToLinear('#1f5940');
+const COL_UNDERBRIM = hexToLinear('#1b4f39');
+const COL_BUTTON = hexToLinear('#1f5940');
+const COL_EYELETS = hexToLinear('#161e2e');
+const COL_LINING = hexToLinear('#1c2028');
+const COL_SWEAT = hexToLinear('#131418');
 
 const MATERIAL_DEFS = [
-  {name: 'crown_panel_1', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
-  {name: 'crown_panel_2', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
-  {name: 'crown_panel_3', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
-  {name: 'crown_panel_4', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
-  {name: 'crown_panel_5', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
-  {name: 'crown_panel_6', color: COL_CROWN, rough: 0.91, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_1', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_2', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_3', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_4', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_5', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
+  {name: 'crown_panel_6', color: COL_CROWN, rough: 0.90, twill: true, extras: {group: 'crown'}},
   {name: 'crown_stitching', color: shadeLinear(COL_CROWN, 0.82), rough: 0.72, twill: false, extras: {group: 'crown', shade: 0.82}},
-  {name: 'brim', color: COL_BRIM, rough: 0.90, twill: true, extras: {group: 'brim'}},
-  {name: 'brim_edge', color: COL_BRIM, rough: 0.90, twill: true, extras: {group: 'brim'}},
+  {name: 'brim', color: COL_BRIM, rough: 0.89, twill: true, extras: {group: 'brim'}},
+  {name: 'brim_edge', color: COL_BRIM, rough: 0.89, twill: true, extras: {group: 'brim'}},
   {name: 'brim_stitching', color: shadeLinear(COL_BRIM, 0.82), rough: 0.72, twill: false, extras: {group: 'brim', shade: 0.82}},
-  {name: 'underbrim', color: COL_UNDERBRIM, rough: 0.92, twill: true, extras: {group: 'underbrim'}},
+  {name: 'underbrim', color: COL_UNDERBRIM, rough: 0.91, twill: true, extras: {group: 'underbrim'}},
   {name: 'underbrim_stitching', color: shadeLinear(COL_UNDERBRIM, 0.82), rough: 0.72, twill: false, extras: {group: 'underbrim', shade: 0.82}},
   {name: 'button', color: COL_BUTTON, rough: 0.90, twill: true},
   {name: 'eyelets', color: COL_EYELETS, rough: 0.76, twill: false},
@@ -1054,7 +1055,7 @@ const MATERIAL_DEFS = [
 
 function writeGLB(meshes, outPath) {
   const matIndex = new Map(MATERIAL_DEFS.map((m, i) => [m.name, i]));
-  const twillPng = generateTwillNormalPNG(512, 24, 1.95);
+  const twillPng = generateTwillNormalPNG(512, 28, 2.25);
 
   const gltf = {
     asset: {version: '2.0', generator: 'Model-Studio tools/cap-fitted/build.mjs'},

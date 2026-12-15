@@ -7,21 +7,21 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#090a0e;--stage-top:#161923;--stage-bot:#08090d;
-  --surface:#101218;--surface-2:#171a23;--surface-glass:rgba(16,18,24,.82);
-  --ink:#f3f5f8;--mute:#969eab;--line:rgba(255,255,255,.1);--line-strong:rgba(255,255,255,.2);
-  --acc:#c5f82a;--acc-ink:#090a0e;--acc-soft:rgba(197,248,42,.14);
+  --bg:#0c0d0f;--stage-top:#272a31;--stage-bot:#0a0b0d;
+  --surface:#131417;--surface-2:#1a1c20;--surface-glass:rgba(19,20,23,.86);
+  --ink:#f4f5f7;--mute:#9ca1ab;--line:rgba(255,255,255,.1);--line-strong:rgba(255,255,255,.2);
+  --acc:#c8ff00;--acc-ink:#0b0c0e;--acc-soft:rgba(200,255,0,.14);
   --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --text-sm:13px;--text-md:14px;--text-lg:16px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s8:32px;
-  --r-md:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;--tap:44px;
-  --shadow:0 16px 40px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.06);
+  --r-md:10px;--r-lg:14px;--r-xl:18px;--r-pill:999px;--tap:44px;
+  --shadow:0 16px 40px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.06);
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{background:radial-gradient(110% 85% at 50% 36%,var(--stage-top) 0%,var(--stage-bot) 78%);color:var(--ink);font:var(--text-lg)/1.45 var(--font-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(65% 75% at 50% 42%,var(--stage-top) 0%,var(--stage-bot) 80%);color:var(--ink);font:var(--text-lg)/1.45 var(--font-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
 body.clear{background:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
@@ -77,39 +77,56 @@ else if (D.bg && D.bg.toLowerCase() !== '#0d0f14') document.body.style.backgroun
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = Number.isFinite(+D.exposure) ? Math.min(1.8, Math.max(0.5, +D.exposure)) : 1;
+renderer.toneMappingExposure = Number.isFinite(+D.exposure) ? Math.min(1.8, Math.max(0.5, +D.exposure)) : 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const STUDIO_RIGS = {
-  studio:   {env:1.0,  key:0.45, keyCol:0xfffaf0, rim:0.35, rimCol:0xdbeafe, fill:0.15},
-  contrast: {env:0.65, key:1.15, keyCol:0xffffff, rim:0.9,  rimCol:0x93c5fd, fill:0.05},
-  soft:     {env:1.25, key:0.25, keyCol:0xfffdf8, rim:0.2,  rimCol:0xf8fafc, fill:0.35},
-  rim:      {env:0.55, key:0.55, keyCol:0xf8fafc, rim:1.4,  rimCol:0xc5f82a, fill:0.1},
+  studio:   {env:0.75, key:1.35, keyCol:0xfffcf5, rim:0.55, rimCol:0xdce6f7, fill:0.25},
+  contrast: {env:0.55, key:1.65, keyCol:0xffffff, rim:1.0,  rimCol:0x93c5fd, fill:0.10},
+  soft:     {env:1.15, key:0.75, keyCol:0xfffdf8, rim:0.3,  rimCol:0xf8fafc, fill:0.40},
+  rim:      {env:0.50, key:0.95, keyCol:0xf8fafc, rim:1.5,  rimCol:0xc8ff00, fill:0.15},
 };
 const rig = STUDIO_RIGS[D.rig] || STUDIO_RIGS.studio;
 scene.environmentIntensity = rig.env;
-const keyLight = new THREE.DirectionalLight(rig.keyCol, rig.key); keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(rig.rimCol, rig.rim); rimLight.position.set(-4, 3.5, -4); scene.add(rimLight);
-const fillLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e222d, rig.fill); scene.add(fillLight);
-const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+const keyLight = new THREE.DirectionalLight(rig.keyCol, rig.key);
+keyLight.position.set(-2.6, 4.8, 3.8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 14;
+keyLight.shadow.camera.left = -1.8;
+keyLight.shadow.camera.right = 1.8;
+keyLight.shadow.camera.top = 1.8;
+keyLight.shadow.camera.bottom = -1.8;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.014;
+keyLight.shadow.radius = 3.2;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(rig.rimCol, rig.rim); rimLight.position.set(3.8, 3.2, -3.5); scene.add(rimLight);
+const fillLight = new THREE.HemisphereLight(0xf3f5f8, 0x121318, rig.fill); scene.add(fillLight);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.autoRotate = D.autoRotate !== false;
-controls.autoRotateSpeed = D.speed ?? 2;
+controls.autoRotateSpeed = D.speed ?? 1.5;
 controls.enablePan = false;
 let renderPending = false;
 function renderFrame(){ renderPending = false; const moved = controls.update(); renderer.render(scene, camera); if (controls.autoRotate || moved) requestRender(); }
 function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
 controls.addEventListener('change', requestRender);
 
-// soft contact shadow
+// soft floor shadow receiver + contact shadow
+const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShadowMaterial({opacity:0.35, transparent:true, depthWrite:false}));
+floorShadow.rotation.x = -Math.PI/2; floorShadow.receiveShadow = true; scene.add(floorShadow);
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
 const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
-gr.addColorStop(0,'rgba(0,0,0,.35)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+gr.addColorStop(0,'rgba(0,0,0,.42)'); gr.addColorStop(1,'rgba(0,0,0,0)');
 g.fillStyle = gr; g.fillRect(0,0,128,128);
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
-shadow.rotation.x = -Math.PI/2; scene.add(shadow);
+shadow.rotation.x = -Math.PI/2; shadow.position.y = -0.002; scene.add(shadow);
 
 const texCache = new Map();
 function tex(src, rep){
@@ -300,7 +317,11 @@ new GLTFLoader().setDRACOLoader(dracoLoader).parse(bytes.buffer.slice(0), '', gl
     const dc = o.userData?.studioDecal || [].concat(o.material)[0]?.userData?.studioDecal;
     if (dc){
       o.renderOrder = dc === 'back' ? 3 : dc === 'side' ? 2 : 1;
-      [].concat(o.material).forEach(m => { m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true; m.polygonOffsetFactor = dc === 'back' ? -6 : dc === 'side' ? -5 : -4; if (m.map) m.map.anisotropy = maxAniso; });
+      [].concat(o.material).forEach(m => { m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true; m.polygonOffsetFactor = dc === 'back' ? -6 : dc === 'side' ? -5 : -4; m.roughness = 0.62; if (m.map) m.map.anisotropy = maxAniso; });
+    } else {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      [].concat(o.material).forEach(m => { if (m.normalScale) m.normalScale.set(1.15, 1.15); });
     }
     [].concat(o.material).forEach(m => mats.set(m.name, m));
   });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cap Studio — Engineer Your Crown</title>
-<meta name="description" content="Design custom 59FIFTY and Snapback caps in real-time 3D. Apply real hat patterns including recolourable camo, place sports logos and side patches, save projects, and export high-res PNG, lossless GLB, or 360° HTML previews.">
+<meta name="description" content="The ultimate 3D custom cap workshop. Design 59FIFTY and Snapback caps with custom patches, under-visors, 3D embroidery, recolourable camo, and lossless exports.">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,23 +15,23 @@
 const goStudio = () => { if (/^#(cap|fitted|patches|projects)$/i.test(location.hash)) location.replace('studio.html' + location.hash); };
 goStudio(); addEventListener('hashchange', goStudio);
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#090a0e;--stage-top:#161923;--stage-bot:#08090d;
-  --surface:#101218;--surface-2:#171a23;--surface-3:#202533;
-  --surface-glass:rgba(16,18,24,.82);
-  --ink:#f3f5f8;--mute:#969eab;--dim:#6b7382;
+  --bg:#0c0d0f;--stage-top:#272a31;--stage-bot:#0a0b0d;
+  --surface:#131417;--surface-2:#1a1c20;--surface-3:#23262c;
+  --surface-glass:rgba(20,22,26,.84);
+  --ink:#f4f5f7;--mute:#9ca1ab;--dim:#6c717b;
   --line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.16);
-  --acc:#c5f82a;--acc-hover:#d4ff4d;--acc-ink:#090a0e;--acc-soft:rgba(197,248,42,.12);
+  --acc:#c8ff00;--acc-hover:#d7ff3b;--acc-ink:#0b0c0e;--acc-soft:rgba(200,255,0,.12);
   --font-ui:Inter,system-ui,-apple-system,sans-serif;
-  --font-display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --font-display:"Barlow Condensed",Inter,system-ui,sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-pill:999px;
-  --tap:44px;--max-w:1220px;
-  --shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  --r-sm:8px;--r-md:10px;--r-lg:14px;--r-xl:18px;--r-pill:999px;
+  --max-w:1280px;
+  --shadow:0 24px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);
   --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box;min-width:0}
@@ -39,152 +39,198 @@ goStudio(); addEventListener('hashchange', goStudio);
 html{scroll-behavior:smooth;background:var(--bg);color:var(--ink)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font-ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
-h1,h2,h3{font-family:var(--font-display);margin:0;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+h1,h2,h3{font-family:var(--font-display);margin:0;font-weight:800;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 p{margin:0}
 
 /* ---- buttons ---- */
 .btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:46px;padding:0 22px;border-radius:var(--r-pill);
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:48px;padding:0 24px;border-radius:var(--r-md);
   border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
-  font:500 14px/1 var(--font-ui);cursor:pointer;white-space:nowrap;
-  transition:background .16s var(--ease),border-color .16s var(--ease),transform .12s var(--ease);
+  font:600 14.5px/1 var(--font-ui);cursor:pointer;white-space:nowrap;
+  transition:background .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),transform .12s var(--ease);
 }
-.btn:hover{background:var(--surface-3);border-color:rgba(255,255,255,.26)}
-.btn:active{transform:scale(.98)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
-.btn.pri:hover{background:var(--acc-hover);border-color:var(--acc-hover)}
+.btn:hover{background:var(--surface-3);border-color:rgba(255,255,255,.28)}
+.btn:active{transform:scale(.985)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.dark-cta svg{color:var(--acc)}
+.btn.pri{
+  background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700;
+  box-shadow:0 8px 28px rgba(200,255,0,.22);
+}
+.btn.pri:hover{background:var(--acc-hover);border-color:var(--acc-hover);box-shadow:0 10px 34px rgba(200,255,0,.32)}
 .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 
-/* ---- header ---- */
+/* ---- concept top bar ---- */
 header{
-  position:sticky;top:0;z-index:20;
-  background:rgba(9,10,14,.82);backdrop-filter:blur(18px) saturate(140%);
+  position:sticky;top:0;z-index:30;
+  background:rgba(15,16,19,.92);backdrop-filter:blur(18px) saturate(130%);
   border-bottom:1px solid var(--line);
 }
 .nav-in{
-  max-width:var(--max-w);margin:0 auto;height:64px;padding:0 24px;
-  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  max-width:var(--max-w);margin:0 auto;height:62px;padding:0 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
 }
-.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-.02em}
-.brand-mark{
-  width:32px;height:32px;border-radius:9px;
-  background:linear-gradient(145deg,var(--acc),#84cc16);color:var(--acc-ink);
-  display:grid;place-items:center;box-shadow:0 4px 14px rgba(197,248,42,.24);
+.brand{
+  display:flex;align-items:center;gap:10px;
+  font:800 25px/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;
 }
-.brand-mark svg{width:19px;height:19px}
-nav{display:flex;align-items:center;gap:6px}
+.brand-cap{width:32px;height:22px;color:#fff;flex:none}
+nav{display:flex;align-items:center;gap:26px}
 nav a{
-  font-size:14px;font-weight:500;color:var(--mute);padding:8px 14px;border-radius:var(--r-pill);
+  font:600 12.5px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;
+  color:var(--mute);padding:8px 2px;position:relative;
+  transition:color .16s var(--ease);
+}
+nav a:hover{color:#fff}
+nav a[aria-current="page"]{color:#fff}
+nav a[aria-current="page"]::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);
+}
+.nav-right{display:flex;align-items:center;gap:16px}
+.saved-link{
+  display:inline-flex;align-items:center;gap:7px;
+  font:500 13px/1 var(--font-ui);color:var(--mute);padding:8px 10px;border-radius:var(--r-sm);
   transition:color .16s var(--ease),background .16s var(--ease);
 }
-nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
-nav a[aria-current="page"]{color:var(--acc);background:var(--acc-soft)}
-.nav-cta{min-height:40px;padding:0 18px;font-size:13.5px}
+.saved-link:hover{color:#fff;background:rgba(255,255,255,.05)}
+.saved-link svg{width:15px;height:15px}
+.nav-start{
+  min-height:38px;padding:0 16px;border-radius:var(--r-sm);
+  border:1px solid var(--line-strong);background:var(--surface-2);color:#fff;
+  font:600 12px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;
+}
+.nav-start:hover{border-color:var(--acc);color:var(--acc);background:var(--surface-3)}
 
 /* ---- layout containers ---- */
-.wrap{max-width:var(--max-w);margin:0 auto;padding:0 24px}
-section.band{padding:92px 0;border-top:1px solid var(--line)}
+.wrap{max-width:var(--max-w);margin:0 auto;padding:0 28px}
+section.band{padding:88px 0;border-top:1px solid var(--line)}
 
-/* ---- hero ---- */
+/* ---- open studio hero ---- */
 .hero{
-  position:relative;padding:48px 0 68px;
-  background:radial-gradient(80% 70% at 72% 38%,rgba(197,248,42,.06),transparent 65%);
+  position:relative;padding:28px 0 36px;
+  background:
+    radial-gradient(46% 62% at 70% 46%,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 48%,transparent 76%),
+    linear-gradient(180deg,#101114 0%,#0c0d0f 100%);
 }
 .hero-grid{
-  display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
-  gap:44px;align-items:center;min-height:min(76vh,680px);
+  display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  gap:28px;align-items:center;min-height:min(66vh,570px);
 }
-.hero-copy h1{font-size:clamp(2.85rem,5.4vw,4.75rem);line-height:1.01;letter-spacing:-.035em;margin-bottom:22px}
-.hero-lead{font-size:17px;line-height:1.62;color:var(--mute);max-width:48ch;margin-bottom:32px}
-.hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:34px}
+.hero-copy h1{
+  font-size:clamp(3.6rem,6.7vw,5.85rem);line-height:.92;letter-spacing:.005em;
+  margin-bottom:20px;color:#fff;
+}
+.hero-lead{font-size:16.5px;line-height:1.58;color:var(--mute);max-width:44ch;margin-bottom:28px}
+.hero-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}
 .hero-specs{
-  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-  padding-top:22px;border-top:1px solid var(--line);
-  font:500 12.5px/1.4 var(--font-mono);color:var(--mute);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  font:500 12.5px/1.4 var(--font-ui);color:var(--dim);
 }
-.hero-specs span{display:inline-flex;align-items:center;gap:8px}
-.hero-specs span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.hero-specs i{font-style:normal;color:rgba(255,255,255,.22)}
 
-/* ---- live 3D hero viewport with 360° orbital dial ring ---- */
+/* ---- open studio 3D stage with architectural protractor gauge ---- */
 .hero-stage{
-  position:relative;aspect-ratio:4/3.65;min-height:430px;width:100%;
-  border-radius:var(--r-xl);border:1px solid var(--line-strong);
-  background:radial-gradient(108% 86% at 50% 38%,var(--stage-top) 0%,var(--stage-bot) 80%);
-  box-shadow:var(--shadow);overflow:hidden;
+  position:relative;aspect-ratio:16/11.5;min-height:460px;width:100%;
+  border-radius:var(--r-xl);overflow:visible;
 }
 #heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:2}
 #heroCanvas:active{cursor:grabbing}
 .orbital-ring{
-  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;
+  position:absolute;inset:-6% -2%;width:104%;height:112%;pointer-events:none;z-index:1;
 }
-.orbital-ring svg{width:100%;height:100%;display:block}
-.orbital-readout{
-  position:absolute;right:16px;bottom:72px;z-index:3;pointer-events:none;
-  display:flex;align-items:center;gap:6px;
-  font:500 11.5px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--mute);
-  padding:6px 10px;border-radius:var(--r-pill);
-  background:rgba(16,18,24,.74);border:1px solid var(--line);backdrop-filter:blur(10px);
+.orbital-ring svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* ---- floating callout pills around 3D cap ---- */
+.call-pill{
+  position:absolute;z-index:3;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:var(--r-sm);
+  background:rgba(22,24,29,.86);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 28px rgba(0,0,0,.45);
+  font:600 11.5px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:#d5d9e0;
 }
-.orbital-readout b{color:var(--acc);font-weight:600}
-.stage-top{
-  position:absolute;top:14px;left:14px;right:14px;z-index:3;
-  display:flex;align-items:center;justify-content:space-between;pointer-events:none;
+.call-pill svg{width:14px;height:14px;color:var(--mute);flex:none}
+.call-preview{top:14%;left:6%;pointer-events:none}
+.call-fabric{top:7%;right:4%;pointer-events:none}
+.call-fabric i{width:10px;height:10px;border-radius:50%;background:#1c2538;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+.call-spin{
+  top:52%;right:2%;cursor:pointer;
+  transition:border-color .16s var(--ease),color .16s var(--ease),background .16s var(--ease);
 }
-.stage-chip{
-  font:500 11.5px/1 var(--font-mono);color:var(--mute);
-  padding:7px 12px;border-radius:var(--r-pill);
-  background:var(--surface-glass);backdrop-filter:blur(14px);border:1px solid var(--line);
-}
-.stage-dock{
-  position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;
-  display:flex;align-items:center;gap:6px;padding:6px 8px;
-  border-radius:var(--r-pill);border:1px solid var(--line-strong);
-  background:var(--surface-glass);backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--shadow);
+.call-spin:hover{border-color:rgba(255,255,255,.28);color:#fff;background:rgba(30,33,40,.92)}
+.call-spin[aria-pressed="true"] svg{color:var(--acc)}
+
+.hero-swatches{
+  position:absolute;left:6%;bottom:10%;z-index:3;
+  display:flex;align-items:center;gap:7px;padding:6px 10px;
+  border-radius:var(--r-pill);background:rgba(19,20,23,.82);backdrop-filter:blur(12px);
+  border:1px solid var(--line);
 }
 .hero-sw{
-  width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;
-  border:2px solid rgba(255,255,255,.22);cursor:pointer;
-  transition:transform .14s var(--ease),outline-color .16s var(--ease);
+  width:22px;height:22px;min-height:22px;padding:0;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.25);cursor:pointer;
+  transition:transform .14s var(--ease);
 }
-.hero-sw:hover{transform:scale(1.1)}
-.hero-sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
-.dock-sep{width:1px;height:18px;background:var(--line);margin:0 4px}
-.dock-link{
-  font:600 12px/1 var(--font-ui);color:var(--acc);padding:8px 12px;
-  border-radius:var(--r-pill);white-space:nowrap;
-  transition:background .16s var(--ease);
+.hero-sw:hover{transform:scale(1.14)}
+.hero-sw[aria-pressed="true"]{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---- 4-step workflow strip at bottom of hero ---- */
+.step-strip{
+  margin-top:18px;padding-top:22px;border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
 }
-.dock-link:hover{background:var(--acc-soft)}
+.step-card{
+  display:flex;align-items:center;gap:14px;padding:12px 14px;
+  border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);
+  transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease);
+}
+.step-card:hover{border-color:rgba(200,255,0,.45);background:var(--surface-2);transform:translateY(-1px)}
+.step-thumb{
+  width:46px;height:46px;border-radius:var(--r-sm);flex:none;
+  background:#191b20;border:1px solid rgba(255,255,255,.1);
+  display:grid;place-items:center;overflow:hidden;color:#d6dae2;
+}
+.step-thumb svg{width:30px;height:30px}
+.step-thumb.twill-split{
+  background:linear-gradient(110deg,#1d2942 0 49%,#262930 51% 100%);
+  position:relative;
+}
+.step-thumb.twill-split::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(-45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 5px);
+}
+.step-txt b{display:block;font:700 13px/1.2 var(--font-ui);letter-spacing:.03em;text-transform:uppercase;color:#fff}
+.step-txt small{display:block;font-size:12px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- section heads ---- */
-.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:40px;flex-wrap:wrap}
-.sec-head h2{font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.1}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:38px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(2.1rem,3.6vw,3rem);line-height:.98}
 .sec-head p{color:var(--mute);max-width:46ch;font-size:15px}
 
 /* ---- cap silhouette cards ---- */
 .tpl-list{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .tpl{
   display:flex;flex-direction:column;justify-content:space-between;gap:24px;
-  padding:30px;border-radius:var(--r-xl);
+  padding:30px;border-radius:var(--r-lg);
   background:var(--surface);border:1px solid var(--line);
   transition:border-color .18s var(--ease),background .18s var(--ease),transform .18s var(--ease);
 }
-.tpl:hover{border-color:rgba(197,248,42,.38);background:var(--surface-2);transform:translateY(-2px)}
+.tpl:hover{border-color:rgba(200,255,0,.42);background:var(--surface-2);transform:translateY(-2px)}
 .tpl-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .tpl-ico{
-  width:56px;height:56px;border-radius:var(--r-lg);flex:none;
+  width:56px;height:56px;border-radius:var(--r-md);flex:none;
   background:var(--surface-2);border:1px solid var(--line-strong);
   display:grid;place-items:center;color:var(--acc);
 }
 .tpl-ico svg{width:34px;height:34px}
-.tpl-meta{font:500 11.5px/1 var(--font-mono);color:var(--acc);letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
-.tpl h3{font-size:23px;margin-bottom:10px}
+.tpl-meta{font:600 11.5px/1 var(--font-mono);color:var(--acc);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px}
+.tpl h3{font-size:28px;margin-bottom:8px}
 .tpl p{color:var(--mute);font-size:14.5px;line-height:1.58}
 .tpl-foot{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding-top:18px;border-top:1px solid var(--line);
-  font:500 13.5px/1 var(--font-ui);color:var(--ink);
+  font:600 13px/1 var(--font-ui);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);
 }
 .tpl-foot span:last-child{color:var(--acc)}
 
@@ -192,17 +238,17 @@ section.band{padding:92px 0;border-top:1px solid var(--line)}
 .wf-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .wf-item{padding:36px 28px 36px 0}
 .wf-item+.wf-item{padding-left:28px;border-left:1px solid var(--line)}
-.wf-item h3{font-size:19px;margin-bottom:10px;color:var(--ink)}
+.wf-item h3{font-size:24px;margin-bottom:10px;color:var(--ink)}
 .wf-item p{color:var(--mute);font-size:14.5px;line-height:1.6}
 .wf-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
 .wf-tags span{
   font:500 11.5px/1 var(--font-mono);color:var(--mute);
-  padding:6px 10px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line);
+  padding:6px 10px;border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);
 }
 
 /* ---- export showcase ---- */
 .embed-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:48px;align-items:center}
-.embed-grid h2{font-size:clamp(1.7rem,2.8vw,2.35rem);line-height:1.12;margin-bottom:16px}
+.embed-grid h2{font-size:clamp(2rem,3.4vw,2.85rem);line-height:.98;margin-bottom:16px}
 .embed-grid p{color:var(--mute);font-size:15px;line-height:1.65;margin-bottom:24px;max-width:48ch}
 .check-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
 .check-list li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink)}
@@ -210,27 +256,27 @@ section.band{padding:92px 0;border-top:1px solid var(--line)}
 .export-cards{display:grid;grid-template-columns:1fr;gap:12px}
 .ex-card{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:18px 20px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);
+  padding:18px 20px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);
 }
-.ex-card b{display:block;font-family:var(--font-display);font-size:15.5px;margin-bottom:2px}
+.ex-card b{display:block;font:700 18px/1.1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin-bottom:3px}
 .ex-card span{display:block;font-size:13px;color:var(--mute)}
 .ex-badge{
   font:600 11.5px/1 var(--font-mono);color:var(--acc);
-  padding:7px 11px;border-radius:var(--r-pill);background:var(--acc-soft);border:1px solid rgba(197,248,42,.24);white-space:nowrap;
+  padding:7px 11px;border-radius:var(--r-sm);background:var(--acc-soft);border:1px solid rgba(200,255,0,.24);white-space:nowrap;
 }
 
 /* ---- closing CTA ---- */
 .cta-band{
   text-align:center;padding:84px 24px;border-top:1px solid var(--line);
-  background:radial-gradient(60% 90% at 50% 100%,rgba(197,248,42,.08),transparent 72%);
+  background:radial-gradient(55% 85% at 50% 100%,rgba(200,255,0,.07),transparent 72%);
 }
-.cta-band h2{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.08;margin-bottom:14px}
+.cta-band h2{font-size:clamp(2.4rem,4.4vw,3.6rem);line-height:.96;margin-bottom:14px}
 .cta-band p{color:var(--mute);font-size:16px;max-width:46ch;margin:0 auto 28px}
 
 /* ---- footer ---- */
 footer{border-top:1px solid var(--line);background:var(--surface)}
 .foot-in{
-  max-width:var(--max-w);margin:0 auto;padding:22px 24px;
+  max-width:var(--max-w);margin:0 auto;padding:22px 28px;
   display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
   font-size:12.5px;color:var(--dim);
 }
@@ -239,16 +285,19 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
 .foot-links a:hover{color:var(--acc)}
 .credit a{text-decoration:underline;text-underline-offset:3px}
 
-@media(max-width:960px){
+@media(max-width:1024px){
   .hero-grid,.embed-grid,.tpl-list{grid-template-columns:1fr;gap:28px}
-  .hero-stage{min-height:360px}
+  .hero-stage{min-height:390px}
+  .step-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wf-grid{grid-template-columns:1fr}
   .wf-item{padding:28px 0}
   .wf-item+.wf-item{padding-left:0;border-left:0;border-top:1px solid var(--line)}
 }
-@media(max-width:640px){
-  nav{display:none}
-  .hero{padding:32px 0 52px}
+@media(max-width:680px){
+  nav,.saved-link{display:none}
+  .step-strip{grid-template-columns:1fr}
+  .call-fabric{display:none}
+  .hero{padding:24px 0 36px}
   section.band{padding:64px 0}
 }
 </style>
@@ -257,9 +306,12 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
 <header>
   <div class="nav-in">
     <a class="brand" href="./" aria-label="Cap Studio home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c0-4.8 3.6-8.5 8-8.5s8 3.7 8 8.5"/><path d="M2.5 15.5c4.5 1.8 11.5 2 18.5.5 1.2-.2 1.5 1.5.2 2-5.8 1.6-13.2 1.4-18.7-.6"/><circle cx="12" cy="5.5" r="1.2" fill="currentColor" stroke="none"/></svg>
-      </span>
+      <svg class="brand-cap" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+        <path d="M9 15.5C9 8.8 14.2 4 21 4c6.5 0 11.2 4.5 11.5 11.2-6.2.6-14.8.8-23.5.3Z" fill="currentColor"/>
+        <path d="M20.2 2.4a1.5 1.5 0 1 1 2.2 0" fill="currentColor"/>
+        <path d="M2.2 17.6c3.8-1.5 9.2-2.2 15.5-2.1 4.4 0 9 .4 14.3 1.1-.8 2.1-4.8 3.2-11.2 3.3-8.6.1-15.8-.7-18.6-2.3Z" fill="currentColor" opacity=".88"/>
+        <path d="M18.5 5.2c-2.6 2.6-4.1 6.1-4.4 10.2" stroke="#0c0d0f" stroke-width="1.3"/>
+      </svg>
       <span>Cap Studio</span>
     </a>
     <nav aria-label="Primary">
@@ -268,51 +320,133 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
       <a href="studio.html#patches">Patch Studio</a>
       <a href="studio.html#projects">My Projects</a>
     </nav>
-    <a class="btn pri nav-cta" href="studio.html#fitted">Start Designing →</a>
+    <div class="nav-right">
+      <a class="saved-link" href="studio.html#projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span>Saved Designs</span>
+      </a>
+      <a class="btn nav-start" href="studio.html#fitted">Start Designing</a>
+    </div>
   </div>
 </header>
 
 <main>
   <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <h1>Engineer Your Crown.</h1>
-        <p class="hero-lead">Build custom 59FIFTY and Snapback caps in real-time 3D. Dial in colourways, recolourable camo and heritage fabrics, place full-quality team logos and side patches, and export lossless files straight from your browser.</p>
-        <div class="hero-actions">
-          <a class="btn pri" href="studio.html#fitted">Open Custom Studio →</a>
-          <a class="btn" href="studio.html#cap">Customize Snapback</a>
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>Engineer Your Crown</h1>
+          <p class="hero-lead">The ultimate 3D custom cap workshop. Custom patches, under-visors, 3D thread embroidery, recolourable camo, and lossless exports.</p>
+          <div class="hero-actions">
+            <a class="btn dark-cta" href="studio.html#patches">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>Patch Studio</span>
+            </a>
+            <a class="btn pri" href="studio.html#fitted">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="16" width="4" height="4" rx="1"/><rect x="16" y="16" width="4" height="4" rx="1"/><path d="M8 6h8M8 18h8M6 8v8M18 8v8"/></svg>
+              <span>Custom Studio</span>
+            </a>
+          </div>
+          <div class="hero-specs">
+            <span>3D Real-time Customizer</span>
+            <i>•</i>
+            <span>59FIFTY &amp; Snapback Blanks</span>
+            <i>•</i>
+            <span>3D Thread Embroidery</span>
+          </div>
         </div>
-        <div class="hero-specs">
-          <span>59FIFTY &amp; Snapback</span>
-          <span>Recolourable Camo &amp; Fabrics</span>
-          <span>Lossless PNG · GLB · 360°</span>
+
+        <div class="hero-stage" aria-label="Interactive 3D 59FIFTY cap preview">
+          <div class="orbital-ring" aria-hidden="true">
+            <svg viewBox="0 0 640 460" fill="none">
+              <defs>
+                <linearGradient id="ringFade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.02"/>
+                  <stop offset="28%" stop-color="#ffffff" stop-opacity="0.24"/>
+                  <stop offset="72%" stop-color="#ffffff" stop-opacity="0.24"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
+                </linearGradient>
+                <linearGradient id="platterRim" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
+                </linearGradient>
+              </defs>
+              <!-- Architectural protractor ring + radial degree ticks -->
+              <circle cx="320" cy="214" r="196" stroke="url(#ringFade)" stroke-width="1"/>
+              <circle cx="320" cy="214" r="172" stroke="url(#ringFade)" stroke-width="0.75" stroke-dasharray="2 6"/>
+              <g id="protractorTicks" stroke="url(#ringFade)" stroke-linecap="round"></g>
+              <!-- Perspective 3D double-ring turntable platter -->
+              <ellipse cx="320" cy="368" rx="236" ry="44" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+              <ellipse cx="320" cy="368" rx="212" ry="37" stroke="url(#platterRim)" stroke-width="2"/>
+              <ellipse cx="320" cy="368" rx="192" ry="31" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+              <polygon points="334,412 323,407 325,417" fill="rgba(255,255,255,0.42)"/>
+              <circle id="orbitalDot" cx="532" cy="368" r="4.5" fill="#c8ff00"/>
+              <text x="320" y="432" text-anchor="middle" fill="rgba(255,255,255,0.44)" font-family="Inter,sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6">360° ROTATION</text>
+            </svg>
+          </div>
+
+          <canvas id="heroCanvas" aria-label="Interactive 3D cap preview, drag to rotate"></canvas>
+
+          <div class="call-pill call-preview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
+            <span id="heroStatus">3D Preview</span>
+          </div>
+
+          <div class="call-pill call-fabric">
+            <i id="heroSwatchDot"></i>
+            <span id="heroFabricTag">Navy Wool / Green Undervisor</span>
+          </div>
+
+          <button class="call-pill call-spin" id="heroSpinBtn" type="button" aria-pressed="true" title="Toggle 360° spin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span id="orbitalDeg">360° Spin</span>
+          </button>
+
+          <div class="hero-swatches" role="group" aria-label="Preview cap colourways">
+            <button class="hero-sw" data-cw="varsity" style="background:linear-gradient(135deg,#1c2538 50%,#1f5940 50%)" title="Varsity Navy / Green" aria-label="Varsity Navy and Green" aria-pressed="true"></button>
+            <button class="hero-sw" data-cw="burgundy" style="background:linear-gradient(135deg,#ece7db 50%,#6b1d2f 50%)" title="Offwhite &amp; Burgundy" aria-label="Offwhite and Burgundy" aria-pressed="false"></button>
+            <button class="hero-sw" data-cw="olive" style="background:linear-gradient(135deg,#4a5335 50%,#d95b26 50%)" title="Olive Drab &amp; Orange" aria-label="Olive Drab and Orange" aria-pressed="false"></button>
+            <button class="hero-sw" data-cw="stealth" style="background:linear-gradient(135deg,#151619 50%,#2b2e35 50%)" title="Black on Black" aria-label="Black on Black" aria-pressed="false"></button>
+          </div>
         </div>
       </div>
 
-      <div class="hero-stage" aria-label="Interactive 3D 59FIFTY cap preview">
-        <div class="orbital-ring" aria-hidden="true">
-          <svg viewBox="0 0 560 510" fill="none">
-            <ellipse cx="280" cy="272" rx="228" ry="188" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="4 6"/>
-            <ellipse cx="280" cy="272" rx="194" ry="156" stroke="rgba(197,248,42,0.16)" stroke-width="1"/>
-            <ellipse cx="280" cy="368" rx="164" ry="38" stroke="rgba(197,248,42,0.22)" stroke-width="1.25" stroke-dasharray="3 5"/>
-            <circle id="orbitalDot" cx="444" cy="368" r="4.5" fill="#c5f82a"/>
-          </svg>
-        </div>
-        <canvas id="heroCanvas" aria-label="Interactive 3D cap preview, drag to rotate"></canvas>
-        <div class="stage-top">
-          <span class="stage-chip" id="heroStatus">Loading 3D cap…</span>
-          <span class="stage-chip">360° Drag to orbit</span>
-        </div>
-        <div class="orbital-readout" aria-hidden="true"><span>360°</span><b id="orbitalDeg">024°</b></div>
-        <div class="stage-dock" role="group" aria-label="Preview cap colourways">
-          <button class="hero-sw" data-col="#141518" style="background:#141518" title="Black on Black" aria-label="Black on Black" aria-pressed="true"></button>
-          <button class="hero-sw" data-col="#162238" style="background:#162238" title="Varsity Navy" aria-label="Varsity Navy" aria-pressed="false"></button>
-          <button class="hero-sw" data-col="#6b1d2f" style="background:#6b1d2f" title="Burgundy" aria-label="Burgundy" aria-pressed="false"></button>
-          <button class="hero-sw" data-col="#4a5335" style="background:#4a5335" title="Olive Drab" aria-label="Olive Drab" aria-pressed="false"></button>
-          <button class="hero-sw" data-col="#0f6b6e" style="background:#0f6b6e" title="Desert Teal" aria-label="Desert Teal" aria-pressed="false"></button>
-          <span class="dock-sep" aria-hidden="true"></span>
-          <a class="dock-link" href="studio.html#fitted">Customize →</a>
-        </div>
+      <div class="step-strip" aria-label="4-step custom cap workflow">
+        <a class="step-card" href="studio.html#fitted">
+          <span class="step-thumb" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 23c0-6.8 4.6-11.2 10.5-11.2S28.5 16.2 28.5 23"/><path d="M5 23.5c6 1.8 15 1.8 25 .2"/><circle cx="18.5" cy="11" r="1.1" fill="currentColor"/></svg>
+          </span>
+          <span class="step-txt">
+            <b>1. Select Shape</b>
+            <small>(59FIFTY Fitted / Snapback)</small>
+          </span>
+        </a>
+        <a class="step-card" href="studio.html#fitted">
+          <span class="step-thumb twill-split" aria-hidden="true"></span>
+          <span class="step-txt">
+            <b>2. Choose Fabric</b>
+            <small>Stock Wool, Camo &amp; Corduroy</small>
+          </span>
+        </a>
+        <a class="step-card" href="studio.html#patches">
+          <span class="step-thumb" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none"><path d="M18 5 28 9v8.5c0 6.4-4.2 11.2-10 13.5C12.2 28.7 8 23.9 8 17.5V9l10-4Z" stroke="#c8ff00" stroke-width="1.7" fill="rgba(200,255,0,.1)"/><text x="18" y="21" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="11">CS</text></svg>
+          </span>
+          <span class="step-txt">
+            <b>3. Embroider Artwork</b>
+            <small>3D Patches &amp; Thread Recolour</small>
+          </span>
+        </a>
+        <a class="step-card" href="studio.html#fitted">
+          <span class="step-thumb" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none"><path d="M6 22c3-8 21-8 24 0-6-3-18-3-24 0Z" fill="#1f5940" stroke="#3ba376" stroke-width="1.4"/><path d="M8 22c5 4 15 4 20 0" stroke="rgba(255,255,255,.28)" stroke-width="1.2"/></svg>
+          </span>
+          <span class="step-txt">
+            <b>4. Under-Visor Color</b>
+            <small>Kelly Green, Classic Grey &amp; More</small>
+          </span>
+        </a>
       </div>
     </div>
   </section>
@@ -320,8 +454,8 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
   <section class="band" id="silhouettes">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Two authentic stock silhouettes</h2>
-        <p>Consistent New Era-style wool and poly-twill finish out of the box—no 3D shader guesswork.</p>
+        <h2>Two Authentic Stock Silhouettes</h2>
+        <p>Engineered with realistic wool-twill weave normal maps, self-shadowing visors, and 3D thread relief.</p>
       </div>
       <div class="tpl-list">
         <a class="tpl" href="studio.html#fitted">
@@ -335,7 +469,7 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
                 <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 23c0-7.2 4.8-12 11-12s10.5 4.8 10.5 12"/><path d="M4.5 23h27"/><path d="M17 11v-2"/><path d="M23 23h9.5c.8 0 1.2 1.2.4 1.6-2.8.8-6.4 1-10.4 1"/></svg>
               </span>
             </div>
-            <p>Structured 6-panel fitted crown with a flat visor, individual panel colouring, matching stitching, and front, side, and rear patch placement.</p>
+            <p>Structured high-crown front buckram with crisp 6-panel seams, 8-row stitched flat visor, per-panel colouring, and front, side, and rear 3D embroidery placement.</p>
           </div>
           <div class="tpl-foot"><span>Customize 59FIFTY</span><span>→</span></div>
         </a>
@@ -350,7 +484,7 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
                 <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 23c0-6.8 4.6-11.5 10.8-11.5S27 16.2 27 23"/><path d="M5 23c5.5 2 14.5 2.3 25.5.4 1.2-.2 1.6 1.4.4 2-6.8 2.2-17.2 2-26-.5"/><path d="M6 20h4v3H6"/></svg>
               </span>
             </div>
-            <p>Full-resolution 3D cap scan with per-panel colour control, adjustable back strap, matching thread shading, and instant team logo recolouring.</p>
+            <p>Full-resolution 3D cap scan with per-panel colour control, adjustable back strap, matching stitch shading, and instant team logo thread recolouring.</p>
           </div>
           <div class="tpl-foot"><span>Customize Snapback</span><span>→</span></div>
         </a>
@@ -361,24 +495,24 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
   <section class="band" id="workshop">
     <div class="wrap">
       <div class="sec-head">
-        <h2>Built like a real custom hat workshop</h2>
-        <p>Everything runs locally in your browser with full-resolution models and untouched logo artwork.</p>
+        <h2>Built Like A Real Custom Hat Workshop</h2>
+        <p>Everything runs client-side in your browser with full-resolution 3D meshes and untouched artwork.</p>
       </div>
       <div class="wf-grid">
         <div class="wf-item">
-          <h3>Real Hat Patterns &amp; Camo</h3>
-          <p>Switch between Realtree woodland hunting camo, traditional military camo, and tiger stripe—each recolourable across curated palettes—plus corduroy, denim, paisley, and flannel plaid.</p>
+          <h3>Recolourable Camo &amp; Fabrics</h3>
+          <p>Switch between Realtree woodland hunting camo, military camo, and tiger stripe across curated palettes—plus corduroy, denim, paisley, and flannel plaid.</p>
           <div class="wf-tags"><span>Realtree Camo</span><span>Corduroy</span><span>Denim</span><span>Paisley</span></div>
         </div>
         <div class="wf-item">
-          <h3>Patch Studio</h3>
-          <p>Browse MLB and NBA logos by team, era, and season range, drag decals directly onto the front, side, or rear crown, and swap embroidery colours non-destructively.</p>
-          <div class="wf-tags"><span>Front / Side / Back</span><span>Auto Cutout</span><span>Solid &amp; Swap</span></div>
+          <h3>Patch Studio &amp; Thread Palette</h3>
+          <p>Browse sports patches and cap logos with instant search and era filters, place them on front, side, or rear panels, and recolour detected thread regions with 3D stitch relief.</p>
+          <div class="wf-tags"><span>3D Embroidery Relief</span><span>Thread Spools</span><span>Auto Cutout</span></div>
         </div>
         <div class="wf-item">
-          <h3>My Projects</h3>
-          <p>Save your custom hat designs right in your browser with automatic thumbnails so you can reopen, iterate, duplicate, and export anytime—no account required.</p>
-          <div class="wf-tags"><span>Local Saves</span><span>9 Colourways</span><span>Undo / Redo</span></div>
+          <h3>My Projects Gallery</h3>
+          <p>Save custom cap designs locally with studio-lit 3D thumbnails so you can search, filter, duplicate, and reopen any project without creating an account.</p>
+          <div class="wf-tags"><span>Studio Thumbnails</span><span>9 Colourways</span><span>Undo / Redo</span></div>
         </div>
       </div>
     </div>
@@ -387,8 +521,8 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
   <section class="band" id="export">
     <div class="wrap embed-grid">
       <div>
-        <h2>Full-quality exports. Zero compression.</h2>
-        <p>Every screenshot, 3D model, and standalone 360° interactive preview preserves your exact cap geometry and full-resolution logo artwork byte-for-byte.</p>
+        <h2>Full-Quality Exports. Zero Compression.</h2>
+        <p>Every high-res screenshot, 3D model, and standalone 360° interactive preview preserves your cap geometry and full-resolution logo artwork byte-for-byte.</p>
         <ul class="check-list">
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -396,11 +530,11 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Self-contained 360° HTML preview you can share or embed anywhere</span>
+            <span>Self-contained 360° HTML preview ready to share or embed</span>
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>High-resolution PNG snapshots framed under your chosen lighting rig</span>
+            <span>Crisp studio PNG renders with soft visor shadows and embroidery relief</span>
           </li>
         </ul>
       </div>
@@ -409,14 +543,14 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
         <div class="ex-card">
           <div>
             <b>High-Res PNG Screenshot</b>
-            <span>Crisp studio render of your current angle</span>
+            <span>Crisp studio render of your current angle and lighting</span>
           </div>
           <span class="ex-badge">.PNG</span>
         </div>
         <div class="ex-card">
           <div>
             <b>Lossless 3D Model</b>
-            <span>Binary-patched GLB with baked colours, patterns, and logos</span>
+            <span>Binary-patched GLB with baked colours, patterns, and decals</span>
           </div>
           <span class="ex-badge">.GLB</span>
         </div>
@@ -432,15 +566,15 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
   </section>
 
   <section class="cta-band">
-    <h2>Ready to engineer your next crown?</h2>
-    <p>Jump straight into Cap Studio—no install, no sign-up, zero quality compromise.</p>
-    <a class="btn pri" href="studio.html#fitted">Launch Cap Studio →</a>
+    <h2>Ready To Engineer Your Next Crown?</h2>
+    <p>Open Cap Studio in your browser—no install, no sign-up, zero quality compromise.</p>
+    <a class="btn pri" href="studio.html#fitted">Launch Custom Studio →</a>
   </section>
 </main>
 
 <footer>
   <div class="foot-in">
-    <span>Cap Studio</span>
+    <span>CAP STUDIO</span>
     <div class="foot-links">
       <a href="studio.html#fitted">59FIFTY Fitted</a>
       <a href="studio.html#cap">Snapback</a>
@@ -457,48 +591,219 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
+
+// Build architectural radial degree ticks around the protractor ring
+const ticksHost = document.getElementById('protractorTicks');
+if (ticksHost){
+  const parts = [];
+  for (let i = 0; i < 72; i++){
+    const deg = i * 5, rad = deg * Math.PI / 180;
+    const major = i % 6 === 0, mid = i % 2 === 0;
+    const r0 = major ? 178 : mid ? 184 : 188, r1 = 196;
+    const x0 = 320 + Math.cos(rad) * r0, y0 = 214 + Math.sin(rad) * r0;
+    const x1 = 320 + Math.cos(rad) * r1, y1 = 214 + Math.sin(rad) * r1;
+    parts.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${major ? 1.5 : 0.9}"/>`);
+  }
+  ticksHost.innerHTML = parts.join('');
+}
 
 const canvas = document.getElementById('heroCanvas');
 const statusEl = document.getElementById('heroStatus');
-const degEl = document.getElementById('orbitalDeg');
+const fabricTag = document.getElementById('heroFabricTag');
+const swatchDot = document.getElementById('heroSwatchDot');
 const dotEl = document.getElementById('orbitalDot');
+const spinBtn = document.getElementById('heroSpinBtn');
 const stageEl = canvas.parentElement;
 
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.06;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.9;
-const keyLight = new THREE.DirectionalLight(0xfffaf0, 0.7); keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(0xc5f82a, 0.5); rimLight.position.set(-4, 3.5, -4); scene.add(rimLight);
-const fillLight = new THREE.HemisphereLight(0xf1f5f9, 0x1e222d, 0.22); scene.add(fillLight);
+scene.environmentIntensity = 0.72;
 
-const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
+// Dramatic studio softbox key light with real 2048px soft shadows (casts crown shadow onto visor)
+const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.45);
+keyLight.position.set(-2.6, 4.8, 3.8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 14;
+keyLight.shadow.camera.left = -1.8;
+keyLight.shadow.camera.right = 1.8;
+keyLight.shadow.camera.top = 1.8;
+keyLight.shadow.camera.bottom = -1.8;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.014;
+keyLight.shadow.radius = 3.2;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0xdce6f7, 0.65);
+rimLight.position.set(3.8, 3.2, -3.5);
+scene.add(rimLight);
+
+const fillLight = new THREE.HemisphereLight(0xf3f5f8, 0x121318, 0.28);
+scene.add(fillLight);
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.enableZoom = false;
 controls.enablePan = false;
 controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-controls.autoRotateSpeed = 1.5;
+controls.autoRotateSpeed = 0.85;
+spinBtn.setAttribute('aria-pressed', String(controls.autoRotate));
 
-// soft studio contact shadow
+// Grounded soft shadow receiver + radial contact shadow on the 360° platter
+const floorShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(5, 5),
+  new THREE.ShadowMaterial({opacity:0.38, transparent:true, depthWrite:false})
+);
+floorShadow.rotation.x = -Math.PI / 2;
+floorShadow.receiveShadow = true;
+scene.add(floorShadow);
+
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
 const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
-gr.addColorStop(0,'rgba(0,0,0,.45)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+gr.addColorStop(0,'rgba(0,0,0,.48)'); gr.addColorStop(1,'rgba(0,0,0,0)');
 g.fillStyle = gr; g.fillRect(0,0,128,128);
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
-shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.002; scene.add(shadow);
+
+// Build high-res procedural embroidered Cap Studio winged shield crest + 3D satin stitch normal map
+function makeCrestTextures(isSide = false){
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  ctx.translate(S / 2, S / 2);
+
+  if (!isSide){
+    // Winged Cap Studio shield crest (inspired directly by concept hero)
+    const drawWing = dir => {
+      ctx.save(); ctx.scale(dir, 1);
+      for (let i = 0; i < 5; i++){
+        ctx.fillStyle = i % 2 === 0 ? '#eef2f6' : '#aeb8c4';
+        ctx.strokeStyle = '#141a26'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(64, -70 + i * 24);
+        ctx.quadraticCurveTo(155 - i * 8, -125 + i * 26, 208 - i * 16, -92 + i * 28);
+        ctx.quadraticCurveTo(160 - i * 10, -45 + i * 24, 68, -42 + i * 22);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawWing(-1); drawWing(1);
+
+    // Outer silver/white merrowed shield border
+    const shieldPath = r => {
+      ctx.beginPath();
+      ctx.moveTo(0, -162 * r);
+      ctx.lineTo(122 * r, -128 * r);
+      ctx.lineTo(108 * r, 38 * r);
+      ctx.quadraticCurveTo(88 * r, 128 * r, 0, 178 * r);
+      ctx.quadraticCurveTo(-88 * r, 128 * r, -108 * r, 38 * r);
+      ctx.lineTo(-122 * r, -128 * r);
+      ctx.closePath();
+    };
+    shieldPath(1.0); ctx.fillStyle = '#e8edf2'; ctx.fill();
+    ctx.lineWidth = 8; ctx.strokeStyle = '#151c28'; ctx.stroke();
+    shieldPath(0.90); ctx.fillStyle = '#182640'; ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#d4aa3c'; ctx.stroke();
+
+    // Interlocking CS monogram in raised 3D satin stitch
+    ctx.font = '800 156px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 14; ctx.strokeStyle = '#101829';
+    ctx.strokeText('CS', 0, -14);
+    ctx.fillStyle = '#eef2f6';
+    ctx.fillText('CS', 0, -14);
+
+    // Forest green ribbon banner
+    ctx.fillStyle = '#1f5940'; ctx.strokeStyle = '#e8edf2'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.roundRect(-146, 68, 292, 52, 10); ctx.fill(); ctx.stroke();
+    ctx.font = '800 34px "Barlow Condensed", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('CAP STUDIO', 0, 96);
+    ctx.font = '700 22px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#d4aa3c';
+    ctx.fillText('2026', 0, 145);
+  } else {
+    // Commemorative side patch
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++){
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const r = 185;
+      i === 0 ? ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#e8edf2'; ctx.fill();
+    ctx.lineWidth = 10; ctx.strokeStyle = '#151c28'; ctx.stroke();
+    ctx.scale(0.88, 0.88);
+    ctx.fillStyle = '#1a2742'; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#c95a2e'; ctx.stroke();
+    ctx.fillStyle = '#c95a2e';
+    ctx.fillRect(-155, -28, 310, 58);
+    ctx.font = '800 46px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('CAP STUDIO', 0, 2);
+    ctx.font = '700 26px "Barlow Condensed", sans-serif';
+    ctx.fillStyle = '#d4aa3c';
+    ctx.fillText('AUTHENTIC', 0, -64);
+    ctx.fillStyle = '#eef2f6';
+    ctx.fillText('WORKSHOP', 0, 66);
+  }
+  ctx.restore();
+
+  // Compute 3D raised embroidery normal map from alpha + luminance + diagonal stitch rows
+  const img = ctx.getImageData(0, 0, S, S).data;
+  const hgt = new Float32Array(S * S);
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const i = (y * S + x) * 4, a = img[i + 3] / 255;
+      if (a < 0.05) continue;
+      const lum = (img[i] * 0.299 + img[i + 1] * 0.587 + img[i + 2] * 0.114) / 255;
+      const stitch = 0.24 * Math.sin((x + y) * 1.35) + 0.10 * Math.cos((x - y) * 0.7);
+      hgt[y * S + x] = a * (0.65 + 0.35 * lum + stitch);
+    }
+  }
+  const normPx = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++){
+    const ym = Math.max(0, y - 1), yp = Math.min(S - 1, y + 1);
+    for (let x = 0; x < S; x++){
+      const xm = Math.max(0, x - 1), xp = Math.min(S - 1, x + 1);
+      const dx = (hgt[y * S + xp] - hgt[y * S + xm]) * 2.6;
+      const dy = (hgt[yp * S + x] - hgt[ym * S + x]) * 2.6;
+      const inv = 1 / Math.hypot(-dx, -dy, 1);
+      const dst = ((S - 1 - y) * S + x) * 4; // flipY match
+      normPx[dst] = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+      normPx[dst + 1] = Math.round(((dy * inv) * 0.5 + 0.5) * 255);
+      normPx[dst + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      normPx[dst + 3] = 255;
+    }
+  }
+  const colorTex = new THREE.CanvasTexture(c);
+  colorTex.colorSpace = THREE.SRGBColorSpace;
+  colorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  const normalTex = new THREE.DataTexture(normPx, S, S);
+  normalTex.generateMipmaps = true;
+  normalTex.minFilter = THREE.LinearMipmapLinearFilter;
+  normalTex.needsUpdate = true;
+  return {colorTex, normalTex};
+}
 
 function updateOrbitalDial(){
   const az = controls.getAzimuthalAngle();
-  const deg = Math.round(((az * 180 / Math.PI) % 360 + 360) % 360);
-  degEl.textContent = String(deg).padStart(3, '0') + '°';
-  const cx = 280 + Math.cos(az) * 164;
-  const cy = 368 + Math.sin(az) * 38;
+  const cx = 320 + Math.cos(az) * 212;
+  const cy = 368 + Math.sin(az) * 37;
   dotEl.setAttribute('cx', cx.toFixed(1));
   dotEl.setAttribute('cy', cy.toFixed(1));
 }
@@ -515,21 +820,36 @@ function requestRender(){ if (!renderPending){ renderPending = true; requestAnim
 controls.addEventListener('change', requestRender);
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) requestRender(); }).observe(stageEl);
 
+spinBtn.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  spinBtn.setAttribute('aria-pressed', String(controls.autoRotate));
+  requestRender();
+});
+
 function resize(){
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); requestRender();
 }
 new ResizeObserver(resize).observe(stageEl); resize();
 
-const crownMats = [];
-function paintCap(hex){
-  for (const m of crownMats){
-    const sh = m.userData?.shade;
+const HERO_CWS = {
+  varsity:  {label:'Navy Wool / Green Undervisor', crown:'#1c2538', brim:'#1f5940', underbrim:'#1b4f39', button:'#1f5940', eyelets:'#161e2e'},
+  burgundy: {label:'Offwhite Wool / Burgundy Visor', crown:'#ece7db', brim:'#6b1d2f', underbrim:'#2a2d34', button:'#6b1d2f', eyelets:'#6b1d2f'},
+  olive:    {label:'Olive Drab / Blaze Undervisor', crown:'#4a5335', brim:'#4a5335', underbrim:'#d95b26', button:'#d95b26', eyelets:'#383f28'},
+  stealth:  {label:'Black Wool / Charcoal Undervisor', crown:'#151619', brim:'#151619', underbrim:'#282b32', button:'#151619', eyelets:'#151619'},
+};
+const partMats = [];
+function applyHeroCw(key){
+  const cw = HERO_CWS[key] || HERO_CWS.varsity;
+  for (const {m, grp} of partMats){
+    const hex = cw[grp]; if (!hex) continue;
     m.color.set(hex);
-    if (sh) m.color.multiplyScalar(sh);
+    if (m.userData?.shade) m.color.multiplyScalar(m.userData.shade);
     m.needsUpdate = true;
   }
-  for (const b of document.querySelectorAll('.hero-sw')) b.setAttribute('aria-pressed', String(b.dataset.col === hex));
+  fabricTag.textContent = cw.label;
+  swatchDot.style.background = cw.crown;
+  for (const b of document.querySelectorAll('.hero-sw')) b.setAttribute('aria-pressed', String(b.dataset.cw === key));
   requestRender();
 }
 
@@ -537,33 +857,68 @@ const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/thr
 new GLTFLoader().setDRACOLoader(draco).load('models/cap-fitted.glb', gltf => {
   const root = gltf.scene;
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const s = 2.05 / Math.max(size.x, size.y, size.z, 1e-6);
+  const s = 2.15 / Math.max(size.x, size.y, size.z, 1e-6);
   const holder = new THREE.Group(); holder.scale.setScalar(s);
   root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z));
   holder.add(root); scene.add(holder);
+
   const h = size.y * s, w = Math.max(size.x, size.z) * s;
   shadow.scale.set(w * 1.65, w * 1.65, 1);
-  controls.target.set(0, h * 0.44, 0);
-  camera.position.set(1.6, h * 0.82, 4.1);
+  controls.target.set(0, h * 0.44, 0.08);
+  // Iconic 3/4 brim-left product angle matching the concept hero
+  camera.position.set(1.55, h * 0.78, 3.85);
   controls.update();
-  const seen = new Set();
+
+  const seen = new Set(), crownMeshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (/^crown_panel_/i.test(o.name)) crownMeshes.push(o);
     [].concat(o.material).forEach(m => {
       if (seen.has(m.uuid)) return; seen.add(m.uuid);
-      if ('roughness' in m) m.roughness = 0.90;
+      if ('roughness' in m) m.roughness = 0.89;
       if ('metalness' in m) m.metalness = 0.0;
-      const grp = m.userData?.group || m.name.match(/^(crown|brim)/i)?.[1]?.toLowerCase();
-      if (grp === 'crown' || grp === 'brim' || /^button$/i.test(m.name)) crownMats.push(m);
+      if (m.normalScale) m.normalScale.set(1.15, 1.15);
+      const grp = (m.userData?.group || m.name.match(/^(crown|brim|underbrim|button|eyelets)/i)?.[1] || '').toLowerCase();
+      if (grp && !/lining|sweatband/i.test(m.name)) partMats.push({m, grp});
     });
   });
-  paintCap('#141518');
-  statusEl.textContent = 'Live 3D · 59FIFTY Fitted';
+
+  // Project 3D embroidered front crest & side patch onto the hero cap
+  root.updateMatrixWorld(true);
+  const wBox = new THREE.Box3().setFromObject(holder), wSize = wBox.getSize(new THREE.Vector3()), wCtr = wBox.getCenter(new THREE.Vector3());
+  const placeHeroPatch = (posVec, lookDir, patchW, patchH, isSide) => {
+    const {colorTex, normalTex} = makeCrestTextures(isSide);
+    const mat = new THREE.MeshStandardMaterial({
+      map:colorTex, normalMap:normalTex, normalScale:new THREE.Vector2(1.4, 1.4),
+      alphaTest:0.03, transparent:true, depthWrite:false,
+      polygonOffset:true, polygonOffsetFactor:-4, roughness:0.58, metalness:0.04,
+    });
+    const dummy = new THREE.Object3D();
+    dummy.position.copy(posVec);
+    dummy.lookAt(posVec.clone().add(lookDir));
+    for (const cm of crownMeshes){
+      const baked = cm.geometry.clone().applyMatrix4(cm.matrixWorld);
+      const dg = new DecalGeometry(new THREE.Mesh(baked), posVec, dummy.rotation, new THREE.Vector3(patchW, patchH, wSize.z * 0.45));
+      baked.dispose();
+      if (dg.attributes.position.count){
+        const dm = new THREE.Mesh(dg, mat);
+        dm.renderOrder = 2;
+        scene.add(dm);
+      } else dg.dispose();
+    }
+  };
+  placeHeroPatch(new THREE.Vector3(wCtr.x, wBox.min.y + wSize.y * 0.48, wCtr.z + wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), wSize.x * 0.46, wSize.x * 0.46, false);
+  placeHeroPatch(new THREE.Vector3(wCtr.x + wSize.x * 0.46, wBox.min.y + wSize.y * 0.36, wCtr.z - wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), wSize.x * 0.25, wSize.x * 0.25, true);
+
+  applyHeroCw('varsity');
+  statusEl.textContent = '3D Preview';
 }, undefined, () => {
-  statusEl.textContent = '3D preview unavailable offline';
+  statusEl.textContent = '3D Preview Offline';
 });
 
-for (const b of document.querySelectorAll('.hero-sw')) b.addEventListener('click', () => paintCap(b.dataset.col));
+for (const b of document.querySelectorAll('.hero-sw')) b.addEventListener('click', () => applyHeroCw(b.dataset.cw));
 </script>
 </body>
 </html>

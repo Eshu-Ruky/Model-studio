@@ -72,3 +72,20 @@ test('studio lighting rigs, exposure, reset camera, and fullscreen are wired in 
   assert.match(viewer, /renderer\.toneMappingExposure/);
   assert.ok(viewer.includes('id="reset"') && viewer.includes('id="fs"'), 'viewer has reset and fullscreen buttons');
 });
+
+test('ICM routing catalog, condensed display voice, 3D soft shadows, and 3D embroidery relief are wired across screens', () => {
+  const agents = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8');
+  const claude = readFileSync(new URL('../CLAUDE.md', import.meta.url), 'utf8');
+  const ctx = readFileSync(new URL('../design/CONTEXT.md', import.meta.url), 'utf8');
+  assert.ok(claude.trim().startsWith('@AGENTS.md'), 'CLAUDE.md points to @AGENTS.md');
+  assert.ok(agents.includes('design/CONTEXT.md') && ctx.includes('PCFSoftShadowMap'), 'ICM L0 -> L1 routing intact');
+
+  for (const [name, src] of [['landing', landing], ['editor', editor], ['viewer', viewer]]) {
+    assert.ok(src.includes('PCFSoftShadowMap'), `${name} enables PCFSoftShadowMap self-shadowing`);
+  }
+  assert.ok(landing.includes('Barlow+Condensed') && editor.includes('Barlow+Condensed'), 'condensed display font loaded');
+  assert.ok(editor.includes('function buildEmbroideryNormal('), 'editor computes 3D raised embroidery normal map');
+  assert.ok(editor.includes('id="workflowBar"') && editor.includes('data-wf="undervisor"'), 'editor has 4-step bottom workflow bar');
+  assert.ok(editor.includes('data-code="1006"') && editor.includes('data-code="1800"'), 'editor has numeric mill fabric swatches');
+});
+
