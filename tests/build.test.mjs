@@ -83,3 +83,15 @@ test('icon files are copied next to the pages and linked from their heads', () =
 test('every model referenced by an example exists', () => {
   for (const m of html.matchAll(/url:'(models\/[^']+)'/g)) assert.ok(existsSync(p('dist/' + m[1])), m[1]);
 });
+
+test('landing 360 showcase manifest is valid, copied into dist, and wired in landing.html', () => {
+  assert.ok(existsSync(p('dist/data/showcase.json')), 'dist/data/showcase.json missing');
+  const cfg = JSON.parse(readFileSync(p('dist/data/showcase.json'), 'utf8'));
+  assert.ok(Array.isArray(cfg.designs) && cfg.designs.length >= 4, 'expected at least 4 showcase designs');
+  for (const d of cfg.designs) {
+    assert.ok(d.id && d.title && d.model, `invalid showcase entry ${JSON.stringify(d)}`);
+    assert.ok(existsSync(p('dist/' + d.model)), `missing showcase model ${d.model}`);
+  }
+  assert.ok(landing.includes('id="heroPrevBtn"') && landing.includes('id="heroNextBtn"') && landing.includes('id="heroAutoBtn"'));
+  assert.ok(landing.includes("fetch('data/showcase.json')"));
+});

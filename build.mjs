@@ -24,5 +24,9 @@ if (existsSync(seed('logos'))){
   mkdirSync(new URL('./dist/data/', import.meta.url), {recursive: true});
   writeFileSync(new URL('./dist/data/logo-catalog.json', import.meta.url), JSON.stringify(catalog));
 }
+if (existsSync(new URL('./data/showcase.json', import.meta.url))){
+  mkdirSync(new URL('./dist/data/', import.meta.url), {recursive: true});
+  cpSync(new URL('./data/showcase.json', import.meta.url), new URL('./dist/data/showcase.json', import.meta.url));
+}
 for (const name of icons) cpSync(new URL(`./src/icons/${name}`, import.meta.url), new URL(`./dist/${name}`, import.meta.url));
 console.log('built dist/index.html and dist/studio.html');

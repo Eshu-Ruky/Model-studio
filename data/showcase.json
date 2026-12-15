@@ -1,0 +1,80 @@
+{
+  "intervalMs": 6500,
+  "designs": [
+    {
+      "id": "varsity-59fifty",
+      "title": "Varsity Navy / Kelly Green",
+      "silhouette": "59FIFTY",
+      "model": "models/59fifty/cap-fitted.glb",
+      "swatchA": "#1c2538",
+      "swatchB": "#1f5940",
+      "colors": {
+        "crown": "#1c2538",
+        "brim": "#1f5940",
+        "underbrim": "#1b4f39",
+        "button": "#1f5940",
+        "eyelets": "#161e2e"
+      }
+    },
+    {
+      "id": "offwhite-burgundy",
+      "title": "Offwhite Wool / Burgundy Visor",
+      "silhouette": "59FIFTY",
+      "model": "models/59fifty/cap-fitted.glb",
+      "swatchA": "#ece7db",
+      "swatchB": "#6b1d2f",
+      "colors": {
+        "crown": "#ece7db",
+        "brim": "#6b1d2f",
+        "underbrim": "#2a2d34",
+        "button": "#6b1d2f",
+        "eyelets": "#6b1d2f"
+      }
+    },
+    {
+      "id": "olive-blaze",
+      "title": "Olive Drab / Blaze Undervisor",
+      "silhouette": "59FIFTY",
+      "model": "models/59fifty/cap-fitted.glb",
+      "swatchA": "#4a5335",
+      "swatchB": "#d95b26",
+      "colors": {
+        "crown": "#4a5335",
+        "brim": "#4a5335",
+        "underbrim": "#d95b26",
+        "button": "#d95b26",
+        "eyelets": "#383f28"
+      }
+    },
+    {
+      "id": "stealth-black",
+      "title": "Stealth Black / Charcoal UV",
+      "silhouette": "59FIFTY",
+      "model": "models/59fifty/cap-fitted.glb",
+      "swatchA": "#151619",
+      "swatchB": "#2b2e35",
+      "colors": {
+        "crown": "#151619",
+        "brim": "#151619",
+        "underbrim": "#282b32",
+        "button": "#151619",
+        "eyelets": "#151619"
+      }
+    },
+    {
+      "id": "desert-snapback",
+      "title": "Desert Sand / Teal Snapback",
+      "silhouette": "Snapback",
+      "model": "models/cap-strapback.glb",
+      "swatchA": "#c8b496",
+      "swatchB": "#0f6b6e",
+      "colors": {
+        "crown": "#c8b496",
+        "brim": "#0f6b6e",
+        "underbrim": "#525866",
+        "button": "#0f6b6e",
+        "eyelets": "#0f6b6e"
+      }
+    }
+  ]
+}

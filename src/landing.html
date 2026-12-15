@@ -174,6 +174,21 @@ section.band{padding:88px 0;border-top:1px solid var(--line)}
 }
 .hero-sw:hover{transform:scale(1.14)}
 .hero-sw[aria-pressed="true"]{outline:2px solid var(--acc);outline-offset:2px}
+.hero-sw-list{display:flex;align-items:center;gap:7px}
+.hero-nav-btn{
+  width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
+  color:var(--ink);font:700 13px/1 var(--font-ui);cursor:pointer;
+  display:grid;place-items:center;transition:border-color .14s var(--ease),color .14s var(--ease),background .14s var(--ease);
+}
+.hero-nav-btn:hover{border-color:var(--acc);color:var(--acc)}
+.hero-auto-btn{
+  height:24px;min-height:24px;padding:0 9px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
+  color:var(--mute);font:700 10px/1 var(--font-mono);letter-spacing:.05em;text-transform:uppercase;
+  cursor:pointer;transition:border-color .14s var(--ease),color .14s var(--ease);
+}
+.hero-auto-btn[aria-pressed="true"]{border-color:rgba(200,255,0,.55);color:var(--acc);background:rgba(200,255,0,.09)}
 
 /* ---- 4-step workflow strip at bottom of hero ---- */
 .step-strip{
@@ -403,11 +418,11 @@ footer{border-top:1px solid var(--line);background:var(--surface)}
             <span id="orbitalDeg">360° Spin</span>
           </button>
 
-          <div class="hero-swatches" role="group" aria-label="Preview cap colourways">
-            <button class="hero-sw" data-cw="varsity" style="background:linear-gradient(135deg,#1c2538 50%,#1f5940 50%)" title="Varsity Navy / Green" aria-label="Varsity Navy and Green" aria-pressed="true"></button>
-            <button class="hero-sw" data-cw="burgundy" style="background:linear-gradient(135deg,#ece7db 50%,#6b1d2f 50%)" title="Offwhite &amp; Burgundy" aria-label="Offwhite and Burgundy" aria-pressed="false"></button>
-            <button class="hero-sw" data-cw="olive" style="background:linear-gradient(135deg,#4a5335 50%,#d95b26 50%)" title="Olive Drab &amp; Orange" aria-label="Olive Drab and Orange" aria-pressed="false"></button>
-            <button class="hero-sw" data-cw="stealth" style="background:linear-gradient(135deg,#151619 50%,#2b2e35 50%)" title="Black on Black" aria-label="Black on Black" aria-pressed="false"></button>
+          <div class="hero-swatches" role="group" aria-label="360° Showcase cap designs">
+            <button class="hero-nav-btn" id="heroPrevBtn" type="button" title="Previous design" aria-label="Previous showcase design">‹</button>
+            <div class="hero-sw-list" id="heroSwatchList"></div>
+            <button class="hero-nav-btn" id="heroNextBtn" type="button" title="Next design" aria-label="Next showcase design">›</button>
+            <button class="hero-auto-btn" id="heroAutoBtn" type="button" aria-pressed="true" title="Toggle automatic design showcase">Auto</button>
           </div>
         </div>
       </div>
@@ -832,114 +847,257 @@ function resize(){
 }
 new ResizeObserver(resize).observe(stageEl); resize();
 
-const HERO_CWS = {
-  varsity:  {label:'Navy Wool / Green Undervisor', crown:'#1c2538', brim:'#1f5940', underbrim:'#1b4f39', button:'#1f5940', eyelets:'#161e2e'},
-  burgundy: {label:'Offwhite Wool / Burgundy Visor', crown:'#ece7db', brim:'#6b1d2f', underbrim:'#2a2d34', button:'#6b1d2f', eyelets:'#6b1d2f'},
-  olive:    {label:'Olive Drab / Blaze Undervisor', crown:'#4a5335', brim:'#4a5335', underbrim:'#d95b26', button:'#d95b26', eyelets:'#383f28'},
-  stealth:  {label:'Black Wool / Charcoal Undervisor', crown:'#151619', brim:'#151619', underbrim:'#282b32', button:'#151619', eyelets:'#151619'},
+const FALLBACK_SHOWCASE = {
+  intervalMs: 6500,
+  designs: [
+    {id:'varsity-59fifty', title:'Varsity Navy / Kelly Green', silhouette:'59FIFTY', model:'models/59fifty/cap-fitted.glb', swatchA:'#1c2538', swatchB:'#1f5940', colors:{crown:'#1c2538', brim:'#1f5940', underbrim:'#1b4f39', button:'#1f5940', eyelets:'#161e2e'}},
+    {id:'offwhite-burgundy', title:'Offwhite Wool / Burgundy Visor', silhouette:'59FIFTY', model:'models/59fifty/cap-fitted.glb', swatchA:'#ece7db', swatchB:'#6b1d2f', colors:{crown:'#ece7db', brim:'#6b1d2f', underbrim:'#2a2d34', button:'#6b1d2f', eyelets:'#6b1d2f'}},
+    {id:'olive-blaze', title:'Olive Drab / Blaze Undervisor', silhouette:'59FIFTY', model:'models/59fifty/cap-fitted.glb', swatchA:'#4a5335', swatchB:'#d95b26', colors:{crown:'#4a5335', brim:'#4a5335', underbrim:'#d95b26', button:'#d95b26', eyelets:'#383f28'}},
+    {id:'stealth-black', title:'Stealth Black / Charcoal UV', silhouette:'59FIFTY', model:'models/59fifty/cap-fitted.glb', swatchA:'#151619', swatchB:'#2b2e35', colors:{crown:'#151619', brim:'#151619', underbrim:'#282b32', button:'#151619', eyelets:'#151619'}},
+    {id:'desert-snapback', title:'Desert Sand / Teal Snapback', silhouette:'Snapback', model:'models/cap-strapback.glb', swatchA:'#c8b496', swatchB:'#0f6b6e', colors:{crown:'#c8b496', brim:'#0f6b6e', underbrim:'#525866', button:'#0f6b6e', eyelets:'#0f6b6e'}},
+  ],
 };
-const partMats = [];
-function applyHeroCw(key){
-  const cw = HERO_CWS[key] || HERO_CWS.varsity;
-  for (const {m, grp} of partMats){
-    const hex = cw[grp]; if (!hex) continue;
-    m.color.set(hex);
-    if (m.userData?.shade) m.color.multiplyScalar(m.userData.shade);
-    m.needsUpdate = true;
-  }
-  fabricTag.textContent = cw.label;
-  swatchDot.style.background = cw.crown;
-  for (const b of document.querySelectorAll('.hero-sw')) b.setAttribute('aria-pressed', String(b.dataset.cw === key));
-  requestRender();
-}
+
+const swatchListEl = document.getElementById('heroSwatchList');
+const prevBtn = document.getElementById('heroPrevBtn');
+const nextBtn = document.getElementById('heroNextBtn');
+const autoBtn = document.getElementById('heroAutoBtn');
 
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
-new GLTFLoader().setDRACOLoader(draco).load('models/59fifty/cap-fitted.glb', gltf => {
-  const root = gltf.scene;
-  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
-  const s = 2.15 / Math.max(size.x, size.y, size.z, 1e-6);
-  const holder = new THREE.Group(); holder.scale.setScalar(s);
-  root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z));
-  holder.add(root); scene.add(holder);
+const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+const texLoader = new THREE.TextureLoader();
 
-  const h = size.y * s, w = Math.max(size.x, size.z) * s;
-  shadow.scale.set(w * 1.65, w * 1.65, 1);
-  controls.target.set(0, h * 0.44, 0.08);
-  // Iconic 3/4 brim-left product angle matching the concept hero
-  camera.position.set(1.55, h * 0.78, 3.85);
-  controls.update();
+const modelCache = new Map(); // url -> Promise<{holder, partMats, crownMeshes, wBox, wSize, wCtr, defaultPatches}>
+let showcase = FALLBACK_SHOWCASE;
+let activeIdx = 0, activeModelUrl = null, activeRun = 0;
+let autoCycle = true, autoTimer = null;
+let dynamicDecals = [];
 
-  const seen = new Set(), crownMeshes = [];
-  root.traverse(o => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    if (/^crown_panel_/i.test(o.name)) crownMeshes.push(o);
-    [].concat(o.material).forEach(m => {
-      if (seen.has(m.uuid)) return; seen.add(m.uuid);
-      if ('roughness' in m) m.roughness = 0.89;
-      if ('metalness' in m) m.metalness = 0.0;
-      if (m.normalScale) m.normalScale.set(1.15, 1.15);
-      const grp = (m.userData?.group || m.name.match(/^(crown|brim|underbrim|button|eyelets)/i)?.[1] || '').toLowerCase();
-      if (grp && !/lining|sweatband/i.test(m.name)) partMats.push({m, grp});
-    });
+function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patchW, patchH, colorTex, normalTex){
+  const mat = new THREE.MeshStandardMaterial({
+    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(1.4, 1.4),
+    alphaTest:0.03, transparent:true, depthWrite:false,
+    polygonOffset:true, polygonOffsetFactor:-4, roughness:0.58, metalness:0.04,
   });
-
-  // Project 3D embroidered front crest & side patch onto the hero cap
-  root.updateMatrixWorld(true);
-  const wBox = new THREE.Box3().setFromObject(holder), wSize = wBox.getSize(new THREE.Vector3()), wCtr = wBox.getCenter(new THREE.Vector3());
-  const placeHeroPatch = (posVec, lookDir, patchW, patchH, isSide) => {
-    const {colorTex, normalTex} = makeCrestTextures(isSide);
-    const mat = new THREE.MeshStandardMaterial({
-      map:colorTex, normalMap:normalTex, normalScale:new THREE.Vector2(1.4, 1.4),
-      alphaTest:0.03, transparent:true, depthWrite:false,
-      polygonOffset:true, polygonOffsetFactor:-4, roughness:0.58, metalness:0.04,
-    });
-    const dummy = new THREE.Object3D();
-    dummy.position.copy(posVec);
-    dummy.lookAt(posVec.clone().add(lookDir));
-    const sz = new THREE.Vector3(patchW, patchH, wSize.z * 0.45);
-    const proj = new THREE.Matrix4().makeRotationFromEuler(dummy.rotation).setPosition(posVec);
-    const toLoc = new THREE.Matrix4(), lb = new THREE.Box3(), vv = new THREE.Vector3();
-    for (const cm of crownMeshes){
-      toLoc.copy(cm.matrixWorld).invert().multiply(proj);
-      lb.makeEmpty();
-      const hx = sz.x / 2, hy = sz.y / 2, hz = sz.z / 2;
-      for (const dx of [-hx, hx]) for (const dy of [-hy, hy]) for (const dz of [-hz, hz])
-        lb.expandByPoint(vv.set(dx, dy, dz).applyMatrix4(toLoc));
-      const geo = cm.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
-      if (!geo.boundingBox.intersectsBox(lb)) continue;
-      const P = geo.attributes.position, idx = geo.index, n = idx ? idx.count : P.count, sub = [];
-      const x0 = lb.min.x, y0 = lb.min.y, z0 = lb.min.z, x1 = lb.max.x, y1 = lb.max.y, z1 = lb.max.z;
-      for (let i = 0; i < n; i += 3){
-        const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
-        const ax = P.getX(a), bx = P.getX(b), cx = P.getX(c); if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1)) continue;
-        const ay = P.getY(a), by = P.getY(b), cy = P.getY(c); if ((ay < y0 && by < y0 && cy < y0) || (ay > y1 && by > y1 && cy > y1)) continue;
-        const az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if ((az < z0 && bz < z0 && cz < z0) || (az > z1 && bz > z1 && cz > z1)) continue;
-        sub.push(a, b, c);
-      }
-      if (!sub.length) continue;
-      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', P); if (geo.attributes.normal) sg.setAttribute('normal', geo.attributes.normal); sg.setIndex(sub);
-      const tmp = new THREE.Mesh(sg); tmp.matrixWorld.copy(cm.matrixWorld); tmp.matrixAutoUpdate = false;
-      const dg = new DecalGeometry(tmp, posVec, dummy.rotation, sz);
-      sg.dispose();
-      if (dg.attributes.position.count){
-        const dm = new THREE.Mesh(dg, mat);
-        dm.renderOrder = 2;
-        scene.add(dm);
-      } else dg.dispose();
+  const dummy = new THREE.Object3D();
+  dummy.position.copy(posVec);
+  dummy.lookAt(posVec.clone().add(lookDir));
+  const sz = new THREE.Vector3(patchW, patchH, wSize.z * 0.45);
+  const proj = new THREE.Matrix4().makeRotationFromEuler(dummy.rotation).setPosition(posVec);
+  const toLoc = new THREE.Matrix4(), lb = new THREE.Box3(), vv = new THREE.Vector3();
+  const created = [];
+  for (const cm of crownMeshes){
+    toLoc.copy(cm.matrixWorld).invert().multiply(proj);
+    lb.makeEmpty();
+    const hx = sz.x / 2, hy = sz.y / 2, hz = sz.z / 2;
+    for (const dx of [-hx, hx]) for (const dy of [-hy, hy]) for (const dz of [-hz, hz])
+      lb.expandByPoint(vv.set(dx, dy, dz).applyMatrix4(toLoc));
+    const geo = cm.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
+    if (!geo.boundingBox.intersectsBox(lb)) continue;
+    const P = geo.attributes.position, idx = geo.index, n = idx ? idx.count : P.count, sub = [];
+    const x0 = lb.min.x, y0 = lb.min.y, z0 = lb.min.z, x1 = lb.max.x, y1 = lb.max.y, z1 = lb.max.z;
+    for (let i = 0; i < n; i += 3){
+      const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+      const ax = P.getX(a), bx = P.getX(b), cx = P.getX(c); if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1)) continue;
+      const ay = P.getY(a), by = P.getY(b), cy = P.getY(c); if ((ay < y0 && by < y0 && cy < y0) || (ay > y1 && by > y1 && cy > y1)) continue;
+      const az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if ((az < z0 && bz < z0 && cz < z0) || (az > z1 && bz > z1 && cz > z1)) continue;
+      sub.push(a, b, c);
     }
-  };
-  placeHeroPatch(new THREE.Vector3(wCtr.x, wBox.min.y + wSize.y * 0.48, wCtr.z + wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), wSize.x * 0.46, wSize.x * 0.46, false);
-  placeHeroPatch(new THREE.Vector3(wCtr.x + wSize.x * 0.46, wBox.min.y + wSize.y * 0.36, wCtr.z - wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), wSize.x * 0.25, wSize.x * 0.25, true);
+    if (!sub.length) continue;
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', P); if (geo.attributes.normal) sg.setAttribute('normal', geo.attributes.normal); sg.setIndex(sub);
+    const tmp = new THREE.Mesh(sg); tmp.matrixWorld.copy(cm.matrixWorld); tmp.matrixAutoUpdate = false;
+    const dg = new DecalGeometry(tmp, posVec, dummy.rotation, sz);
+    sg.dispose();
+    if (dg.attributes.position.count){
+      const dm = new THREE.Mesh(dg, mat);
+      dm.renderOrder = 2;
+      created.push(dm);
+    } else dg.dispose();
+  }
+  return created;
+}
 
-  applyHeroCw('varsity');
-  statusEl.textContent = '3D Preview';
-}, undefined, () => {
-  statusEl.textContent = '3D Preview Offline';
-});
+function loadShowcaseModel(url, isBaked){
+  const cacheKey = `${url}|${isBaked ? 'baked' : 'live'}`;
+  if (!modelCache.has(cacheKey)){
+    modelCache.set(cacheKey, new Promise((resolve, reject) => {
+      gltfLoader.load(url, gltf => {
+        const root = gltf.scene;
+        const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+        const s = 2.15 / Math.max(size.x, size.y, size.z, 1e-6);
+        const holder = new THREE.Group(); holder.scale.setScalar(s);
+        root.position.sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z));
+        holder.add(root);
+        holder.updateMatrixWorld(true);
 
-for (const b of document.querySelectorAll('.hero-sw')) b.addEventListener('click', () => applyHeroCw(b.dataset.cw));
+        const h = size.y * s, w = Math.max(size.x, size.z) * s;
+        const seen = new Set(), crownMeshes = [], partMats = [];
+        let hasBakedDecals = false;
+        root.traverse(o => {
+          if (!o.isMesh) return;
+          const dc = o.userData?.studioDecal || [].concat(o.material)[0]?.userData?.studioDecal;
+          if (dc){
+            hasBakedDecals = true;
+            o.renderOrder = dc === 'back' ? 3 : dc === 'side' ? 2 : 1;
+            [].concat(o.material).forEach(m => {
+              m.depthWrite = false; m.alphaTest = 0.01; m.polygonOffset = true;
+              m.polygonOffsetFactor = dc === 'back' ? -6 : dc === 'side' ? -5 : -4;
+              m.roughness = 0.62;
+            });
+            return;
+          }
+          o.castShadow = true;
+          o.receiveShadow = true;
+          if (/^crown_panel_/i.test(o.name)) crownMeshes.push(o);
+          [].concat(o.material).forEach(m => {
+            if (seen.has(m.uuid)) return; seen.add(m.uuid);
+            if (!isBaked){
+              if ('roughness' in m) m.roughness = 0.89;
+              if ('metalness' in m) m.metalness = 0.0;
+            }
+            if (m.normalScale) m.normalScale.set(1.15, 1.15);
+            const grp = (m.userData?.group || m.name.match(/^(crown|brim|underbrim|button|eyelets)/i)?.[1] || '').toLowerCase();
+            if (grp && !/lining|sweatband/i.test(m.name)) partMats.push({m, grp});
+          });
+        });
+
+        const wBox = new THREE.Box3().setFromObject(holder), wSize = wBox.getSize(new THREE.Vector3()), wCtr = wBox.getCenter(new THREE.Vector3());
+        const defaultPatches = new THREE.Group();
+        if (!isBaked && !hasBakedDecals && crownMeshes.length){
+          const front = makeCrestTextures(false), side = makeCrestTextures(true);
+          for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, new THREE.Vector3(wCtr.x, wBox.min.y + wSize.y * 0.48, wCtr.z + wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), wSize.x * 0.46, wSize.x * 0.46, front.colorTex, front.normalTex)) defaultPatches.add(m);
+          for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, new THREE.Vector3(wCtr.x + wSize.x * 0.46, wBox.min.y + wSize.y * 0.36, wCtr.z - wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), wSize.x * 0.25, wSize.x * 0.25, side.colorTex, side.normalTex)) defaultPatches.add(m);
+        }
+        resolve({holder, h, w, partMats, crownMeshes, wBox, wSize, wCtr, defaultPatches, hasBakedDecals});
+      }, undefined, reject);
+    }));
+  }
+  return modelCache.get(cacheKey);
+}
+
+function clearDynamicDecals(){
+  for (const m of dynamicDecals){ scene.remove(m); m.geometry.dispose(); }
+  dynamicDecals = [];
+}
+
+let cameraInitialized = false, currentEntry = null;
+async function showShowcaseDesign(idx){
+  const list = showcase.designs;
+  if (!list.length) return;
+  activeIdx = ((idx % list.length) + list.length) % list.length;
+  const d = list[activeIdx];
+  const run = ++activeRun;
+
+  // Update swatch UI immediately
+  for (const b of swatchListEl.querySelectorAll('.hero-sw')) b.setAttribute('aria-pressed', String(+b.dataset.idx === activeIdx));
+  fabricTag.textContent = d.silhouette ? `${d.silhouette} · ${d.title}` : d.title;
+  swatchDot.style.background = d.swatchA || d.colors?.crown || '#c8ff00';
+  statusEl.textContent = `Loading ${d.silhouette || '3D'}…`;
+
+  try {
+    const modelUrl = d.model || 'models/59fifty/cap-fitted.glb';
+    const entry = await loadShowcaseModel(modelUrl, !!d.baked);
+    if (run !== activeRun) return;
+
+    // Swap active holder in scene synchronously if model changed
+    if (currentEntry && currentEntry !== entry){
+      scene.remove(currentEntry.holder);
+      scene.remove(currentEntry.defaultPatches);
+    }
+    if (currentEntry !== entry){
+      scene.add(entry.holder);
+      currentEntry = entry;
+      shadow.scale.set(entry.w * 1.65, entry.w * 1.65, 1);
+      if (!cameraInitialized){
+        controls.target.set(0, entry.h * 0.44, 0.08);
+        camera.position.set(1.55, entry.h * 0.78, 3.85);
+        controls.update();
+        cameraInitialized = true;
+      }
+    }
+
+    // Apply live colorway unless it's a baked custom GLB export
+    if (!d.baked && d.colors){
+      for (const {m, grp} of entry.partMats){
+        const hex = d.colors[grp]; if (!hex) continue;
+        m.color.set(hex);
+        if (m.userData?.shade) m.color.multiplyScalar(m.userData.shade);
+        m.needsUpdate = true;
+      }
+    }
+
+    // Handle default vs custom logo overlays
+    clearDynamicDecals();
+    scene.remove(entry.defaultPatches);
+    if (!d.baked && !entry.hasBakedDecals){
+      if (d.frontLogo || d.sidePatch){
+        const loadLogo = url => new Promise((res, rej) => texLoader.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, rej));
+        if (d.frontLogo){
+          const tex = await loadLogo(d.frontLogo).catch(() => null);
+          if (tex && run === activeRun){
+            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x, entry.wBox.min.y + entry.wSize.y * 0.48, entry.wCtr.z + entry.wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), entry.wSize.x * 0.46, entry.wSize.x * 0.46, tex, null)){ scene.add(m); dynamicDecals.push(m); }
+          }
+        }
+        if (d.sidePatch){
+          const tex = await loadLogo(d.sidePatch).catch(() => null);
+          if (tex && run === activeRun){
+            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x + entry.wSize.x * 0.46, entry.wBox.min.y + entry.wSize.y * 0.36, entry.wCtr.z - entry.wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), entry.wSize.x * 0.25, entry.wSize.x * 0.25, tex, null)){ scene.add(m); dynamicDecals.push(m); }
+          }
+        }
+      } else {
+        scene.add(entry.defaultPatches);
+      }
+    }
+
+    statusEl.textContent = '3D Preview';
+    requestRender();
+  } catch {
+    if (run === activeRun) statusEl.textContent = '3D Preview Offline';
+  }
+}
+
+function setAutoCycle(on){
+  autoCycle = !!on;
+  autoBtn.setAttribute('aria-pressed', String(autoCycle));
+  autoBtn.textContent = autoCycle ? 'Auto' : 'Paused';
+  clearInterval(autoTimer);
+  if (autoCycle && showcase.designs.length > 1){
+    autoTimer = setInterval(() => {
+      if (visible) showShowcaseDesign(activeIdx + 1);
+    }, Math.max(3000, showcase.intervalMs || 6500));
+  }
+}
+
+function renderShowcaseSwatches(){
+  swatchListEl.innerHTML = '';
+  showcase.designs.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hero-sw';
+    b.dataset.idx = String(i);
+    b.style.background = `linear-gradient(135deg,${d.swatchA || d.colors?.crown || '#1c2538'} 50%,${d.swatchB || d.colors?.brim || '#c8ff00'} 50%)`;
+    b.title = `${d.silhouette ? d.silhouette + ' — ' : ''}${d.title}`;
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-pressed', String(i === activeIdx));
+    b.onclick = () => { setAutoCycle(false); showShowcaseDesign(i); };
+    swatchListEl.appendChild(b);
+  });
+}
+
+prevBtn.onclick = () => { setAutoCycle(false); showShowcaseDesign(activeIdx - 1); };
+nextBtn.onclick = () => { setAutoCycle(false); showShowcaseDesign(activeIdx + 1); };
+autoBtn.onclick = () => setAutoCycle(!autoCycle);
+canvas.addEventListener('pointerdown', () => { if (autoCycle) setAutoCycle(false); });
+
+fetch('data/showcase.json')
+  .then(r => r.ok ? r.json() : FALLBACK_SHOWCASE)
+  .then(cfg => { if (Array.isArray(cfg?.designs) && cfg.designs.length) showcase = cfg; })
+  .catch(() => {})
+  .finally(() => {
+    renderShowcaseSwatches();
+    showShowcaseDesign(0);
+    setAutoCycle(true);
+  });
 </script>
 </body>
 </html>
