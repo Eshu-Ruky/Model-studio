@@ -83,6 +83,11 @@ test('buildStitchPlan generates Tatami, Satin, Running, Tatami+Satin, and Cross 
     assert.ok(plan.totalStitches > 20, `expected >20 stitches for ${mode}, got ${plan.totalStitches}`);
     assert.ok(plan.estMinutes >= 0);
   }
+  const base = buildStitchPlan([{id: 'u0', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', underlay: 'none', angle: 45, density: 4.5, stitchLength: 4.0}}]);
+  const withEdge = buildStitchPlan([{id: 'u1', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', underlay: 'edge', angle: 45, density: 4.5, stitchLength: 4.0}}]);
+  const withTatami = buildStitchPlan([{id: 'u2', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', underlay: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0}}]);
+  assert.ok(withEdge.totalStitches > base.totalStitches, 'edge-run underlay should add stabilizing stitches');
+  assert.ok(withTatami.totalStitches > base.totalStitches, 'tatami underlay should add stabilizing stitches');
 });
 
 test('exportDST produces a valid Tajima .DST binary with 512-byte header and END marker', () => {

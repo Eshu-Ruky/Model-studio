@@ -17,27 +17,45 @@
       }
     },
     {
-      "id": "offwhite-burgundy",
-      "title": "Offwhite Wool / Burgundy Visor",
+      "id": "dodgers-offwhite",
+      "title": "LA Dodgers · Offwhite & Royal",
       "silhouette": "59FIFTY",
       "model": "models/59fifty/cap-fitted.glb",
       "swatchA": "#ece7db",
-      "swatchB": "#6b1d2f",
+      "swatchB": "#12428b",
+      "frontLogo": "assets/logos/mlb/los-angeles-dodgers/primary-2012-present.png",
       "colors": {
         "crown": "#ece7db",
-        "brim": "#6b1d2f",
-        "underbrim": "#2a2d34",
-        "button": "#6b1d2f",
-        "eyelets": "#6b1d2f"
+        "brim": "#12428b",
+        "underbrim": "#6b7280",
+        "button": "#12428b",
+        "eyelets": "#12428b"
       }
     },
     {
-      "id": "olive-blaze",
-      "title": "Olive Drab / Blaze Undervisor",
+      "id": "bulls-bred",
+      "title": "Chicago Bulls · Black & Crimson",
+      "silhouette": "59FIFTY",
+      "model": "models/59fifty/cap-fitted.glb",
+      "swatchA": "#151619",
+      "swatchB": "#b81d2a",
+      "frontLogo": "assets/logos/nba/chicago-bulls/primary-1966-present.png",
+      "colors": {
+        "crown": "#151619",
+        "brim": "#b81d2a",
+        "underbrim": "#1f5940",
+        "button": "#b81d2a",
+        "eyelets": "#151619"
+      }
+    },
+    {
+      "id": "ducks-olive",
+      "title": "Anaheim Ducks · Olive & Blaze",
       "silhouette": "59FIFTY",
       "model": "models/59fifty/cap-fitted.glb",
       "swatchA": "#4a5335",
       "swatchB": "#d95b26",
+      "frontLogo": "assets/logos/nhl/anaheim-ducks/primary-2013-2023.png",
       "colors": {
         "crown": "#4a5335",
         "brim": "#4a5335",
@@ -47,27 +65,13 @@
       }
     },
     {
-      "id": "stealth-black",
-      "title": "Stealth Black / Charcoal UV",
-      "silhouette": "59FIFTY",
-      "model": "models/59fifty/cap-fitted.glb",
-      "swatchA": "#151619",
-      "swatchB": "#2b2e35",
-      "colors": {
-        "crown": "#151619",
-        "brim": "#151619",
-        "underbrim": "#282b32",
-        "button": "#151619",
-        "eyelets": "#151619"
-      }
-    },
-    {
-      "id": "desert-snapback",
-      "title": "Desert Sand / Teal Snapback",
+      "id": "tigers-snapback",
+      "title": "Detroit Tigers · Desert Sand Snapback",
       "silhouette": "Snapback",
       "model": "models/cap-strapback.glb",
       "swatchA": "#c8b496",
       "swatchB": "#0f6b6e",
+      "frontLogo": "assets/logos/mlb/detroit-tigers/primary-2016-present.png",
       "colors": {
         "crown": "#c8b496",
         "brim": "#0f6b6e",

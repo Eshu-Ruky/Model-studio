@@ -91,6 +91,8 @@ test('landing 360 showcase manifest is valid, copied into dist, and wired in lan
   for (const d of cfg.designs) {
     assert.ok(d.id && d.title && d.model, `invalid showcase entry ${JSON.stringify(d)}`);
     assert.ok(existsSync(p('dist/' + d.model)), `missing showcase model ${d.model}`);
+    if (d.frontLogo) assert.ok(existsSync(p('dist/' + d.frontLogo)), `missing showcase frontLogo ${d.frontLogo}`);
+    if (d.sidePatch) assert.ok(existsSync(p('dist/' + d.sidePatch)), `missing showcase sidePatch ${d.sidePatch}`);
   }
   assert.ok(landing.includes('id="heroPrevBtn"') && landing.includes('id="heroNextBtn"') && landing.includes('id="heroAutoBtn"'));
   assert.ok(landing.includes("fetch('data/showcase.json')"));

@@ -366,6 +366,18 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div id="vsTextProps" hidden>
             <div class="vs-row"><span>Text</span><input type="text" id="vsTextVal" class="vs-input" value="CAP STUDIO"></div>
             <div class="vs-row">
+              <span>Font</span>
+              <select id="vsFontFamily" class="vs-select" style="flex:1">
+                <option value="Barlow Condensed, sans-serif">Collegiate Condensed</option>
+                <option value="Impact, sans-serif">Heavy Varsity Block</option>
+                <option value="Georgia, serif">Classic Serif</option>
+                <option value="Inter, sans-serif">Modern Sans</option>
+                <option value="JetBrains Mono, monospace">Technical Mono</option>
+              </select>
+              <button type="button" class="btn vs-xs" id="vsBoldBtn" aria-pressed="true" title="Bold"><b>B</b></button>
+              <button type="button" class="btn vs-xs" id="vsItalicBtn" aria-pressed="false" title="Italic"><i>I</i></button>
+            </div>
+            <div class="vs-row">
               <span>Size</span><input type="number" id="vsFontSize" min="12" max="180" value="40" class="vs-num">
               <span>Arc</span><input type="range" id="vsTextCurve" min="-100" max="100" value="0" style="width:72px">
             </div>
@@ -401,6 +413,14 @@ export function mountVectorStudio(container, callbacks = {}) {
               <option value="running">Running Stitch</option>
               <option value="cross">Cross Stitch Fill</option>
               <option value="none">None (Flat Vector)</option>
+            </select>
+          </div>
+          <div class="vs-row">
+            <span>Underlay</span>
+            <select id="vsStUnderlay" class="vs-select" style="flex:1">
+              <option value="none">None</option>
+              <option value="edge">Edge-Run Underlay</option>
+              <option value="tatami">Perpendicular Tatami</option>
             </select>
           </div>
           <div class="vs-row"><span>Angle</span><input type="range" id="vsStAngle" min="0" max="180" value="45"><b id="vsStAngleV">45°</b></div>
@@ -624,12 +644,16 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsTextProps').hidden = !isText;
     if (isText) {
       q('#vsTextVal').value = l.text || '';
+      q('#vsFontFamily').value = l.fontFamily || 'Barlow Condensed, sans-serif';
+      q('#vsBoldBtn').setAttribute('aria-pressed', String(!!l.bold));
+      q('#vsItalicBtn').setAttribute('aria-pressed', String(!!l.italic));
       q('#vsFontSize').value = String(l.fontSize || 40);
       q('#vsTextCurve').value = String(l.curve || 0);
     }
 
     const st = l.stitch || defaultStitch();
     q('#vsStMode').value = st.mode || 'tatami';
+    q('#vsStUnderlay').value = st.underlay || 'none';
     q('#vsStAngle').value = String(Math.round(st.angle ?? 45));
     q('#vsStAngleV').textContent = `${Math.round(st.angle ?? 45)}°`;
     q('#vsStDens').value = String(Math.round((st.density ?? 4.5) * 10));
@@ -992,6 +1016,9 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsStrokeW').oninput = e => { const l = getSelected(); if (!l) return; l.strokeWidth = Math.max(0, +e.target.value || 0); if (l.strokeWidth > 0 && (!l.stroke || l.stroke === 'none')) l.stroke = q('#vsStroke').value; renderAll(); };
   q('#vsOpacity').oninput = e => { const l = getSelected(); if (!l) return; l.opacity = +e.target.value / 100; renderAll(); };
   q('#vsTextVal').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.text = e.target.value; renderAll(); };
+  q('#vsFontFamily').onchange = e => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.fontFamily = e.target.value; renderAll(); };
+  q('#vsBoldBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.bold = !l.bold; renderAll(); };
+  q('#vsItalicBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.italic = !l.italic; renderAll(); };
   q('#vsFontSize').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.fontSize = Math.max(10, +e.target.value || 40); renderAll(); };
   q('#vsTextCurve').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.curve = +e.target.value; renderAll(); };
   q('#vsScale').oninput = e => { const l = getSelected(); if (!l) return; const s = +e.target.value / 100; l.scaleX = (l.scaleX < 0 ? -1 : 1) * s; l.scaleY = (l.scaleY < 0 ? -1 : 1) * s; q('#vsScaleV').textContent = `${e.target.value}%`; renderAll(); };
@@ -1022,6 +1049,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     renderAll();
   };
   q('#vsStMode').onchange = e => updateStitch(s => { s.mode = e.target.value; });
+  q('#vsStUnderlay').onchange = e => updateStitch(s => { s.underlay = e.target.value; });
   q('#vsStAngle').oninput = e => updateStitch(s => { s.angle = +e.target.value; q('#vsStAngleV').textContent = `${e.target.value}°`; });
   q('#vsStDens').oninput = e => updateStitch(s => { s.density = +e.target.value / 10; q('#vsStDensV').textContent = s.density.toFixed(1); });
   q('#vsStLen').oninput = e => updateStitch(s => { s.stitchLength = +e.target.value / 10; q('#vsStLenV').textContent = s.stitchLength.toFixed(1); });
@@ -1058,6 +1086,36 @@ export function mountVectorStudio(container, callbacks = {}) {
     const url = await renderToPngDataUrl(1024, state.viewMode !== 'vector');
     callbacks.onApplyToCap?.(url, state.applySlot, state.sourceImage?.name ? `Vector: ${state.sourceImage.name}` : 'Vector Patch');
   };
+
+  // Keyboard shortcuts when Vector Studio overlay is active
+  const TOOL_KEYS = {v: 'select', a: 'node', p: 'pen', b: 'brush', r: 'rect', o: 'ellipse', s: 'star', h: 'shield', t: 'text'};
+  window.addEventListener('keydown', e => {
+    if (container.hidden) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && k === 'd') { e.preventDefault(); q('#vsDup').click(); return; }
+    if (k === 'escape') {
+      if (state.penPts.length) { state.penPts = []; renderOverlay(); }
+      else callbacks.onClose?.();
+      return;
+    }
+    if ((k === 'delete' || k === 'backspace') && getSelected()) { e.preventDefault(); q('#vsDel').click(); return; }
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      const l = getSelected(); if (!l) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 2;
+      if (k === 'arrowup') l.ty = (l.ty || 0) - step;
+      if (k === 'arrowdown') l.ty = (l.ty || 0) + step;
+      if (k === 'arrowleft') l.tx = (l.tx || 0) - step;
+      if (k === 'arrowright') l.tx = (l.tx || 0) + step;
+      renderAll();
+      return;
+    }
+    if (!mod && TOOL_KEYS[k]) { e.preventDefault(); setTool(TOOL_KEYS[k]); }
+  });
 
   renderAll();
   return {

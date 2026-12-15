@@ -1032,17 +1032,48 @@ async function showShowcaseDesign(idx){
     scene.remove(entry.defaultPatches);
     if (!d.baked && !entry.hasBakedDecals){
       if (d.frontLogo || d.sidePatch){
-        const loadLogo = url => new Promise((res, rej) => texLoader.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, rej));
+        const loadLogo = url => new Promise((res, rej) => texLoader.load(url, t => {
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+          const img = t.image, asp = (img?.width && img?.height) ? img.width / img.height : 1;
+          // Synthesize subtle 3D satin stitch normal map from logo alpha/luma (original image untouched)
+          let normTex = null;
+          try {
+            const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
+            const g = c.getContext('2d'); g.drawImage(img, 0, 0, S, S);
+            const px = g.getImageData(0, 0, S, S).data, hgt = new Float32Array(S * S);
+            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+              const p = (y * S + x) * 4, a = px[p + 3] / 255;
+              const ridge = Math.sin((x * 0.7 + y * 0.45) * 1.15) * 0.25 + 0.75;
+              hgt[y * S + x] = a * (0.65 + 0.35 * ridge);
+            }
+            const np = new Uint8Array(S * S * 4);
+            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+              const dx = (hgt[y * S + Math.min(S - 1, x + 1)] - hgt[y * S + Math.max(0, x - 1)]) * 2.4;
+              const dy = (hgt[Math.min(S - 1, y + 1) * S + x] - hgt[Math.max(0, y - 1) * S + x]) * 2.4;
+              const inv = 1 / Math.hypot(-dx, -dy, 1), o = ((S - 1 - y) * S + x) * 4;
+              np[o] = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+              np[o + 1] = Math.round(((dy * inv) * 0.5 + 0.5) * 255);
+              np[o + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+              np[o + 3] = 255;
+            }
+            normTex = new THREE.DataTexture(np, S, S); normTex.generateMipmaps = true; normTex.needsUpdate = true;
+          } catch {}
+          res({tex:t, normTex, asp});
+        }, undefined, rej));
+        const fitDims = (maxS, asp) => asp >= 1 ? [maxS, maxS / asp] : [maxS * asp, maxS];
         if (d.frontLogo){
-          const tex = await loadLogo(d.frontLogo).catch(() => null);
-          if (tex && run === activeRun){
-            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x, entry.wBox.min.y + entry.wSize.y * 0.48, entry.wCtr.z + entry.wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), entry.wSize.x * 0.46, entry.wSize.x * 0.46, tex, null)){ scene.add(m); dynamicDecals.push(m); }
+          const loaded = await loadLogo(d.frontLogo).catch(() => null);
+          if (loaded && run === activeRun){
+            const [pw, ph] = fitDims(entry.wSize.x * 0.46, loaded.asp);
+            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x, entry.wBox.min.y + entry.wSize.y * 0.48, entry.wCtr.z + entry.wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), pw, ph, loaded.tex, loaded.normTex)){ scene.add(m); dynamicDecals.push(m); }
           }
         }
         if (d.sidePatch){
-          const tex = await loadLogo(d.sidePatch).catch(() => null);
-          if (tex && run === activeRun){
-            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x + entry.wSize.x * 0.46, entry.wBox.min.y + entry.wSize.y * 0.36, entry.wCtr.z - entry.wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), entry.wSize.x * 0.25, entry.wSize.x * 0.25, tex, null)){ scene.add(m); dynamicDecals.push(m); }
+          const loaded = await loadLogo(d.sidePatch).catch(() => null);
+          if (loaded && run === activeRun){
+            const [pw, ph] = fitDims(entry.wSize.x * 0.26, loaded.asp);
+            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x + entry.wSize.x * 0.46, entry.wBox.min.y + entry.wSize.y * 0.36, entry.wCtr.z - entry.wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), pw, ph, loaded.tex, loaded.normTex)){ scene.add(m); dynamicDecals.push(m); }
           }
         }
       } else {

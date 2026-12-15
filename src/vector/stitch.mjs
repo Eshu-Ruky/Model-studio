@@ -208,20 +208,27 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
     const color = layer.fill && layer.fill !== 'none' ? layer.fill : (layer.stroke && layer.stroke !== 'none' ? layer.stroke : '#ffffff');
 
     let runs = [];
+    // Optional commercial embroidery underlay stitches (run underneath top stitches to stabilize fabric)
+    if (st.underlay === 'edge') {
+      runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx * 1.15, closed}));
+    } else if (st.underlay === 'tatami') {
+      const underAngle = ((st.angle ?? 45) + 90) % 180;
+      runs = runs.concat(generateTatamiStitches(rings, {angle: underAngle, spacing: spacing * 2.4, stitchLen: stitchPx * 1.3}));
+    }
     if (st.mode === 'tatami') {
-      runs = generateTatamiStitches(rings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
+      runs = runs.concat(generateTatamiStitches(rings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
     } else if (st.mode === 'satin') {
-      runs = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed});
+      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed}));
     } else if (st.mode === 'running') {
-      runs = generateRunningStitches(rings, {stitchLen: stitchPx, closed});
+      runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx, closed}));
     } else if (st.mode === 'tatami_satin') {
       const fillRuns = generateTatamiStitches(rings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
       const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.75), closed});
-      runs = fillRuns.concat(borderRuns);
+      runs = runs.concat(fillRuns, borderRuns);
     } else if (st.mode === 'cross') {
       const r1 = generateTatamiStitches(rings, {angle: 45, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
       const r2 = generateTatamiStitches(rings, {angle: 135, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
-      runs = r1.concat(r2);
+      runs = runs.concat(r1, r2);
     }
 
     let count = 0;
