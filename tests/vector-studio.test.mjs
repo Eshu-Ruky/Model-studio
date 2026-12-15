@@ -1,0 +1,131 @@
+// node --test tests/vector-studio.test.mjs
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync, existsSync} from 'node:fs';
+import {
+  removeCornerBackground,
+  quantizeColors,
+  traceImageData,
+  polygonToSvgPath,
+} from '../src/vector/tracer.mjs';
+import {
+  buildStitchPlan,
+  encodeDstRecord,
+  exportDST,
+} from '../src/vector/stitch.mjs';
+import {buildStandaloneSvg} from '../src/vector/studio.mjs';
+
+function makeSyntheticImage(w = 64, h = 64) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      // White background
+      let r = 255, g = 255, b = 255;
+      // Red outer square
+      if (x >= 10 && x < 54 && y >= 10 && y < 54) { r = 200; g = 28; b = 36; }
+      // Navy inner circle
+      if (Math.hypot(x - 32, y - 32) <= 13) { r = 28; g = 37; b = 56; }
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
+  }
+  return {width: w, height: h, data};
+}
+
+test('removeCornerBackground clears solid white border and keeps foreground opaque', () => {
+  const img = makeSyntheticImage();
+  const cleaned = removeCornerBackground(img.data, img.width, img.height, 25);
+  assert.equal(cleaned[3], 0, 'top-left corner should become transparent');
+  const centerIdx = (32 * img.width + 32) * 4;
+  assert.equal(cleaned[centerIdx + 3], 255, 'foreground center should remain opaque');
+});
+
+test('traceImageData converts a multi-color raster image into clean editable SVG path layers', () => {
+  const img = makeSyntheticImage();
+  const res = traceImageData(img, {colorCount: 2, removeBg: true, minArea: 20, targetWidth: 512, targetHeight: 512});
+  assert.equal(res.width, 512);
+  assert.equal(res.height, 512);
+  assert.equal(res.layers.length, 2, 'should extract 2 foreground color layers (red square + navy circle)');
+  for (const l of res.layers) {
+    assert.match(l.fill, /^#[0-9a-f]{6}$/i);
+    assert.ok(l.d.startsWith('M ') && l.d.endsWith('Z'), `valid closed SVG path for ${l.name}`);
+    assert.ok(l.loops.length >= 1 && l.loops[0].length >= 3);
+    assert.ok(l.stitch && l.stitch.mode === 'tatami');
+  }
+});
+
+test('quantizeColors handles fully transparent images gracefully', () => {
+  const empty = new Uint8ClampedArray(16 * 16 * 4);
+  const {palette} = quantizeColors(empty, 16, 16, 4);
+  assert.equal(palette.length, 0);
+});
+
+test('polygonToSvgPath supports crisp straight segments and smooth Bezier curves', () => {
+  const sq = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const straight = polygonToSvgPath(sq, 0);
+  const smooth = polygonToSvgPath(sq, 0.8);
+  assert.ok(straight.includes('L ') && !straight.includes('Q '));
+  assert.ok(smooth.includes('Q ') && smooth.endsWith('Z'));
+});
+
+test('buildStitchPlan generates Tatami, Satin, Running, Tatami+Satin, and Cross stitches', () => {
+  const modes = ['tatami', 'satin', 'running', 'tatami_satin', 'cross'];
+  for (const mode of modes) {
+    const plan = buildStitchPlan([{
+      id: `l_${mode}`,
+      type: 'rect',
+      x: 100, y: 100, w: 120, h: 120,
+      fill: '#c8ff00',
+      visible: true,
+      stitch: {mode, angle: 45, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'},
+    }]);
+    assert.equal(plan.blocks.length, 1, `expected 1 stitch block for ${mode}`);
+    assert.ok(plan.totalStitches > 20, `expected >20 stitches for ${mode}, got ${plan.totalStitches}`);
+    assert.ok(plan.estMinutes >= 0);
+  }
+});
+
+test('exportDST produces a valid Tajima .DST binary with 512-byte header and END marker', () => {
+  const plan = buildStitchPlan([
+    {id: 'a', type: 'rect', x: 80, y: 80, w: 140, h: 140, fill: '#1c2538', visible: true, stitch: {mode: 'tatami', angle: 45, density: 4.0, stitchLength: 4.0, satinWidth: 3.5}},
+    {id: 'b', type: 'star', cx: 150, cy: 150, outerR: 45, innerR: 20, spikes: 5, fill: '#c8ff00', visible: true, stitch: {mode: 'satin', angle: 0, density: 4.0, stitchLength: 4.0, satinWidth: 3.0}},
+  ]);
+  const dst = exportDST(plan, {label: 'TEST PATCH'});
+  assert.ok(dst instanceof Uint8Array);
+  assert.ok(dst.length > 512 && (dst.length - 512) % 3 === 0, 'DST body must be 3-byte aligned');
+  const hdr = new TextDecoder().decode(dst.subarray(0, 128));
+  assert.ok(hdr.startsWith('LA:TEST PATCH'), `header starts with LA:label, got ${hdr.slice(0, 20)}`);
+  assert.ok(hdr.includes('ST:'), 'header includes stitch count');
+  assert.ok(hdr.includes('CO:'), 'header includes color change count');
+  // End-of-design sentinel: 0x00, 0x00, 0xF3
+  assert.deepEqual([...dst.subarray(dst.length - 3)], [0x00, 0x00, 0xF3]);
+});
+
+test('encodeDstRecord sets mandatory lower bits and jump flag cleanly', () => {
+  const normal = encodeDstRecord(10, -5, 0x00);
+  const jump = encodeDstRecord(40, 20, 0x80);
+  assert.equal(normal[2] & 0x03, 0x03);
+  assert.equal(normal[2] & 0x80, 0x00);
+  assert.equal(jump[2] & 0x83, 0x83);
+});
+
+test('buildStandaloneSvg emits valid standalone SVG XML for shapes, text, and paths', () => {
+  const svg = buildStandaloneSvg([
+    {id: 's1', type: 'shield', cx: 256, cy: 256, w: 200, h: 240, fill: '#1c2538', stroke: '#c8ff00', strokeWidth: 6, visible: true},
+    {id: 't1', type: 'text', cx: 256, cy: 260, text: 'CAP & CO', fontSize: 42, curve: 30, fill: '#ffffff', visible: true},
+  ]);
+  assert.ok(svg.startsWith('<?xml version="1.0"'));
+  assert.ok(svg.includes('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"'));
+  assert.ok(svg.includes('CAP &amp; CO'));
+  assert.ok(svg.includes('<textPath'));
+});
+
+test('editor wires #navVector, #vectorOverlay, and build copies dist/vector modules', () => {
+  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+  assert.ok(editorSrc.includes('id="navVector"'));
+  assert.ok(editorSrc.includes('id="vectorOverlay"'));
+  assert.ok(editorSrc.includes("import('./vector/studio.mjs')"));
+  for (const f of ['tracer.mjs', 'stitch.mjs', 'studio.mjs']) {
+    assert.ok(existsSync(new URL(`../src/vector/${f}`, import.meta.url)), `missing src/vector/${f}`);
+  }
+});

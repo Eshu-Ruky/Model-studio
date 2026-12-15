@@ -15,6 +15,7 @@ writeFileSync(new URL('./dist/index.html', import.meta.url), landing);
 writeFileSync(new URL('./dist/studio.html', import.meta.url), editor.replace('"__VIEWER_TEMPLATE__"', () => lit));
 if (existsSync(new URL('./models/', import.meta.url))) cpSync(new URL('./models/', import.meta.url), new URL('./dist/models/', import.meta.url), {recursive: true});
 if (existsSync(new URL('./assets/logos/', import.meta.url))) cpSync(new URL('./assets/logos/', import.meta.url), new URL('./dist/assets/logos/', import.meta.url), {recursive: true});
+if (existsSync(new URL('./src/vector/', import.meta.url))) cpSync(new URL('./src/vector/', import.meta.url), new URL('./dist/vector/', import.meta.url), {recursive: true});
 // logo catalog for the editor's Logos & patches section, built from the seed tables (no image is touched)
 const seed = name => new URL(`./data/seed/${name}.json`, import.meta.url);
 if (existsSync(seed('logos'))){

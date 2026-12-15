@@ -1,0 +1,1067 @@
+// Interactive Vector & Embroidery Stitch Studio for Cap Studio.
+// Zero dependencies — mounts inside #vectorOverlay in src/editor.html.
+
+import {traceImageData, polygonToSvgPath, simplifyClosedPolygon} from './tracer.mjs';
+import {buildStitchPlan, renderStitchPlanToCanvas, exportDST} from './stitch.mjs';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const CANVAS_W = 512;
+const CANVAS_H = 512;
+const THREAD_SWATCHES = [
+  '#ffffff', '#141518', '#c81d25', '#1c2538', '#1f5940',
+  '#e5b82e', '#d95b26', '#c8ff00', '#0ea5e9', '#a855f7',
+];
+
+function uid(prefix = 'layer') {
+  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function defaultStitch(mode = 'tatami', angle = 45) {
+  return {mode, angle, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'};
+}
+
+function cloneLayers(layers) {
+  return JSON.parse(JSON.stringify(layers));
+}
+
+function escXml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function layerBounds(layer) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const add = (x, y) => {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  };
+  if (Array.isArray(layer.loops) && layer.loops.length) {
+    for (const l of layer.loops) for (const [x, y] of l) add(x, y);
+  } else if (layer.type === 'rect') {
+    add(layer.x, layer.y); add(layer.x + layer.w, layer.y + layer.h);
+  } else if (layer.type === 'ellipse') {
+    add(layer.cx - layer.rx, layer.cy - layer.ry); add(layer.cx + layer.rx, layer.cy + layer.ry);
+  } else if (layer.type === 'star') {
+    add(layer.cx - layer.outerR, layer.cy - layer.outerR); add(layer.cx + layer.outerR, layer.cy + layer.outerR);
+  } else if (layer.type === 'shield') {
+    add(layer.cx - layer.w * 0.5, layer.cy - layer.h * 0.52); add(layer.cx + layer.w * 0.5, layer.cy + layer.h * 0.5);
+  } else if (layer.type === 'text') {
+    const w = Math.max(40, (layer.text || 'CAP').length * (layer.fontSize || 48) * 0.62);
+    const h = (layer.fontSize || 48) * 1.1;
+    add((layer.cx ?? 256) - w * 0.5, (layer.cy ?? 256) - h * 0.5);
+    add((layer.cx ?? 256) + w * 0.5, (layer.cy ?? 256) + h * 0.5);
+  } else if (Array.isArray(layer.points) && layer.points.length) {
+    for (const [x, y] of layer.points) add(x, y);
+  }
+  if (!Number.isFinite(minX)) return {x: 156, y: 156, w: 200, h: 200, cx: 256, cy: 256};
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5;
+  const w = Math.max(8, (maxX - minX) * Math.abs(layer.scaleX ?? 1));
+  const h = Math.max(8, (maxY - minY) * Math.abs(layer.scaleY ?? 1));
+  const tcx = cx + (layer.tx || 0), tcy = cy + (layer.ty || 0);
+  return {x: tcx - w * 0.5, y: tcy - h * 0.5, w, h, cx: tcx, cy: tcy, rawCx: cx, rawCy: cy};
+}
+
+function layerTransformAttr(layer) {
+  const tx = layer.tx || 0, ty = layer.ty || 0;
+  const sx = layer.scaleX ?? 1, sy = layer.scaleY ?? 1;
+  const rot = layer.rotation || 0;
+  if (tx === 0 && ty === 0 && sx === 1 && sy === 1 && rot === 0) return '';
+  const b = layerBounds({...layer, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0});
+  return `translate(${(b.cx + tx).toFixed(2)} ${(b.cy + ty).toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${(-b.cx).toFixed(2)} ${(-b.cy).toFixed(2)})`;
+}
+
+function layerToSvgElementString(layer) {
+  if (layer.visible === false) return '';
+  const tf = layerTransformAttr(layer);
+  const tfAttr = tf ? ` transform="${tf}"` : '';
+  const opAttr = (layer.opacity ?? 1) < 1 ? ` opacity="${layer.opacity}"` : '';
+  const fill = layer.fill || 'none';
+  const stroke = layer.stroke || 'none';
+  const sw = layer.strokeWidth || 0;
+  const common = `fill="${escXml(fill)}" stroke="${escXml(stroke)}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"${opAttr}${tfAttr}`;
+
+  if (layer.type === 'rect') {
+    return `<rect x="${layer.x}" y="${layer.y}" width="${layer.w}" height="${layer.h}" rx="${layer.rx || 0}" ${common}/>`;
+  }
+  if (layer.type === 'ellipse') {
+    return `<ellipse cx="${layer.cx}" cy="${layer.cy}" rx="${layer.rx}" ry="${layer.ry}" ${common}/>`;
+  }
+  if (layer.type === 'star') {
+    const pts = [];
+    for (let i = 0; i < (layer.spikes || 5) * 2; i++) {
+      const r = i % 2 === 0 ? (layer.outerR || 75) : (layer.innerR || 32);
+      const a = (i / ((layer.spikes || 5) * 2)) * Math.PI * 2 - Math.PI / 2;
+      pts.push(`${(layer.cx + Math.cos(a) * r).toFixed(2)},${(layer.cy + Math.sin(a) * r).toFixed(2)}`);
+    }
+    return `<polygon points="${pts.join(' ')}" ${common}/>`;
+  }
+  if (layer.type === 'shield') {
+    const cx = layer.cx ?? 256, cy = layer.cy ?? 256, w = layer.w ?? 120, h = layer.h ?? 140;
+    const d = `M ${(cx - w * 0.5).toFixed(1)} ${(cy - h * 0.45).toFixed(1)} Q ${cx} ${(cy - h * 0.56).toFixed(1)} ${(cx + w * 0.5).toFixed(1)} ${(cy - h * 0.45).toFixed(1)} L ${(cx + w * 0.46).toFixed(1)} ${(cy + h * 0.08).toFixed(1)} Q ${(cx + w * 0.28).toFixed(1)} ${(cy + h * 0.36).toFixed(1)} ${cx} ${(cy + h * 0.5).toFixed(1)} Q ${(cx - w * 0.28).toFixed(1)} ${(cy + h * 0.36).toFixed(1)} ${(cx - w * 0.46).toFixed(1)} ${(cy + h * 0.08).toFixed(1)} Z`;
+    return `<path d="${d}" ${common}/>`;
+  }
+  if (layer.type === 'text') {
+    const fs = layer.fontSize || 52;
+    const ff = escXml(layer.fontFamily || 'Barlow Condensed, Impact, sans-serif');
+    const fw = layer.bold ? '800' : '600';
+    const fst = layer.italic ? 'italic' : 'normal';
+    const ls = layer.letterSpacing || 2;
+    const txt = escXml(layer.text || 'CAP STUDIO');
+    const curve = layer.curve || 0;
+    if (Math.abs(curve) >= 5) {
+      const pid = `arc_${layer.id}`;
+      const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
+      const cx = layer.cx ?? 256, cy = layer.cy ?? 256;
+      const sweep = curve > 0 ? 1 : 0;
+      const yOff = curve > 0 ? r * 0.35 : -r * 0.35;
+      const d = curve > 0
+        ? `M ${(cx - r).toFixed(1)} ${(cy + yOff).toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${(cx + r).toFixed(1)} ${(cy + yOff).toFixed(1)}`
+        : `M ${(cx - r).toFixed(1)} ${(cy + yOff).toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${(cx + r).toFixed(1)} ${(cy + yOff).toFixed(1)}`;
+      return `<g${tfAttr}><defs><path id="${pid}" d="${d}"/></defs><text font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common.replace(tfAttr, '')}><textPath href="#${pid}" startOffset="50%">${txt}</textPath></text></g>`;
+    }
+    return `<text x="${layer.cx ?? 256}" y="${(layer.cy ?? 256) + fs * 0.34}" font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common}>${txt}</text>`;
+  }
+  if (layer.type === 'path') {
+    const d = layer.d || (Array.isArray(layer.loops) ? layer.loops.map(l => polygonToSvgPath(l, layer.smoothness ?? 0.45)).join(' ') : '');
+    const rule = layer.loops && layer.loops.length > 1 ? ' fill-rule="evenodd"' : '';
+    return `<path d="${d}"${rule} ${common}/>`;
+  }
+  return '';
+}
+
+export function buildStandaloneSvg(layers, width = CANVAS_W, height = CANVAS_H) {
+  const body = layers.map(layerToSvgElementString).filter(Boolean).join('\n  ');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">\n  ${body}\n</svg>\n`;
+}
+
+/**
+ * Parse an uploaded SVG string into editable Vector Studio layers.
+ */
+function parseSvgToLayers(svgText) {
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  const svg = doc.querySelector('svg');
+  if (!svg) return [];
+  const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  const vw = vb.length === 4 && vb[2] > 0 ? vb[2] : (parseFloat(svg.getAttribute('width')) || CANVAS_W);
+  const vh = vb.length === 4 && vb[3] > 0 ? vb[3] : (parseFloat(svg.getAttribute('height')) || CANVAS_H);
+  const scale = Math.min((CANVAS_W * 0.85) / vw, (CANVAS_H * 0.85) / vh);
+  const ox = (CANVAS_W - vw * scale) * 0.5 - (vb[0] || 0) * scale;
+  const oy = (CANVAS_H - vh * scale) * 0.5 - (vb[1] || 0) * scale;
+
+  const layers = [];
+  let idx = 1;
+  for (const el of svg.querySelectorAll('path,rect,circle,ellipse,polygon,polyline')) {
+    const fill = el.getAttribute('fill') || '#ffffff';
+    const stroke = el.getAttribute('stroke') || 'none';
+    const sw = parseFloat(el.getAttribute('stroke-width')) || 0;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'rect') {
+      layers.push({
+        id: uid('svg'), name: `Rect ${idx++}`, type: 'rect',
+        x: (parseFloat(el.getAttribute('x')) || 0) * scale + ox,
+        y: (parseFloat(el.getAttribute('y')) || 0) * scale + oy,
+        w: (parseFloat(el.getAttribute('width')) || 80) * scale,
+        h: (parseFloat(el.getAttribute('height')) || 80) * scale,
+        rx: (parseFloat(el.getAttribute('rx')) || 0) * scale,
+        fill, stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
+        tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', (idx * 35) % 180),
+      });
+    } else if (tag === 'circle' || tag === 'ellipse') {
+      const rx = parseFloat(el.getAttribute(tag === 'circle' ? 'r' : 'rx')) || 40;
+      const ry = parseFloat(el.getAttribute(tag === 'circle' ? 'r' : 'ry')) || rx;
+      layers.push({
+        id: uid('svg'), name: `Ellipse ${idx++}`, type: 'ellipse',
+        cx: (parseFloat(el.getAttribute('cx')) || 0) * scale + ox,
+        cy: (parseFloat(el.getAttribute('cy')) || 0) * scale + oy,
+        rx: rx * scale, ry: ry * scale,
+        fill, stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
+        tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', (idx * 35) % 180),
+      });
+    } else if (tag === 'polygon' || tag === 'polyline') {
+      const nums = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number).filter(Number.isFinite);
+      const pts = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i] * scale + ox, nums[i + 1] * scale + oy]);
+      if (pts.length >= 2) {
+        layers.push({
+          id: uid('svg'), name: `Polygon ${idx++}`, type: 'path',
+          loops: [pts], d: polygonToSvgPath(pts, 0), closed: tag === 'polygon',
+          fill: tag === 'polygon' ? fill : 'none', stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
+          tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch(tag === 'polygon' ? 'tatami' : 'running', (idx * 35) % 180),
+        });
+      }
+    } else if (tag === 'path') {
+      const d = el.getAttribute('d');
+      if (!d) continue;
+      // Sample path points via SVGPathElement for stitch & node compatibility
+      let pts = [];
+      try {
+        const tmp = document.createElementNS(SVG_NS, 'path');
+        tmp.setAttribute('d', d);
+        const total = tmp.getTotalLength();
+        const steps = Math.min(96, Math.max(12, Math.round(total / 8)));
+        for (let i = 0; i < steps; i++) {
+          const p = tmp.getPointAtLength((i / steps) * total);
+          pts.push([Number((p.x * scale + ox).toFixed(2)), Number((p.y * scale + oy).toFixed(2))]);
+        }
+      } catch {}
+      layers.push({
+        id: uid('svg'), name: `Path ${idx++}`, type: 'path',
+        loops: pts.length >= 3 ? [pts] : [],
+        d: pts.length >= 3 ? polygonToSvgPath(pts, 0.35) : d,
+        fill, stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
+        tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', (idx * 35) % 180),
+      });
+    }
+  }
+  return layers;
+}
+
+/**
+ * Mount the full Vector & Stitch Studio inside `container`.
+ * callbacks: { onClose, onApplyToCap(dataUrl, slot, label), getActiveCapLogoUrl(), toast(msg) }
+ */
+export function mountVectorStudio(container, callbacks = {}) {
+  const toast = callbacks.toast || (() => {});
+
+  // Starter crest so the user immediately sees an editable vector + stitch patch on first open
+  const starterLayers = [
+    {
+      id: 'starter_shield', name: 'Crest Shield', type: 'shield',
+      cx: 256, cy: 256, w: 260, h: 290,
+      fill: '#1c2538', stroke: '#c8ff00', strokeWidth: 8, opacity: 1, visible: true, locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: defaultStitch('tatami_satin', 45),
+    },
+    {
+      id: 'starter_star', name: 'Center Star', type: 'star',
+      cx: 256, cy: 222, outerR: 64, innerR: 28, spikes: 5,
+      fill: '#c8ff00', stroke: '#141518', strokeWidth: 3, opacity: 1, visible: true, locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: defaultStitch('tatami', 135),
+    },
+    {
+      id: 'starter_text', name: 'Crest Text', type: 'text',
+      cx: 256, cy: 310, text: 'CAP STUDIO', fontSize: 32, fontFamily: 'Barlow Condensed, sans-serif',
+      bold: true, italic: false, letterSpacing: 3, curve: 0,
+      fill: '#ffffff', stroke: 'none', strokeWidth: 0, opacity: 1, visible: true, locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: defaultStitch('satin', 0),
+    },
+  ];
+
+  const state = {
+    layers: cloneLayers(starterLayers),
+    selectedId: 'starter_shield',
+    tool: 'select', // select | node | pen | brush | rect | ellipse | star | shield | text
+    viewMode: 'split', // vector | stitch | split
+    zoom: 1,
+    showGrid: true,
+    history: [],
+    future: [],
+    sourceImage: null, // { dataUrl, width, height, name }
+    traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 1.35, minArea: 18, removeBg: true, bgTolerance: 28},
+    applySlot: 'front',
+    penPts: [],
+    brushPts: [],
+    stitchPlan: null,
+  };
+
+  container.innerHTML = `
+  <div class="vs-shell">
+    <div class="vs-topbar">
+      <div class="vs-top-left">
+        <span class="vs-title">VECTOR &amp; STITCH STUDIO</span>
+        <label class="btn vs-btn" title="Upload PNG, JPG, WebP, or SVG to trace or edit">
+          <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg" hidden>
+          Upload Image / SVG
+        </label>
+        <button type="button" class="btn vs-btn" id="vsPullLogo" title="Import the active logo from Patch Studio">Import Cap Logo</button>
+      </div>
+      <div class="vs-top-mid">
+        <div class="vs-seg" role="group" aria-label="View mode">
+          <button type="button" data-view="vector">Vector</button>
+          <button type="button" data-view="split" aria-pressed="true">Vector + Stitch</button>
+          <button type="button" data-view="stitch">Stitch Only</button>
+        </div>
+        <div class="vs-mini-group">
+          <button type="button" class="btn vs-icon-btn" id="vsUndo" title="Undo (Ctrl+Z)" disabled>↶</button>
+          <button type="button" class="btn vs-icon-btn" id="vsRedo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+          <button type="button" class="btn vs-icon-btn" id="vsGridBtn" title="Toggle grid" aria-pressed="true">#</button>
+          <button type="button" class="btn vs-icon-btn" id="vsZoomOut" title="Zoom out">−</button>
+          <span class="vs-zoom-lbl" id="vsZoomLbl">100%</span>
+          <button type="button" class="btn vs-icon-btn" id="vsZoomIn" title="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="vs-top-right">
+        <button type="button" class="btn vs-btn" id="vsDlSvg" title="Download clean editable .SVG">↓ .SVG</button>
+        <button type="button" class="btn vs-btn" id="vsDlDst" title="Download Tajima .DST embroidery file">↓ .DST</button>
+        <button type="button" class="btn vs-btn" id="vsDlPng" title="Download high-res 2048px PNG">↓ .PNG</button>
+        <select id="vsSlotSel" class="vs-select" aria-label="Cap patch slot">
+          <option value="front">Front</option>
+          <option value="side">Side</option>
+          <option value="back">Back</option>
+        </select>
+        <button type="button" class="btn pri vs-btn" id="vsApplyCap">Apply to Cap</button>
+        <button type="button" class="btn vs-icon-btn" id="vsClose" title="Back to Custom Studio" aria-label="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="vs-body">
+      <aside class="vs-tools" aria-label="Vector tools">
+        <button type="button" class="vs-tool" data-tool="select" aria-pressed="true" title="Select & Transform (V)">↖<span>Select</span></button>
+        <button type="button" class="vs-tool" data-tool="node" title="Node / Path Point Editor (A)">❖<span>Nodes</span></button>
+        <button type="button" class="vs-tool" data-tool="pen" title="Pen Path Tool (P) — double-click to finish">✒<span>Pen</span></button>
+        <button type="button" class="vs-tool" data-tool="brush" title="Freehand Vector Brush (B)">✎<span>Brush</span></button>
+        <div class="vs-tool-sep"></div>
+        <button type="button" class="vs-tool" data-tool="rect" title="Add Rectangle (R)">▭<span>Rect</span></button>
+        <button type="button" class="vs-tool" data-tool="ellipse" title="Add Circle / Ellipse (O)">◯<span>Circle</span></button>
+        <button type="button" class="vs-tool" data-tool="star" title="Add Star (S)">★<span>Star</span></button>
+        <button type="button" class="vs-tool" data-tool="shield" title="Add Patch Crest Shield (H)">⛨<span>Crest</span></button>
+        <button type="button" class="vs-tool" data-tool="text" title="Add Text / Curved Lettering (T)">T<span>Text</span></button>
+      </aside>
+
+      <section class="vs-canvas-wrap" id="vsCanvasWrap">
+        <div class="vs-artboard" id="vsArtboard">
+          <svg id="vsSvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
+          <canvas id="vsStitchCanvas" width="${CANVAS_W}" height="${CANVAS_H}"></canvas>
+          <svg id="vsOverlaySvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
+        </div>
+        <div class="vs-statusbar" id="vsStatus">
+          <span>Drop any PNG, JPG, WebP, or SVG onto the canvas to vectorize &amp; digitize stitches</span>
+        </div>
+      </section>
+
+      <aside class="vs-inspector" id="vsInspector">
+        <div class="vs-panel" id="vsTracePanel">
+          <div class="vs-panel-hd">Image → Vector Trace</div>
+          <div class="vs-trace-empty" id="vsTraceEmpty">Upload or drop a raster image (PNG/JPG/WebP) to auto-trace multi-color editable vector paths.</div>
+          <div id="vsTraceControls" hidden>
+            <div class="vs-row"><span>Colors</span><input type="range" id="vsTrColors" min="2" max="16" value="6"><b id="vsTrColorsV">6</b></div>
+            <div class="vs-row"><span>Smooth</span><input type="range" id="vsTrSmooth" min="0" max="100" value="65"><b id="vsTrSmoothV">65%</b></div>
+            <div class="vs-row"><span>Detail</span><input type="range" id="vsTrSimp" min="5" max="40" value="14"><b id="vsTrSimpV">1.4</b></div>
+            <div class="vs-row">
+              <label class="vs-chk"><input type="checkbox" id="vsTrBg" checked> Remove background</label>
+              <input type="range" id="vsTrTol" min="5" max="80" value="28" style="width:72px" title="Background tolerance">
+            </div>
+            <button type="button" class="btn pri vs-full" id="vsRetrace">Trace to Vector Paths</button>
+          </div>
+        </div>
+
+        <div class="vs-panel" id="vsStylePanel">
+          <div class="vs-panel-hd">Style &amp; Transform</div>
+          <div class="vs-swatches" id="vsSwatches"></div>
+          <div class="vs-row">
+            <span>Fill</span>
+            <input type="color" id="vsFill" value="#1c2538">
+            <button type="button" class="btn vs-xs" id="vsNoFill">None</button>
+            <span>Opacity</span>
+            <input type="range" id="vsOpacity" min="10" max="100" value="100" style="width:62px">
+          </div>
+          <div class="vs-row">
+            <span>Stroke</span>
+            <input type="color" id="vsStroke" value="#c8ff00">
+            <button type="button" class="btn vs-xs" id="vsNoStroke">None</button>
+            <span>W</span>
+            <input type="number" id="vsStrokeW" min="0" max="40" step="1" value="0" class="vs-num">
+          </div>
+          <div id="vsTextProps" hidden>
+            <div class="vs-row"><span>Text</span><input type="text" id="vsTextVal" class="vs-input" value="CAP STUDIO"></div>
+            <div class="vs-row">
+              <span>Size</span><input type="number" id="vsFontSize" min="12" max="180" value="40" class="vs-num">
+              <span>Arc</span><input type="range" id="vsTextCurve" min="-100" max="100" value="0" style="width:72px">
+            </div>
+          </div>
+          <div class="vs-row">
+            <span>Scale</span><input type="range" id="vsScale" min="15" max="250" value="100"><b id="vsScaleV">100%</b>
+          </div>
+          <div class="vs-row">
+            <span>Rotate</span><input type="range" id="vsRot" min="-180" max="180" value="0"><b id="vsRotV">0°</b>
+          </div>
+          <div class="vs-btn-grid">
+            <button type="button" class="btn vs-xs" id="vsFlipH">Flip H</button>
+            <button type="button" class="btn vs-xs" id="vsFlipV">Flip V</button>
+            <button type="button" class="btn vs-xs" id="vsCenter">Center</button>
+            <button type="button" class="btn vs-xs" id="vsDup">Duplicate</button>
+            <button type="button" class="btn vs-xs vs-danger" id="vsDel">Delete</button>
+          </div>
+        </div>
+
+        <div class="vs-panel" id="vsStitchPanel">
+          <div class="vs-panel-hd">Embroidery Stitch Pattern</div>
+          <div class="vs-stats" id="vsStitchStats">
+            <div><small>STITCHES</small><b id="vsStatCount">0</b></div>
+            <div><small>COLORS</small><b id="vsStatColors">0</b></div>
+            <div><small>RUN TIME</small><b id="vsStatTime">0.0m</b></div>
+          </div>
+          <div class="vs-row">
+            <span>Pattern</span>
+            <select id="vsStMode" class="vs-select" style="flex:1">
+              <option value="tatami">Tatami Fill</option>
+              <option value="satin">Satin Border</option>
+              <option value="tatami_satin">Tatami + Satin Border</option>
+              <option value="running">Running Stitch</option>
+              <option value="cross">Cross Stitch Fill</option>
+              <option value="none">None (Flat Vector)</option>
+            </select>
+          </div>
+          <div class="vs-row"><span>Angle</span><input type="range" id="vsStAngle" min="0" max="180" value="45"><b id="vsStAngleV">45°</b></div>
+          <div class="vs-row"><span>Density</span><input type="range" id="vsStDens" min="20" max="80" value="45"><b id="vsStDensV">4.5</b></div>
+          <div class="vs-row"><span>Length</span><input type="range" id="vsStLen" min="20" max="80" value="40"><b id="vsStLenV">4.0</b></div>
+          <div class="vs-row"><span>Satin W</span><input type="range" id="vsStSatW" min="15" max="80" value="35"><b id="vsStSatWV">3.5</b></div>
+          <div class="vs-row">
+            <span>Thread</span>
+            <select id="vsStSheen" class="vs-select" style="flex:1">
+              <option value="rayon">Rayon (Classic Sheen)</option>
+              <option value="matte">Matte Cotton</option>
+              <option value="metallic">Metallic Thread</option>
+            </select>
+            <button type="button" class="btn vs-xs" id="vsStAll" title="Apply stitch style to all layers">All</button>
+          </div>
+        </div>
+
+        <div class="vs-panel">
+          <div class="vs-panel-hd">Layers (<span id="vsLayerCount">0</span>)</div>
+          <div class="vs-layers" id="vsLayers"></div>
+        </div>
+      </aside>
+    </div>
+  </div>`;
+
+  const q = sel => container.querySelector(sel);
+  const svgEl = q('#vsSvg');
+  const stitchCanvas = q('#vsStitchCanvas');
+  const stitchCtx = stitchCanvas.getContext('2d');
+  const overlaySvg = q('#vsOverlaySvg');
+  const artboard = q('#vsArtboard');
+
+  // Populate thread swatches
+  const swWrap = q('#vsSwatches');
+  for (const hex of THREAD_SWATCHES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vs-sw';
+    b.style.background = hex;
+    b.title = hex;
+    b.onclick = () => {
+      const l = getSelected(); if (!l) return;
+      pushHistory();
+      l.fill = hex;
+      renderAll();
+    };
+    swWrap.appendChild(b);
+  }
+
+  function getSelected() {
+    return state.layers.find(l => l.id === state.selectedId) || null;
+  }
+
+  function pushHistory() {
+    state.history.push(cloneLayers(state.layers));
+    if (state.history.length > 40) state.history.shift();
+    state.future = [];
+    syncHistoryBtns();
+  }
+
+  function syncHistoryBtns() {
+    q('#vsUndo').disabled = state.history.length === 0;
+    q('#vsRedo').disabled = state.future.length === 0;
+  }
+
+  function undo() {
+    if (!state.history.length) return;
+    state.future.push(cloneLayers(state.layers));
+    state.layers = state.history.pop();
+    if (!getSelected()) state.selectedId = state.layers[state.layers.length - 1]?.id || null;
+    syncHistoryBtns();
+    renderAll();
+  }
+
+  function redo() {
+    if (!state.future.length) return;
+    state.history.push(cloneLayers(state.layers));
+    state.layers = state.future.pop();
+    if (!getSelected()) state.selectedId = state.layers[state.layers.length - 1]?.id || null;
+    syncHistoryBtns();
+    renderAll();
+  }
+
+  function renderVectorSvg() {
+    svgEl.innerHTML = state.layers.map(layerToSvgElementString).filter(Boolean).join('');
+    svgEl.style.opacity = state.viewMode === 'stitch' ? '0' : '1';
+  }
+
+  function renderStitches() {
+    state.stitchPlan = buildStitchPlan(state.layers);
+    q('#vsStatCount').textContent = state.stitchPlan.totalStitches.toLocaleString();
+    q('#vsStatColors').textContent = String(state.stitchPlan.blocks.length);
+    q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m`;
+
+    if (state.viewMode === 'vector') {
+      stitchCanvas.style.opacity = '0';
+      return;
+    }
+    stitchCanvas.style.opacity = state.viewMode === 'split' ? '0.94' : '1';
+    renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: true, threadWidth: 1.75});
+    // Render embroidered text layers above underlying fill stitches so lettering stays crisp
+    for (const l of state.layers) {
+      if (l.visible === false || l.type !== 'text') continue;
+      const b = layerBounds(l);
+      stitchCtx.save();
+      stitchCtx.translate(b.cx, b.cy);
+      stitchCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
+      stitchCtx.scale(l.scaleX ?? 1, l.scaleY ?? 1);
+      stitchCtx.font = `${l.italic ? 'italic ' : ''}${l.bold ? '800' : '600'} ${l.fontSize || 40}px ${l.fontFamily || 'Barlow Condensed, sans-serif'}`;
+      stitchCtx.textAlign = 'center';
+      stitchCtx.textBaseline = 'middle';
+      stitchCtx.shadowColor = 'rgba(0,0,0,0.45)';
+      stitchCtx.shadowBlur = 2;
+      stitchCtx.shadowOffsetY = 1.5;
+      stitchCtx.fillStyle = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
+      stitchCtx.fillText(l.text || '', 0, 0);
+      stitchCtx.restore();
+    }
+  }
+
+  function renderOverlay() {
+    let html = '';
+    // Pen preview
+    if (state.tool === 'pen' && state.penPts.length) {
+      const pts = state.penPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      html += `<polyline points="${pts}" fill="none" stroke="#c8ff00" stroke-width="2" stroke-dasharray="5 3"/>`;
+      for (const [x, y] of state.penPts) html += `<circle cx="${x}" cy="${y}" r="4.5" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2"/>`;
+    }
+    // Brush preview
+    if (state.tool === 'brush' && state.brushPts.length > 1) {
+      const pts = state.brushPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      html += `<polyline points="${pts}" fill="none" stroke="#c8ff00" stroke-width="3" stroke-linecap="round"/>`;
+    }
+
+    const sel = getSelected();
+    if (sel && sel.visible !== false) {
+      if (state.tool === 'node' && Array.isArray(sel.loops) && sel.loops.length) {
+        // Draw editable anchor points on the primary loop
+        const tx = sel.tx || 0, ty = sel.ty || 0;
+        const loop = sel.loops[0];
+        const pts = loop.map(([x, y]) => `${(x + tx).toFixed(1)},${(y + ty).toFixed(1)}`).join(' ');
+        html += `<polygon points="${pts}" fill="none" stroke="#c8ff00" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+        for (let i = 0; i < loop.length; i++) {
+          const [x, y] = loop[i];
+          html += `<circle class="vs-node-pt" data-nidx="${i}" cx="${(x + tx).toFixed(1)}" cy="${(y + ty).toFixed(1)}" r="5" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2" style="cursor:move;pointer-events:all"/>`;
+        }
+      } else if (state.tool === 'select') {
+        const b = layerBounds(sel);
+        html += `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" fill="none" stroke="#c8ff00" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+        // 4 corner resize handles
+        const corners = [
+          ['nw', b.x, b.y], ['ne', b.x + b.w, b.y],
+          ['sw', b.x, b.y + b.h], ['se', b.x + b.w, b.y + b.h],
+        ];
+        for (const [dir, hx, hy] of corners) {
+          html += `<rect data-handle="${dir}" x="${(hx - 5).toFixed(1)}" y="${(hy - 5).toFixed(1)}" width="10" height="10" rx="2" fill="#c8ff00" stroke="#0c0d0f" stroke-width="1.5" style="cursor:${dir}-resize;pointer-events:all"/>`;
+        }
+        // Rotate handle
+        const rx = b.cx, ry = b.y - 22;
+        html += `<line x1="${b.cx.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="#c8ff00" stroke-width="1.5"/>`;
+        html += `<circle data-handle="rot" cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="6" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2" style="cursor:grab;pointer-events:all"/>`;
+      }
+    }
+    overlaySvg.innerHTML = html;
+  }
+
+  function renderLayersList() {
+    const list = q('#vsLayers');
+    q('#vsLayerCount').textContent = String(state.layers.length);
+    list.innerHTML = '';
+    for (let i = state.layers.length - 1; i >= 0; i--) {
+      const l = state.layers[i];
+      const row = document.createElement('div');
+      row.className = 'vs-layer-row' + (l.id === state.selectedId ? ' on' : '');
+      const stLabel = l.stitch?.mode && l.stitch.mode !== 'none' ? l.stitch.mode.replace('_', '+') : 'vec';
+      row.innerHTML = `
+        <span class="vs-l-dot" style="background:${l.fill && l.fill !== 'none' ? l.fill : (l.stroke || '#fff')}"></span>
+        <span class="vs-l-name">${escXml(l.name)}</span>
+        <span class="vs-l-badge">${escXml(stLabel)}</span>
+        <button type="button" class="vs-l-btn" data-act="up" title="Move up">↑</button>
+        <button type="button" class="vs-l-btn" data-act="dn" title="Move down">↓</button>
+        <button type="button" class="vs-l-btn" data-act="vis" title="Toggle visibility">${l.visible === false ? '○' : '●'}</button>
+      `;
+      row.onclick = e => {
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'vis') { pushHistory(); l.visible = l.visible === false; renderAll(); return; }
+        if (act === 'up' && i < state.layers.length - 1) {
+          pushHistory();
+          [state.layers[i], state.layers[i + 1]] = [state.layers[i + 1], state.layers[i]];
+          renderAll(); return;
+        }
+        if (act === 'dn' && i > 0) {
+          pushHistory();
+          [state.layers[i], state.layers[i - 1]] = [state.layers[i - 1], state.layers[i]];
+          renderAll(); return;
+        }
+        state.selectedId = l.id;
+        renderAll();
+      };
+      list.appendChild(row);
+    }
+  }
+
+  function syncInspector() {
+    const l = getSelected();
+    const disabled = !l;
+    q('#vsStylePanel').style.opacity = disabled ? '0.45' : '1';
+    if (!l) return;
+    if (l.fill && l.fill !== 'none' && l.fill.startsWith('#')) q('#vsFill').value = l.fill;
+    if (l.stroke && l.stroke !== 'none' && l.stroke.startsWith('#')) q('#vsStroke').value = l.stroke;
+    q('#vsStrokeW').value = String(l.strokeWidth || 0);
+    q('#vsOpacity').value = String(Math.round((l.opacity ?? 1) * 100));
+    const sc = Math.round((l.scaleX ?? 1) * 100);
+    q('#vsScale').value = String(sc);
+    q('#vsScaleV').textContent = `${sc}%`;
+    const rot = Math.round(l.rotation || 0);
+    q('#vsRot').value = String(rot);
+    q('#vsRotV').textContent = `${rot}°`;
+
+    const isText = l.type === 'text';
+    q('#vsTextProps').hidden = !isText;
+    if (isText) {
+      q('#vsTextVal').value = l.text || '';
+      q('#vsFontSize').value = String(l.fontSize || 40);
+      q('#vsTextCurve').value = String(l.curve || 0);
+    }
+
+    const st = l.stitch || defaultStitch();
+    q('#vsStMode').value = st.mode || 'tatami';
+    q('#vsStAngle').value = String(Math.round(st.angle ?? 45));
+    q('#vsStAngleV').textContent = `${Math.round(st.angle ?? 45)}°`;
+    q('#vsStDens').value = String(Math.round((st.density ?? 4.5) * 10));
+    q('#vsStDensV').textContent = (st.density ?? 4.5).toFixed(1);
+    q('#vsStLen').value = String(Math.round((st.stitchLength ?? 4.0) * 10));
+    q('#vsStLenV').textContent = (st.stitchLength ?? 4.0).toFixed(1);
+    q('#vsStSatW').value = String(Math.round((st.satinWidth ?? 3.5) * 10));
+    q('#vsStSatWV').textContent = (st.satinWidth ?? 3.5).toFixed(1);
+    q('#vsStSheen').value = st.sheen || 'rayon';
+  }
+
+  function renderAll() {
+    artboard.style.transform = `scale(${state.zoom})`;
+    artboard.classList.toggle('no-grid', !state.showGrid);
+    q('#vsZoomLbl').textContent = `${Math.round(state.zoom * 100)}%`;
+    renderVectorSvg();
+    renderStitches();
+    renderOverlay();
+    renderLayersList();
+    syncInspector();
+  }
+
+  // ---- Raster Image Loading & Tracing ----
+  async function loadImageUrlForTrace(url, name = 'image') {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    state.sourceImage = {img, name};
+    q('#vsTraceEmpty').hidden = true;
+    q('#vsTraceControls').hidden = false;
+    runTrace();
+  }
+
+  function runTrace() {
+    if (!state.sourceImage?.img) return;
+    const img = state.sourceImage.img;
+    const maxDim = 220; // crisp fast contour tracing mapped to 512x512 vector artboard
+    const scale = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
+    const w = Math.max(16, Math.round(img.naturalWidth * scale));
+    const h = Math.max(16, Math.round(img.naturalHeight * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h);
+
+    // Keep aspect ratio centered inside 512x512
+    const pad = 32;
+    const fit = Math.min((CANVAS_W - pad * 2) / w, (CANVAS_H - pad * 2) / h);
+    const tw = Math.round(w * fit), th = Math.round(h * fit);
+    const ox = (CANVAS_W - tw) * 0.5, oy = (CANVAS_H - th) * 0.5;
+
+    const result = traceImageData(imgData, {
+      ...state.traceOpts,
+      targetWidth: tw,
+      targetHeight: th,
+    });
+    if (!result.layers.length) { toast('No vector shapes detected — try adjusting tolerance'); return; }
+    for (const l of result.layers) {
+      l.tx = ox;
+      l.ty = oy;
+    }
+    pushHistory();
+    state.layers = result.layers;
+    state.selectedId = state.layers[state.layers.length - 1].id;
+    q('#vsStatus').textContent = `Traced "${state.sourceImage.name}" → ${result.layers.length} vector color layers`;
+    renderAll();
+    toast(`Vectorized into ${result.layers.length} editable layers`);
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
+      const txt = await file.text();
+      const parsed = parseSvgToLayers(txt);
+      if (!parsed.length) { toast('Could not parse SVG shapes'); return; }
+      pushHistory();
+      state.layers = parsed;
+      state.selectedId = parsed[parsed.length - 1].id;
+      renderAll();
+      toast(`Loaded ${parsed.length} vector layers from ${file.name}`);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      await loadImageUrlForTrace(url, file.name);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // ---- High-res PNG / Cap Patch Rasterization ----
+  async function renderToPngDataUrl(size = 2048, includeStitches = state.viewMode !== 'vector') {
+    const out = document.createElement('canvas');
+    out.width = size; out.height = size;
+    const ctx = out.getContext('2d');
+    const sc = size / CANVAS_W;
+
+    if (state.viewMode !== 'stitch') {
+      const svgStr = buildStandaloneSvg(state.layers, CANVAS_W, CANVAS_H);
+      const blob = new Blob([svgStr], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        ctx.drawImage(img, 0, 0, size, size);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    if (includeStitches && state.stitchPlan) {
+      ctx.save();
+      ctx.scale(sc, sc);
+      renderStitchPlanToCanvas(ctx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: false, threadWidth: 1.75});
+      ctx.restore();
+    }
+    return out.toDataURL('image/png');
+  }
+
+  function triggerDownload(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // ---- Tool Switching & Shape Creation ----
+  function setTool(tool) {
+    state.tool = tool;
+    state.penPts = [];
+    state.brushPts = [];
+    for (const b of container.querySelectorAll('.vs-tool')) {
+      b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+    }
+    // Instant-add tools
+    if (['rect', 'ellipse', 'star', 'shield', 'text'].includes(tool)) {
+      pushHistory();
+      let layer;
+      if (tool === 'rect') {
+        layer = {id: uid('rect'), name: 'Rectangle', type: 'rect', x: 176, y: 176, w: 160, h: 160, rx: 12, fill: '#c81d25', stroke: '#ffffff', strokeWidth: 4, opacity: 1, visible: true, locked: false, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami_satin', 45)};
+      } else if (tool === 'ellipse') {
+        layer = {id: uid('circle'), name: 'Circle', type: 'ellipse', cx: 256, cy: 256, rx: 85, ry: 85, fill: '#1f5940', stroke: '#ffffff', strokeWidth: 4, opacity: 1, visible: true, locked: false, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami_satin', 45)};
+      } else if (tool === 'star') {
+        layer = {id: uid('star'), name: 'Star', type: 'star', cx: 256, cy: 256, outerR: 84, innerR: 36, spikes: 5, fill: '#e5b82e', stroke: '#141518', strokeWidth: 3, opacity: 1, visible: true, locked: false, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', 90)};
+      } else if (tool === 'shield') {
+        layer = {id: uid('crest'), name: 'Crest Shield', type: 'shield', cx: 256, cy: 256, w: 220, h: 250, fill: '#1c2538', stroke: '#c8ff00', strokeWidth: 6, opacity: 1, visible: true, locked: false, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami_satin', 45)};
+      } else {
+        layer = {id: uid('text'), name: 'Lettering', type: 'text', cx: 256, cy: 256, text: 'NEW ERA', fontSize: 54, fontFamily: 'Barlow Condensed, sans-serif', bold: true, italic: false, letterSpacing: 3, curve: 0, fill: '#ffffff', stroke: '#141518', strokeWidth: 2, opacity: 1, visible: true, locked: false, tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('satin', 0)};
+      }
+      state.layers.push(layer);
+      state.selectedId = layer.id;
+      state.tool = 'select';
+      for (const b of container.querySelectorAll('.vs-tool')) b.setAttribute('aria-pressed', String(b.dataset.tool === 'select'));
+      renderAll();
+      return;
+    }
+    renderOverlay();
+  }
+
+  // ---- Interactive Canvas Pointer Handling (Move, Resize, Rotate, Node Drag, Pen, Brush) ----
+  function svgCoords(e) {
+    const r = artboard.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * CANVAS_W, ((e.clientY - r.top) / r.height) * CANVAS_H];
+  }
+
+  let drag = null;
+  artboard.addEventListener('pointerdown', e => {
+    const [x, y] = svgCoords(e);
+
+    if (state.tool === 'pen') {
+      if (state.penPts.length >= 3 && Math.hypot(x - state.penPts[0][0], y - state.penPts[0][1]) < 14) {
+        finishPen(true);
+        return;
+      }
+      state.penPts.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
+      renderOverlay();
+      return;
+    }
+
+    if (state.tool === 'brush') {
+      state.brushPts = [[x, y]];
+      drag = {mode: 'brush'};
+      artboard.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // Node point drag
+    const nodeEl = e.target.closest('.vs-node-pt');
+    if (state.tool === 'node' && nodeEl) {
+      const sel = getSelected();
+      if (sel && sel.loops?.[0]) {
+        pushHistory();
+        drag = {mode: 'node', nidx: +nodeEl.dataset.nidx, layer: sel};
+        artboard.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
+    // Transform handles
+    const handleEl = e.target.closest('[data-handle]');
+    if (state.tool === 'select' && handleEl) {
+      const sel = getSelected();
+      if (sel) {
+        pushHistory();
+        const b = layerBounds(sel);
+        drag = {
+          mode: handleEl.dataset.handle === 'rot' ? 'rot' : 'resize',
+          layer: sel, cx: b.cx, cy: b.cy,
+          startDist: Math.max(10, Math.hypot(x - b.cx, y - b.cy)),
+          startScaleX: sel.scaleX ?? 1, startScaleY: sel.scaleY ?? 1,
+          startAng: Math.atan2(y - b.cy, x - b.cx) * 180 / Math.PI,
+          startRot: sel.rotation || 0,
+        };
+        artboard.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
+    // Select & move topmost layer whose bounding box contains (x, y)
+    for (let i = state.layers.length - 1; i >= 0; i--) {
+      const l = state.layers[i];
+      if (l.visible === false || l.locked) continue;
+      const b = layerBounds(l);
+      if (x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6) {
+        state.selectedId = l.id;
+        pushHistory();
+        drag = {mode: 'move', layer: l, x0: x, y0: y, tx0: l.tx || 0, ty0: l.ty || 0};
+        artboard.setPointerCapture(e.pointerId);
+        renderAll();
+        return;
+      }
+    }
+    state.selectedId = null;
+    renderAll();
+  });
+
+  artboard.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const [x, y] = svgCoords(e);
+    if (drag.mode === 'move') {
+      drag.layer.tx = drag.tx0 + (x - drag.x0);
+      drag.layer.ty = drag.ty0 + (y - drag.y0);
+      renderVectorSvg(); renderOverlay();
+    } else if (drag.mode === 'resize') {
+      const ratio = Math.max(0.15, Math.min(4, Math.hypot(x - drag.cx, y - drag.cy) / drag.startDist));
+      drag.layer.scaleX = drag.startScaleX * ratio;
+      drag.layer.scaleY = drag.startScaleY * ratio;
+      renderVectorSvg(); renderOverlay(); syncInspector();
+    } else if (drag.mode === 'rot') {
+      const ang = Math.atan2(y - drag.cy, x - drag.cx) * 180 / Math.PI;
+      drag.layer.rotation = Math.round(drag.startRot + (ang - drag.startAng));
+      renderVectorSvg(); renderOverlay(); syncInspector();
+    } else if (drag.mode === 'node') {
+      const l = drag.layer;
+      const tx = l.tx || 0, ty = l.ty || 0;
+      l.loops[0][drag.nidx] = [Number((x - tx).toFixed(1)), Number((y - ty).toFixed(1))];
+      l.d = l.loops.map(lp => polygonToSvgPath(lp, l.smoothness ?? 0.45)).join(' ');
+      renderVectorSvg(); renderOverlay();
+    } else if (drag.mode === 'brush') {
+      const last = state.brushPts[state.brushPts.length - 1];
+      if (!last || Math.hypot(x - last[0], y - last[1]) >= 4) {
+        state.brushPts.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
+        renderOverlay();
+      }
+    }
+  });
+
+  artboard.addEventListener('pointerup', () => {
+    if (!drag) return;
+    if (drag.mode === 'brush' && state.brushPts.length >= 3) {
+      const simp = simplifyClosedPolygon(state.brushPts, 2.2);
+      pushHistory();
+      const layer = {
+        id: uid('brush'), name: 'Brush Path', type: 'path',
+        loops: [simp], d: polygonToSvgPath(simp, 0.7), closed: true,
+        fill: '#c8ff00', stroke: '#141518', strokeWidth: 2, opacity: 1, visible: true, locked: false,
+        tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', 45),
+      };
+      state.layers.push(layer);
+      state.selectedId = layer.id;
+      state.brushPts = [];
+    }
+    drag = null;
+    renderAll();
+  });
+
+  artboard.addEventListener('dblclick', () => {
+    if (state.tool === 'pen' && state.penPts.length >= 3) finishPen(true);
+  });
+
+  function finishPen(closed = true) {
+    if (state.penPts.length < 2) { state.penPts = []; renderOverlay(); return; }
+    pushHistory();
+    const pts = state.penPts.slice();
+    const layer = {
+      id: uid('pen'), name: 'Pen Path', type: 'path',
+      loops: [pts], d: polygonToSvgPath(pts, 0.35), closed,
+      fill: closed ? '#c8ff00' : 'none', stroke: '#ffffff', strokeWidth: closed ? 2 : 5,
+      opacity: 1, visible: true, locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: defaultStitch(closed ? 'tatami_satin' : 'running', 45),
+    };
+    state.layers.push(layer);
+    state.selectedId = layer.id;
+    state.penPts = [];
+    setTool('select');
+    renderAll();
+  }
+
+  // ---- Wire Controls ----
+  for (const b of container.querySelectorAll('.vs-tool')) b.onclick = () => setTool(b.dataset.tool);
+  for (const b of container.querySelectorAll('[data-view]')) {
+    b.onclick = () => {
+      state.viewMode = b.dataset.view;
+      for (const x of container.querySelectorAll('[data-view]')) x.setAttribute('aria-pressed', String(x === b));
+      renderAll();
+    };
+  }
+  q('#vsUndo').onclick = undo;
+  q('#vsRedo').onclick = redo;
+  q('#vsGridBtn').onclick = () => {
+    state.showGrid = !state.showGrid;
+    q('#vsGridBtn').setAttribute('aria-pressed', String(state.showGrid));
+    renderAll();
+  };
+  q('#vsZoomIn').onclick = () => { state.zoom = Math.min(2.5, +(state.zoom + 0.15).toFixed(2)); renderAll(); };
+  q('#vsZoomOut').onclick = () => { state.zoom = Math.max(0.4, +(state.zoom - 0.15).toFixed(2)); renderAll(); };
+  q('#vsFileIn').onchange = e => { handleFile(e.target.files?.[0]); e.target.value = ''; };
+  q('#vsPullLogo').onclick = async () => {
+    const url = callbacks.getActiveCapLogoUrl?.();
+    if (!url) { toast('Pick a logo in Patch Studio first, or upload any image'); return; }
+    await loadImageUrlForTrace(url, 'Cap Logo');
+  };
+  q('#vsClose').onclick = () => callbacks.onClose?.();
+
+  // Drag & drop onto canvas
+  const wrap = q('#vsCanvasWrap');
+  wrap.ondragover = e => { e.preventDefault(); wrap.classList.add('drag'); };
+  wrap.ondragleave = () => wrap.classList.remove('drag');
+  wrap.ondrop = e => {
+    e.preventDefault(); wrap.classList.remove('drag');
+    handleFile(e.dataTransfer?.files?.[0]);
+  };
+
+  // Trace controls
+  q('#vsTrColors').oninput = e => { state.traceOpts.colorCount = +e.target.value; q('#vsTrColorsV').textContent = e.target.value; };
+  q('#vsTrSmooth').oninput = e => { state.traceOpts.smoothness = +e.target.value / 100; q('#vsTrSmoothV').textContent = `${e.target.value}%`; };
+  q('#vsTrSimp').oninput = e => { state.traceOpts.simplify = +e.target.value / 10; q('#vsTrSimpV').textContent = (+e.target.value / 10).toFixed(1); };
+  q('#vsTrBg').onchange = e => { state.traceOpts.removeBg = e.target.checked; };
+  q('#vsTrTol').oninput = e => { state.traceOpts.bgTolerance = +e.target.value; };
+  q('#vsRetrace').onclick = runTrace;
+
+  // Style & Transform controls
+  q('#vsFill').oninput = e => { const l = getSelected(); if (!l) return; l.fill = e.target.value; renderAll(); };
+  q('#vsNoFill').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.fill = 'none'; renderAll(); };
+  q('#vsStroke').oninput = e => { const l = getSelected(); if (!l) return; l.stroke = e.target.value; if (!l.strokeWidth) l.strokeWidth = 3; renderAll(); };
+  q('#vsNoStroke').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.stroke = 'none'; l.strokeWidth = 0; renderAll(); };
+  q('#vsStrokeW').oninput = e => { const l = getSelected(); if (!l) return; l.strokeWidth = Math.max(0, +e.target.value || 0); if (l.strokeWidth > 0 && (!l.stroke || l.stroke === 'none')) l.stroke = q('#vsStroke').value; renderAll(); };
+  q('#vsOpacity').oninput = e => { const l = getSelected(); if (!l) return; l.opacity = +e.target.value / 100; renderAll(); };
+  q('#vsTextVal').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.text = e.target.value; renderAll(); };
+  q('#vsFontSize').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.fontSize = Math.max(10, +e.target.value || 40); renderAll(); };
+  q('#vsTextCurve').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.curve = +e.target.value; renderAll(); };
+  q('#vsScale').oninput = e => { const l = getSelected(); if (!l) return; const s = +e.target.value / 100; l.scaleX = (l.scaleX < 0 ? -1 : 1) * s; l.scaleY = (l.scaleY < 0 ? -1 : 1) * s; q('#vsScaleV').textContent = `${e.target.value}%`; renderAll(); };
+  q('#vsRot').oninput = e => { const l = getSelected(); if (!l) return; l.rotation = +e.target.value; q('#vsRotV').textContent = `${e.target.value}°`; renderAll(); };
+  q('#vsFlipH').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.scaleX = -(l.scaleX ?? 1); renderAll(); };
+  q('#vsFlipV').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.scaleY = -(l.scaleY ?? 1); renderAll(); };
+  q('#vsCenter').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); const b = layerBounds(l); l.tx = (l.tx || 0) + (256 - b.cx); l.ty = (l.ty || 0) + (256 - b.cy); renderAll(); };
+  q('#vsDup').onclick = () => {
+    const l = getSelected(); if (!l) return;
+    pushHistory();
+    const copy = JSON.parse(JSON.stringify(l));
+    copy.id = uid('copy'); copy.name = `${l.name} Copy`; copy.tx = (copy.tx || 0) + 18; copy.ty = (copy.ty || 0) + 18;
+    state.layers.push(copy); state.selectedId = copy.id; renderAll();
+  };
+  q('#vsDel').onclick = () => {
+    const l = getSelected(); if (!l) return;
+    pushHistory();
+    state.layers = state.layers.filter(x => x.id !== l.id);
+    state.selectedId = state.layers[state.layers.length - 1]?.id || null;
+    renderAll();
+  };
+
+  // Stitch controls
+  const updateStitch = fn => {
+    const l = getSelected(); if (!l) return;
+    if (!l.stitch) l.stitch = defaultStitch();
+    fn(l.stitch);
+    renderAll();
+  };
+  q('#vsStMode').onchange = e => updateStitch(s => { s.mode = e.target.value; });
+  q('#vsStAngle').oninput = e => updateStitch(s => { s.angle = +e.target.value; q('#vsStAngleV').textContent = `${e.target.value}°`; });
+  q('#vsStDens').oninput = e => updateStitch(s => { s.density = +e.target.value / 10; q('#vsStDensV').textContent = s.density.toFixed(1); });
+  q('#vsStLen').oninput = e => updateStitch(s => { s.stitchLength = +e.target.value / 10; q('#vsStLenV').textContent = s.stitchLength.toFixed(1); });
+  q('#vsStSatW').oninput = e => updateStitch(s => { s.satinWidth = +e.target.value / 10; q('#vsStSatWV').textContent = s.satinWidth.toFixed(1); });
+  q('#vsStSheen').onchange = e => updateStitch(s => { s.sheen = e.target.value; });
+  q('#vsStAll').onclick = () => {
+    const l = getSelected(); if (!l?.stitch) return;
+    pushHistory();
+    for (const x of state.layers) x.stitch = {...l.stitch};
+    renderAll();
+    toast('Applied stitch pattern to all layers');
+  };
+
+  // Exports & Apply to 3D Cap
+  q('#vsDlSvg').onclick = () => {
+    const svgStr = buildStandaloneSvg(state.layers, CANVAS_W, CANVAS_H);
+    triggerDownload(new Blob([svgStr], {type: 'image/svg+xml'}), 'cap-studio-vector.svg');
+    toast('Downloaded editable .SVG');
+  };
+  q('#vsDlDst').onclick = () => {
+    const plan = state.stitchPlan || buildStitchPlan(state.layers);
+    if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
+    const dst = exportDST(plan, {label: 'CAP STUDIO'});
+    triggerDownload(new Blob([dst], {type: 'application/octet-stream'}), 'cap-studio-embroidery.dst');
+    toast(`Downloaded Tajima .DST (${plan.totalStitches.toLocaleString()} stitches)`);
+  };
+  q('#vsDlPng').onclick = async () => {
+    const url = await renderToPngDataUrl(2048, state.viewMode !== 'vector');
+    const a = document.createElement('a'); a.href = url; a.download = 'cap-studio-patch.png'; a.click();
+    toast('Downloaded 2048px PNG');
+  };
+  q('#vsSlotSel').onchange = e => { state.applySlot = e.target.value; };
+  q('#vsApplyCap').onclick = async () => {
+    const url = await renderToPngDataUrl(1024, state.viewMode !== 'vector');
+    callbacks.onApplyToCap?.(url, state.applySlot, state.sourceImage?.name ? `Vector: ${state.sourceImage.name}` : 'Vector Patch');
+  };
+
+  renderAll();
+  return {
+    openWithImageUrl: (url, name) => loadImageUrlForTrace(url, name),
+    refresh: renderAll,
+  };
+}
