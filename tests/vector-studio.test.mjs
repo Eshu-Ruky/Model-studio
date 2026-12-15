@@ -120,11 +120,16 @@ test('buildStandaloneSvg emits valid standalone SVG XML for shapes, text, and pa
   assert.ok(svg.includes('<textPath'));
 });
 
-test('editor wires #navVector, #vectorOverlay, and build copies dist/vector modules', () => {
+test('editor wires #navVector, #vectorOverlay, Patch->Vector bridge, Showcase JSON export, and landing #vector link', () => {
   const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+  const landingSrc = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
   assert.ok(editorSrc.includes('id="navVector"'));
   assert.ok(editorSrc.includes('id="vectorOverlay"'));
+  assert.ok(editorSrc.includes('id="psVectorBtn"'));
+  assert.ok(editorSrc.includes('id="exShowcase"'));
+  assert.ok(editorSrc.includes("h === 'vector'"));
   assert.ok(editorSrc.includes("import('./vector/studio.mjs')"));
+  assert.ok(landingSrc.includes('href="studio.html#vector"'));
   for (const f of ['tracer.mjs', 'stitch.mjs', 'studio.mjs']) {
     assert.ok(existsSync(new URL(`../src/vector/${f}`, import.meta.url)), `missing src/vector/${f}`);
   }

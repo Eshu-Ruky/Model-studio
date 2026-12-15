@@ -930,6 +930,7 @@ body.lb-open #hudWrap{display:none}
             <b>Apply to Cap</b>
             <small>Add to Design</small>
           </button>
+          <button class="ps-next" id="psVectorBtn" type="button" title="Trace and edit stitch pattern in Vector Studio">Vectorize &amp; Stitch</button>
           <button class="ps-next" id="psThreadsBtn" type="button" title="Adjust thread colours and placement">Position &amp; Size →</button>
         </div>
       </div>
@@ -1211,6 +1212,10 @@ body.lb-open #hudWrap{display:none}
             <button class="ex-action" id="exHtml" type="button">
               <span class="ex-action-txt"><b>Export 360° Interactive Preview</b><small>Single standalone HTML file</small></span>
               <span class="ex-tag">.HTML</span>
+            </button>
+            <button class="ex-action" id="exShowcase" type="button">
+              <span class="ex-action-txt"><b>Copy Landing Showcase Entry</b><small>Ready-to-paste JSON for data/showcase.json</small></span>
+              <span class="ex-tag">.JSON</span>
             </button>
           </div>
           <details class="embed-det">
@@ -3541,6 +3546,11 @@ $('psApply').onclick = () => {
   setTab('design');
   toast(picks[lb.slot] ? '3D embroidered patch applied to cap' : 'Returned to Custom Studio');
 };
+$('psVectorBtn').onclick = () => {
+  const pick = picks[lb.slot] || picks.front || picks.side || picks.back;
+  closeBrowser(false);
+  openVector(pick?.src || null, pick ? describe(pick) : 'Patch');
+};
 $('psThreadsBtn').onclick = () => {
   closeBrowser(false);
   setTab('logos');
@@ -4118,6 +4128,7 @@ async function loadExample(rawHash, onLoaded){
       syncScene(); refreshUI();
       onLoaded?.();
       if (!onLoaded && h === 'patches'){ setTab('logos'); openBrowser('front', $('navPatches')); }
+      else if (!onLoaded && h === 'vector'){ openVector(); }
       else if (!onLoaded && h === 'projects'){ openProjects(); }
     });
   } catch (e){
@@ -4126,11 +4137,32 @@ async function loadExample(rawHash, onLoaded){
     toast('Cap model unavailable: ' + (e?.message || e));
   }
 }
+$('exShowcase').onclick = async () => {
+  const title = ($('title').value || 'Custom Crown').trim();
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-cap';
+  const hexOf = grp => {
+    const p = parts.find(x => (x.mat.userData?.group || x.mat.name.match(/^(crown|brim|underbrim|button|eyelets)/i)?.[1] || '').toLowerCase() === grp);
+    return p ? '#' + p.mat.color.getHexString() : null;
+  };
+  const entry = {
+    id: slug,
+    title,
+    silhouette: currentStyle === 'cap' ? 'Snapback' : '59FIFTY',
+    model: `models/showcase/${slug}.glb`,
+    baked: true,
+    swatchA: hexOf('crown') || '#1c2538',
+    swatchB: hexOf('brim') || '#c8ff00',
+  };
+  const json = JSON.stringify(entry, null, 2);
+  try { await navigator.clipboard.writeText(json); toast(`Copied showcase JSON for models/showcase/${slug}.glb`); }
+  catch { prompt('Copy into data/showcase.json:', json); }
+};
 $('example').onchange = e => { try { history.replaceState(null, '', '#' + e.target.value); } catch {} loadExample(e.target.value); };
 addEventListener('hashchange', () => {
   const h = location.hash.slice(1).toLowerCase();
-  if (h === 'patches'){ closeProjects(); setTab('logos'); if (cap) openBrowser('front', $('navPatches')); return; }
-  if (h === 'projects'){ openProjects(); return; }
+  if (h === 'patches'){ closeVector(); closeProjects(); setTab('logos'); if (cap) openBrowser('front', $('navPatches')); return; }
+  if (h === 'vector'){ openVector(); return; }
+  if (h === 'projects'){ closeVector(); openProjects(); return; }
   if (Object.hasOwn(EXAMPLES, h) && h !== currentStyle) loadExample(h);
 });
 loadExample(location.hash.slice(1));
