@@ -15,11 +15,11 @@ Open an example from the **Example** menu in the studio, or link straight to it:
 ## Files
 - `dist/`: build output, not committed. Run `node build.mjs`, then open `dist/index.html` (landing page) or `dist/studio.html` (editor) from a web server. GitHub Pages publishes that build.
 - `models/`: example models, copied into `dist/models/` by the build. `assets/logos/` is copied the same way when present.
-- `src/landing.html`, `src/editor.html`, `src/viewer.html`: sources. After editing them, run `node build.mjs`.
+- `src/landing.html`, `src/editor.html`, `src/viewer.html`, `src/vector/`: sources (including Vector & Stitch Studio). After editing them, run `node build.mjs`.
 - `src/logo-catalog.mjs`: turns `data/seed/` (leagues, teams, logos) into `dist/data/logo-catalog.json` at build time.
 
-## Logos & patches (cap)
-Open the cap example, then press **Choose** on *Front logo* or *Side patch* in the **Logos & patches** section. Search a team (past names work too), pick a league, open a team, and tap a logo to try it on. Front suggestions are team logos (primary, alternate, cap logo, batting practice, wordmark); side suggestions are patches (anniversary, championship, event, memorial), but any logo can go in either spot. Logos are drawn onto the crown as decals from the original image files; the solid card some cap logos are drawn on is hidden with a separate mask, never by changing the image. They show in screenshots; the website viewer and GLB exports do not include them yet.
+## Logos, Patches & Vector Studio
+Open a cap in Custom Studio, then open **Patch Studio** to place MLB, NBA, or NHL logos and side patches on the front, side, or back of the crown with cutout masking and thread recolouring. Placed decals are baked losslessly into screenshots, exported `.glb` models, and standalone 360° `.html` viewers. Open **Vector Studio** from the top bar to trace raster images into editable multi-color SVGs, configure embroidery stitch patterns (Tatami, Satin, Running, Cross-Stitch), export `.svg` / Tajima `.dst` / `.png`, or apply artwork directly to the 3D cap.
 
 ## Workflow
 1. Open the editor and drop in a `.glb` (or `.gltf` with embedded data).

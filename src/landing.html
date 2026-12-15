@@ -898,10 +898,31 @@ new GLTFLoader().setDRACOLoader(draco).load('models/59fifty/cap-fitted.glb', glt
     const dummy = new THREE.Object3D();
     dummy.position.copy(posVec);
     dummy.lookAt(posVec.clone().add(lookDir));
+    const sz = new THREE.Vector3(patchW, patchH, wSize.z * 0.45);
+    const proj = new THREE.Matrix4().makeRotationFromEuler(dummy.rotation).setPosition(posVec);
+    const toLoc = new THREE.Matrix4(), lb = new THREE.Box3(), vv = new THREE.Vector3();
     for (const cm of crownMeshes){
-      const baked = cm.geometry.clone().applyMatrix4(cm.matrixWorld);
-      const dg = new DecalGeometry(new THREE.Mesh(baked), posVec, dummy.rotation, new THREE.Vector3(patchW, patchH, wSize.z * 0.45));
-      baked.dispose();
+      toLoc.copy(cm.matrixWorld).invert().multiply(proj);
+      lb.makeEmpty();
+      const hx = sz.x / 2, hy = sz.y / 2, hz = sz.z / 2;
+      for (const dx of [-hx, hx]) for (const dy of [-hy, hy]) for (const dz of [-hz, hz])
+        lb.expandByPoint(vv.set(dx, dy, dz).applyMatrix4(toLoc));
+      const geo = cm.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
+      if (!geo.boundingBox.intersectsBox(lb)) continue;
+      const P = geo.attributes.position, idx = geo.index, n = idx ? idx.count : P.count, sub = [];
+      const x0 = lb.min.x, y0 = lb.min.y, z0 = lb.min.z, x1 = lb.max.x, y1 = lb.max.y, z1 = lb.max.z;
+      for (let i = 0; i < n; i += 3){
+        const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+        const ax = P.getX(a), bx = P.getX(b), cx = P.getX(c); if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1)) continue;
+        const ay = P.getY(a), by = P.getY(b), cy = P.getY(c); if ((ay < y0 && by < y0 && cy < y0) || (ay > y1 && by > y1 && cy > y1)) continue;
+        const az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if ((az < z0 && bz < z0 && cz < z0) || (az > z1 && bz > z1 && cz > z1)) continue;
+        sub.push(a, b, c);
+      }
+      if (!sub.length) continue;
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', P); if (geo.attributes.normal) sg.setAttribute('normal', geo.attributes.normal); sg.setIndex(sub);
+      const tmp = new THREE.Mesh(sg); tmp.matrixWorld.copy(cm.matrixWorld); tmp.matrixAutoUpdate = false;
+      const dg = new DecalGeometry(tmp, posVec, dummy.rotation, sz);
+      sg.dispose();
       if (dg.attributes.position.count){
         const dm = new THREE.Mesh(dg, mat);
         dm.renderOrder = 2;

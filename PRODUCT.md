@@ -51,11 +51,12 @@ Unlike generic 3D model viewers or flat 2D hat mockup generators, Cap Studio pai
 
 ## Evidence on Hand
 
-- Live repo: `Eshu-Ruky/Model-studio` (`src/landing.html`, `src/editor.html`, `src/viewer.html`, `src/logo-catalog.mjs`, `build.mjs`).
-- Models: `models/cap-strapback.glb` (Snapback scan, repaired via `tools/cap-repair/run.sh`) and `models/cap-fitted.glb` (59FIFTY procedural model — scheduled for silhouette overhaul).
-- Seeded logo catalog: MLB + NBA logos under `assets/logos/` and `data/seed/`.
-- Automated test suite: 87 Node tests (`tests/*.test.mjs`) + 11 Python tests (`tests/*_test.py`).
-- No e-commerce backend, user accounts, or embroidery machine export (`.DST`/`.PES`) yet — do not fabricate cart, checkout, or community features.
+- Live repo: `Eshu-Ruky/Model-studio` (`src/landing.html`, `src/editor.html`, `src/viewer.html`, `src/vector/`, `src/logo-catalog.mjs`, `build.mjs`).
+- Models: `models/cap-strapback.glb` (Snapback scan, repaired via `tools/cap-repair/run.sh`) and `models/59fifty/cap-fitted.glb` (Meshy PBR 59FIFTY fitted cap, split into 11 colorable parts via `tools/cap-fitted/split-meshy.mjs` with neutralized 4K fabric albedo).
+- Seeded logo catalog: MLB + NBA + NHL logos under `assets/logos/` and `data/seed/` (4,252 logos across 167 teams; NFL kept out per hold rule).
+- Vector & Stitch Studio: client-side raster-to-SVG tracer, full vector editor, embroidery stitch pattern engine (Tatami, Satin, Running, Cross-Stitch), and Tajima `.DST` binary exporter (`src/vector/`).
+- Automated test suite: 101 Node tests (`tests/*.test.mjs`) + 11 Python tests (`tests/*_test.py`).
+- No e-commerce backend or cloud user accounts yet — do not fabricate cart, checkout, or community features.
 
 ## Product Principles
 

@@ -67,10 +67,17 @@ test('every primitive in models/59fifty/cap-fitted.glb has TEXCOORD_0 and unit-l
 });
 
 test('models/59fifty/cap-fitted.glb has authentic 59FIFTY overall proportions', () => {
-  const acc = gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION];
-  const width = acc.max[0] - acc.min[0];
-  const height = acc.max[1] - acc.min[1];
-  const depth = acc.max[2] - acc.min[2];
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of gltf.meshes) {
+    const acc = gltf.accessors[mesh.primitives[0].attributes.POSITION];
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], acc.min[i]);
+      max[i] = Math.max(max[i], acc.max[i]);
+    }
+  }
+  const width = max[0] - min[0];
+  const height = max[1] - min[1];
+  const depth = max[2] - min[2];
   assert.ok(width > 0 && height > 0 && depth > 0, 'non-degenerate bounding box');
   const hwRatio = height / width;
   const dwRatio = depth / width;
