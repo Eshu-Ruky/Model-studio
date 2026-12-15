@@ -720,6 +720,13 @@ body.lb-open #hudWrap{display:none}
 .vs-l-badge{font:600 9.5px var(--font-mono);color:var(--acc);text-transform:uppercase;padding:1px 5px;border-radius:4px;background:rgba(200,255,0,.1)}
 .vs-l-btn{min-height:22px;height:22px;min-width:22px;padding:0;font-size:11px;border:0;background:transparent;color:var(--mute)}
 .vs-l-btn:hover{color:var(--ink);background:var(--surface-3)}
+.vs-backing-bar{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:5px;background:rgba(19,20,23,.88);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 9px;font-size:10.5px;color:var(--mute);z-index:2}
+.vs-bg-dot{width:16px;height:16px;min-height:16px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);cursor:pointer}
+.vs-bg-dot[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
+.vs-align-row{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.vs-thread-list{display:flex;flex-wrap:wrap;gap:4px}
+.vs-thread-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 7px;font:600 10px var(--font-mono);color:var(--ink)}
+.vs-thread-chip i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:inline-block}
 @media(max-width:960px){
   .vs-body{grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto}
   .vs-inspector{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:42vh}
@@ -4166,6 +4173,7 @@ addEventListener('hashchange', () => {
   if (Object.hasOwn(EXAMPLES, h) && h !== currentStyle) loadExample(h);
 });
 loadExample(location.hash.slice(1));
+if (location.hash.slice(1).toLowerCase() === 'vector') openVector();
 </script>
 </body>
 </html>

@@ -320,6 +320,15 @@ export function mountVectorStudio(container, callbacks = {}) {
       </aside>
 
       <section class="vs-canvas-wrap" id="vsCanvasWrap">
+        <div class="vs-backing-bar" id="vsBackingBar" role="group" aria-label="Preview fabric backing">
+          <span>Backing</span>
+          <button type="button" class="vs-bg-dot" data-bg="#15171c" style="background:#15171c" title="Dark Grid (Default)" aria-pressed="true"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#1c2538" style="background:#1c2538" title="Navy Wool"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#121316" style="background:#121316" title="Black Wool"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#ece7db" style="background:#ece7db" title="Offwhite Wool"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#1f5940" style="background:#1f5940" title="Kelly Green"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#9e1b32" style="background:#9e1b32" title="Crimson Wool"></button>
+        </div>
         <div class="vs-artboard" id="vsArtboard">
           <svg id="vsSvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
           <canvas id="vsStitchCanvas" width="${CANVAS_W}" height="${CANVAS_H}"></canvas>
@@ -395,6 +404,14 @@ export function mountVectorStudio(container, callbacks = {}) {
             <button type="button" class="btn vs-xs" id="vsDup">Duplicate</button>
             <button type="button" class="btn vs-xs vs-danger" id="vsDel">Delete</button>
           </div>
+          <div class="vs-align-row" id="vsAlignBar" role="group" aria-label="Align selected layer">
+            <button type="button" class="btn vs-xs" data-align="left" title="Align Left">⇤</button>
+            <button type="button" class="btn vs-xs" data-align="cx" title="Center Horizontally">↔</button>
+            <button type="button" class="btn vs-xs" data-align="right" title="Align Right">⇥</button>
+            <button type="button" class="btn vs-xs" data-align="top" title="Align Top">⤒</button>
+            <button type="button" class="btn vs-xs" data-align="cy" title="Center Vertically">↕</button>
+            <button type="button" class="btn vs-xs" data-align="bottom" title="Align Bottom">⤓</button>
+          </div>
         </div>
 
         <div class="vs-panel" id="vsStitchPanel">
@@ -404,6 +421,7 @@ export function mountVectorStudio(container, callbacks = {}) {
             <div><small>COLORS</small><b id="vsStatColors">0</b></div>
             <div><small>RUN TIME</small><b id="vsStatTime">0.0m</b></div>
           </div>
+          <div class="vs-thread-list" id="vsThreadList"></div>
           <div class="vs-row">
             <span>Pattern</span>
             <select id="vsStMode" class="vs-select" style="flex:1">
@@ -515,16 +533,25 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsStatColors').textContent = String(state.stitchPlan.blocks.length);
     q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m`;
 
+    // Render per-thread color stitch breakdown
+    const tl = q('#vsThreadList');
+    if (tl) {
+      tl.innerHTML = state.stitchPlan.blocks.map(b =>
+        `<span class="vs-thread-chip"><i style="background:${escXml(b.color)}"></i>${b.stitchCount.toLocaleString()}</span>`
+      ).join('');
+    }
+
     if (state.viewMode === 'vector') {
       stitchCanvas.style.opacity = '0';
       return;
     }
     stitchCanvas.style.opacity = state.viewMode === 'split' ? '0.94' : '1';
     renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: true, threadWidth: 1.75});
-    // Render embroidered text layers above underlying fill stitches so lettering stays crisp
+    // Render embroidered text layers (straight or curved arc) above underlying fill stitches
     for (const l of state.layers) {
       if (l.visible === false || l.type !== 'text') continue;
       const b = layerBounds(l);
+      const txt = l.text || '';
       stitchCtx.save();
       stitchCtx.translate(b.cx, b.cy);
       stitchCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
@@ -536,7 +563,26 @@ export function mountVectorStudio(container, callbacks = {}) {
       stitchCtx.shadowBlur = 2;
       stitchCtx.shadowOffsetY = 1.5;
       stitchCtx.fillStyle = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
-      stitchCtx.fillText(l.text || '', 0, 0);
+      const curve = l.curve || 0;
+      if (Math.abs(curve) >= 5 && txt.length > 1) {
+        const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
+        const dir = curve > 0 ? 1 : -1;
+        const widths = [...txt].map(ch => stitchCtx.measureText(ch).width + (l.letterSpacing || 2));
+        const totalW = widths.reduce((a, v) => a + v, 0);
+        let cur = -totalW * 0.5;
+        for (let i = 0; i < txt.length; i++) {
+          const cw = widths[i];
+          const ang = ((cur + cw * 0.5) / r) * dir;
+          stitchCtx.save();
+          stitchCtx.translate(0, r * dir);
+          stitchCtx.rotate(ang);
+          stitchCtx.fillText(txt[i], 0, -r * dir);
+          stitchCtx.restore();
+          cur += cw;
+        }
+      } else {
+        stitchCtx.fillText(txt, 0, 0);
+      }
       stitchCtx.restore();
     }
   }
@@ -1026,6 +1072,24 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsFlipH').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.scaleX = -(l.scaleX ?? 1); renderAll(); };
   q('#vsFlipV').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.scaleY = -(l.scaleY ?? 1); renderAll(); };
   q('#vsCenter').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); const b = layerBounds(l); l.tx = (l.tx || 0) + (256 - b.cx); l.ty = (l.ty || 0) + (256 - b.cy); renderAll(); };
+  q('#vsAlignBar').onclick = e => {
+    const mode = e.target.closest('[data-align]')?.dataset.align;
+    const l = getSelected(); if (!mode || !l) return;
+    pushHistory();
+    const b = layerBounds(l), pad = 24;
+    if (mode === 'left') l.tx = (l.tx || 0) + (pad - b.x);
+    if (mode === 'cx') l.tx = (l.tx || 0) + (CANVAS_W * 0.5 - b.cx);
+    if (mode === 'right') l.tx = (l.tx || 0) + (CANVAS_W - pad - (b.x + b.w));
+    if (mode === 'top') l.ty = (l.ty || 0) + (pad - b.y);
+    if (mode === 'cy') l.ty = (l.ty || 0) + (CANVAS_H * 0.5 - b.cy);
+    if (mode === 'bottom') l.ty = (l.ty || 0) + (CANVAS_H - pad - (b.y + b.h));
+    renderAll();
+  };
+  q('#vsBackingBar').onclick = e => {
+    const b = e.target.closest('.vs-bg-dot'); if (!b) return;
+    artboard.style.backgroundColor = b.dataset.bg;
+    for (const x of container.querySelectorAll('.vs-bg-dot')) x.setAttribute('aria-pressed', String(x === b));
+  };
   q('#vsDup').onclick = () => {
     const l = getSelected(); if (!l) return;
     pushHistory();

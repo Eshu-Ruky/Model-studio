@@ -994,6 +994,8 @@ async function showShowcaseDesign(idx){
   fabricTag.textContent = d.silhouette ? `${d.silhouette} · ${d.title}` : d.title;
   swatchDot.style.background = d.swatchA || d.colors?.crown || '#c8ff00';
   statusEl.textContent = `Loading ${d.silhouette || '3D'}…`;
+  const heroCta = document.querySelector('.hero-actions .btn.pri');
+  if (heroCta) heroCta.setAttribute('href', /snapback/i.test(d.silhouette || '') ? 'studio.html#cap' : 'studio.html#fitted');
 
   try {
     const modelUrl = d.model || 'models/59fifty/cap-fitted.glb';
@@ -1095,7 +1097,7 @@ function setAutoCycle(on){
   clearInterval(autoTimer);
   if (autoCycle && showcase.designs.length > 1){
     autoTimer = setInterval(() => {
-      if (visible) showShowcaseDesign(activeIdx + 1);
+      if (visible && !document.hidden) showShowcaseDesign(activeIdx + 1);
     }, Math.max(3000, showcase.intervalMs || 6500));
   }
 }
