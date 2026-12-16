@@ -38,6 +38,8 @@ function defaultStitch(mode = 'tatami', angle = 45) {
     pullComp: 0.2,
     insetMm: 0,
     roundCornersMm: 0,
+    featherMm: 0,
+    handStitch: 0,
     splitSatin: true,
     splitMaxMm: 7.0,
   };
@@ -59,6 +61,9 @@ function layerBounds(layer) {
   };
   if (layer.type === 'stitches' && Array.isArray(layer.runs)) {
     for (const r of layer.runs) for (const [x, y] of r) add(x, y);
+  } else if (layer.type === 'satin_block' && Array.isArray(layer.leftRail) && Array.isArray(layer.rightRail)) {
+    for (const [x, y] of layer.leftRail) add(x, y);
+    for (const [x, y] of layer.rightRail) add(x, y);
   } else if (Array.isArray(layer.loops) && layer.loops.length) {
     for (const l of layer.loops) for (const [x, y] of l) add(x, y);
   } else if (layer.type === 'rect') {
@@ -144,6 +149,13 @@ function layerToSvgElementString(layer) {
       return `<g${tfAttr}><defs><path id="${pid}" d="${d}"/></defs><text font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common.replace(tfAttr, '')}><textPath href="#${pid}" startOffset="50%">${txt}</textPath></text></g>`;
     }
     return `<text x="${layer.cx ?? 256}" y="${(layer.cy ?? 256) + fs * 0.34}" font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common}>${txt}</text>`;
+  }
+  if (layer.type === 'satin_block' && Array.isArray(layer.leftRail) && Array.isArray(layer.rightRail)) {
+    const poly = [...layer.leftRail, ...[...layer.rightRail].reverse()];
+    if (poly.length >= 3) {
+      const pts = poly.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      return `<polygon points="${pts}" ${common}/>`;
+    }
   }
   if (layer.type === 'path') {
     const d = layer.d || (Array.isArray(layer.loops) ? layer.loops.map(l => polygonToSvgPath(l, layer.smoothness ?? 0.45)).join(' ') : '');
@@ -324,6 +336,9 @@ export function mountVectorStudio(container, callbacks = {}) {
     centerOutCap: true, // Cap-driver center-out sew order optimization
     copiedStitch: null,
     measureLine: null, // [[x0,y0],[x1,y1]]
+    satinBlockPts: [], // alternating [L0, R0, L1, R1, ...]
+    layerSearch: '',
+    layerFilter: 'all', // all | fills | outlines
     penPts: [],
     brushPts: [],
     stitchPlan: null,
@@ -378,6 +393,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         <button type="button" class="vs-tool" data-tool="select" aria-pressed="true" title="Select & Transform (V)">↖<span>Select</span></button>
         <button type="button" class="vs-tool" data-tool="node" title="Node / Path Point Editor (A)">❖<span>Nodes</span></button>
         <button type="button" class="vs-tool" data-tool="pen" title="Pen Path Tool (P) — double-click to finish">✒<span>Pen</span></button>
+        <button type="button" class="vs-tool" data-tool="satin_block" title="Satin Blocks (K) — click point, counterpoint pairs to draw custom satin columns">▤<span>Satin</span></button>
         <button type="button" class="vs-tool" data-tool="brush" title="Freehand Vector Brush (B)">✎<span>Brush</span></button>
         <button type="button" class="vs-tool" data-tool="measure" title="Measure Tool (M) — drag to measure mm & in">📏<span>Measure</span></button>
         <div class="vs-tool-sep"></div>
@@ -557,6 +573,8 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div class="vs-row"><span>Pull Cp</span><input type="range" id="vsStPull" min="0" max="15" value="2" title="Pull compensation (mm) to counter fabric draw-in"><b id="vsStPullV">0.2mm</b></div>
           <div class="vs-row"><span>Inset</span><input type="range" id="vsStInset" min="-40" max="40" value="0" title="Path inset / outset (mm)"><b id="vsStInsetV">0.0mm</b></div>
           <div class="vs-row"><span>Round</span><input type="range" id="vsStRound" min="0" max="80" value="0" title="Round sharp corners before stitching (mm)"><b id="vsStRoundV">0.0mm</b></div>
+          <div class="vs-row"><span>Feather</span><input type="range" id="vsStFeather" min="0" max="40" value="0" title="Feather / ragged edge softening (mm)"><b id="vsStFeatherV">0.0mm</b></div>
+          <div class="vs-row"><span>Hand</span><input type="range" id="vsStHand" min="0" max="100" value="0" title="Hand-stitched organic needle jitter (%)"><b id="vsStHandV">0%</b></div>
           <div class="vs-row">
             <label class="vs-chk"><input type="checkbox" id="vsStSplit" checked> Split Satin (&gt;7.0mm)</label>
             <button type="button" class="btn vs-xs" id="vsInsertBorder" title="Insert an offset Faux Merrow patch border around selected shape">Border</button>
@@ -575,7 +593,15 @@ export function mountVectorStudio(container, callbacks = {}) {
         </div>
 
         <div class="vs-panel">
-          <div class="vs-panel-hd">Layers (<span id="vsLayerCount">0</span>)</div>
+          <div class="vs-panel-hd" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Layers (<span id="vsLayerCount">0</span>)</span>
+            <select id="vsLayerFilter" class="vs-select" style="height:24px;font-size:10.5px;padding:0 6px" aria-label="Filter layers">
+              <option value="all">All</option>
+              <option value="fills">Fills</option>
+              <option value="outlines">Outlines</option>
+            </select>
+          </div>
+          <input type="search" id="vsLayerSearch" class="vs-input" placeholder="Search layers…" aria-label="Search layers">
           <div class="vs-layers" id="vsLayers"></div>
         </div>
       </aside>
@@ -716,7 +742,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     state.stitchPlan = buildStitchPlan(state.layers, pxPerMm, {autoRoute: true, centerOutCap: state.centerOutCap});
     q('#vsStatCount').textContent = state.stitchPlan.totalStitches.toLocaleString();
-    q('#vsStatSize').textContent = formatDims(state.stitchPlan.boundsMm);
+    const sizeEl = q('#vsStatSize');
+    const hMm = state.stitchPlan.boundsMm?.height || 0;
+    sizeEl.textContent = formatDims(state.stitchPlan.boundsMm) + (hMm > 57 ? ' ⚠' : '');
+    sizeEl.style.color = hMm > 57 ? '#f59e0b' : '';
+    sizeEl.title = hMm > 57
+      ? `Height (${hMm.toFixed(1)}mm) exceeds standard 57mm (2.25″) 59FIFTY front crown sewing height`
+      : 'Fits within standard 57mm (2.25″) 59FIFTY front crown sewing field';
     q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m · ${state.stitchPlan.trims || 0}T`;
 
     // Render per-thread color stitch breakdown with commercial Madeira thread code
@@ -743,6 +775,22 @@ export function mountVectorStudio(container, callbacks = {}) {
       html += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="#c8ff00"/><circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4" fill="#c8ff00"/>`;
       html += `<rect x="${(mx - 58).toFixed(1)}" y="${(my - 24).toFixed(1)}" width="116" height="20" rx="10" fill="#0c0d0f" stroke="#c8ff00" stroke-width="1.2"/>`;
       html += `<text x="${mx.toFixed(1)}" y="${(my - 10.5).toFixed(1)}" fill="#c8ff00" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">${lbl}</text>`;
+    }
+    // Satin Block (point, counterpoint) preview
+    if (state.tool === 'satin_block' && state.satinBlockPts.length) {
+      const left = state.satinBlockPts.filter((_, idx) => idx % 2 === 0);
+      const right = state.satinBlockPts.filter((_, idx) => idx % 2 === 1);
+      if (left.length > 1) html += `<polyline points="${left.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#c8ff00" stroke-width="2"/>`;
+      if (right.length > 1) html += `<polyline points="${right.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2"/>`;
+      const pairs = Math.min(left.length, right.length);
+      for (let i = 0; i < pairs; i++) {
+        html += `<line x1="${left[i][0].toFixed(1)}" y1="${left[i][1].toFixed(1)}" x2="${right[i][0].toFixed(1)}" y2="${right[i][1].toFixed(1)}" stroke="rgba(255,255,255,0.65)" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+      }
+      for (let i = 0; i < state.satinBlockPts.length; i++) {
+        const [x, y] = state.satinBlockPts[i];
+        const col = i % 2 === 0 ? '#c8ff00' : '#38bdf8';
+        html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#0c0d0f" stroke="${col}" stroke-width="2"/>`;
+      }
     }
     // Pen preview
     if (state.tool === 'pen' && state.penPts.length) {
@@ -788,15 +836,22 @@ export function mountVectorStudio(container, callbacks = {}) {
     overlaySvg.innerHTML = html;
   }
 
+  const FILL_MODES = new Set(['tatami', 'tatami_satin', 'contour', 'meander', 'cross']);
   function renderLayersList() {
     const list = q('#vsLayers');
     q('#vsLayerCount').textContent = String(state.layers.length);
+    const term = (state.layerSearch || '').trim().toLowerCase();
+    const flt = state.layerFilter || 'all';
     list.innerHTML = '';
     for (let i = state.layers.length - 1; i >= 0; i--) {
       const l = state.layers[i];
+      const mode = l.stitch?.mode || 'none';
+      if (term && !(l.name || '').toLowerCase().includes(term) && !mode.toLowerCase().includes(term)) continue;
+      if (flt === 'fills' && !FILL_MODES.has(mode)) continue;
+      if (flt === 'outlines' && (FILL_MODES.has(mode) || mode === 'none')) continue;
       const row = document.createElement('div');
       row.className = 'vs-layer-row' + (l.id === state.selectedId ? ' on' : '');
-      const stLabel = l.stitch?.mode && l.stitch.mode !== 'none' ? l.stitch.mode.replace('_', '+') : 'vec';
+      const stLabel = mode !== 'none' ? mode.replace('_', '+') : 'vec';
       row.innerHTML = `
         <span class="vs-l-dot" style="background:${l.fill && l.fill !== 'none' ? l.fill : (l.stroke || '#fff')}"></span>
         <span class="vs-l-name" title="Double-click to rename">${escXml(l.name)}</span>
@@ -885,6 +940,12 @@ export function mountVectorStudio(container, callbacks = {}) {
     const rnd = Number(st.roundCornersMm ?? 0);
     q('#vsStRound').value = String(Math.round(rnd * 10));
     q('#vsStRoundV').textContent = `${rnd.toFixed(1)}mm`;
+    const fth = Number(st.featherMm ?? 0);
+    q('#vsStFeather').value = String(Math.round(fth * 10));
+    q('#vsStFeatherV').textContent = `${fth.toFixed(1)}mm`;
+    const hnd = Math.round(Number(st.handStitch ?? 0));
+    q('#vsStHand').value = String(hnd);
+    q('#vsStHandV').textContent = `${hnd}%`;
     q('#vsStSplit').checked = st.splitSatin !== false;
     q('#vsStSheen').value = st.sheen || 'rayon';
   }
@@ -1047,6 +1108,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   // ---- Tool Switching & Shape Creation ----
   const TOOL_HINTS = {
     pen: 'Pen Path — Click to place points, click first point or double-click to finish, Esc to cancel',
+    satin_block: 'Satin Blocks — Click alternating Left (lime) & Right (cyan) rail points; double-click or Enter to finish',
     brush: 'Freehand Brush — Click & drag on the canvas to draw an embroidered vector shape',
     node: 'Node Editor — Drag any lime anchor handle to reshape the selected vector path',
     measure: 'Measure Tool — Click & drag anywhere on the canvas to measure real mm & inches',
@@ -1063,6 +1125,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     state.tool = tool;
     state.penPts = [];
     state.brushPts = [];
+    state.satinBlockPts = [];
     if (tool !== 'measure') state.measureLine = null;
     for (const b of container.querySelectorAll('.vs-tool')) {
       b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
@@ -1094,7 +1157,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     renderOverlay();
   }
 
-  // ---- Interactive Canvas Pointer Handling (Move, Resize, Rotate, Node Drag, Pen, Brush, Measure) ----
+  // ---- Interactive Canvas Pointer Handling (Move, Resize, Rotate, Node Drag, Pen, Brush, Measure, Satin Block) ----
   function svgCoords(e) {
     const r = artboard.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * CANVAS_W, ((e.clientY - r.top) / r.height) * CANVAS_H];
@@ -1108,6 +1171,12 @@ export function mountVectorStudio(container, callbacks = {}) {
       state.measureLine = [[x, y], [x, y]];
       drag = {mode: 'measure'};
       artboard.setPointerCapture(e.pointerId);
+      renderOverlay();
+      return;
+    }
+
+    if (state.tool === 'satin_block') {
+      state.satinBlockPts.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
       renderOverlay();
       return;
     }
@@ -1237,7 +1306,41 @@ export function mountVectorStudio(container, callbacks = {}) {
 
   artboard.addEventListener('dblclick', () => {
     if (state.tool === 'pen' && state.penPts.length >= 3) finishPen(true);
+    if (state.tool === 'satin_block' && state.satinBlockPts.length >= 4) finishSatinBlock();
   });
+
+  function finishSatinBlock() {
+    const pts = state.satinBlockPts.slice();
+    const pairs = Math.floor(pts.length / 2);
+    if (pairs < 2) { state.satinBlockPts = []; renderOverlay(); return; }
+    const leftRail = [], rightRail = [];
+    for (let i = 0; i < pairs; i++) {
+      leftRail.push(pts[i * 2]);
+      rightRail.push(pts[i * 2 + 1]);
+    }
+    pushHistory();
+    const layer = {
+      id: uid('satinblk'),
+      name: 'Satin Block',
+      type: 'satin_block',
+      leftRail,
+      rightRail,
+      fill: '#c8ff00',
+      stroke: 'none',
+      strokeWidth: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: {...defaultStitch('satin', 0), underlay: 'center'},
+    };
+    state.layers.push(layer);
+    state.selectedId = layer.id;
+    state.satinBlockPts = [];
+    setTool('select');
+    renderAll();
+    toast('Created variable-width Satin Block');
+  }
 
   function finishPen(closed = true) {
     if (state.penPts.length < 2) { state.penPts = []; renderOverlay(); return; }
@@ -1443,6 +1546,10 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsStPull').oninput = e => updateStitch(s => { s.pullComp = +e.target.value / 10; q('#vsStPullV').textContent = `${s.pullComp.toFixed(1)}mm`; });
   q('#vsStInset').oninput = e => updateStitch(s => { s.insetMm = +e.target.value / 10; q('#vsStInsetV').textContent = `${s.insetMm >= 0 ? '+' : ''}${s.insetMm.toFixed(1)}mm`; });
   q('#vsStRound').oninput = e => updateStitch(s => { s.roundCornersMm = +e.target.value / 10; q('#vsStRoundV').textContent = `${s.roundCornersMm.toFixed(1)}mm`; });
+  q('#vsStFeather').oninput = e => updateStitch(s => { s.featherMm = +e.target.value / 10; q('#vsStFeatherV').textContent = `${s.featherMm.toFixed(1)}mm`; });
+  q('#vsStHand').oninput = e => updateStitch(s => { s.handStitch = +e.target.value; q('#vsStHandV').textContent = `${s.handStitch}%`; });
+  q('#vsLayerSearch').oninput = e => { state.layerSearch = e.target.value; renderLayersList(); };
+  q('#vsLayerFilter').onchange = e => { state.layerFilter = e.target.value; renderLayersList(); };
   q('#vsStSplit').onchange = e => updateStitch(s => { s.splitSatin = e.target.checked; });
   q('#vsInsertBorder').onclick = () => {
     const l = getSelected(); if (!l) return;
@@ -1618,7 +1725,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
   };
 
   // Keyboard shortcuts when Vector Studio overlay is active
-  const TOOL_KEYS = {v: 'select', a: 'node', p: 'pen', b: 'brush', m: 'measure', r: 'rect', o: 'ellipse', s: 'star', h: 'shield', t: 'text'};
+  const TOOL_KEYS = {v: 'select', a: 'node', p: 'pen', k: 'satin_block', b: 'brush', m: 'measure', r: 'rect', o: 'ellipse', s: 'star', h: 'shield', t: 'text'};
   window.addEventListener('keydown', e => {
     if (container.hidden) return;
     const tag = document.activeElement?.tagName;
@@ -1627,8 +1734,13 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     const k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k === 'd') { e.preventDefault(); q('#vsDup').click(); return; }
+    if (k === 'enter') {
+      if (state.tool === 'satin_block' && state.satinBlockPts.length >= 4) { e.preventDefault(); finishSatinBlock(); return; }
+      if (state.tool === 'pen' && state.penPts.length >= 2) { e.preventDefault(); finishPen(state.penPts.length >= 3); return; }
+    }
     if (k === 'escape') {
       if (state.simPlaying) { stopSim(); }
+      else if (state.satinBlockPts.length) { state.satinBlockPts = []; renderOverlay(); }
       else if (state.penPts.length) { state.penPts = []; renderOverlay(); }
       else if (state.measureLine) { state.measureLine = null; renderOverlay(); }
       else if (state.tool !== 'select') { setTool('select'); }

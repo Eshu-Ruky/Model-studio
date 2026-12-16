@@ -19,6 +19,8 @@ import {
   offsetRing,
   roundRingCorners,
   optimizeRunsOrder,
+  generateSatinBlockStitches,
+  applyStitchEffects,
 } from '../src/vector/stitch.mjs';
 import {buildStandaloneSvg, serializeVectorProject, parseVectorProject} from '../src/vector/studio.mjs';
 
@@ -273,5 +275,36 @@ test('parseDST and parsePES round-trip exported binary machine files into playab
   const pesReplan = buildStitchPlan(pesParsed.layers);
   assert.equal(pesReplan.blocks.length, 2);
 });
+
+test('Phase 3 Satin Blocks (dual-rail variable-width) and Feathering / Hand Stitch effects', () => {
+  const leftRail = [[100, 120], [180, 140], [260, 110]];
+  const rightRail = [[100, 170], [180, 220], [260, 160]];
+  const directRuns = generateSatinBlockStitches(leftRail, rightRail, {spacing: 2.2, pullCompPx: 1.5, splitMaxPx: 30, underlay: 'center'});
+  assert.ok(directRuns.length >= 2, 'should include center underlay + main satin column');
+
+  const sbLayer = {
+    id: 'sb1',
+    type: 'satin_block',
+    leftRail,
+    rightRail,
+    fill: '#c8ff00',
+    visible: true,
+    stitch: {mode: 'satin', density: 4.5, pullComp: 0.3, splitSatin: true, splitMaxMm: 6.0, underlay: 'contour', featherMm: 1.5, handStitch: 40},
+  };
+  const plan = buildStitchPlan([sbLayer]);
+  assert.equal(plan.blocks.length, 1);
+  assert.equal(plan.blocks[0].mode, 'satin_block');
+  assert.ok(plan.totalStitches > 60, `expected >60 stitches for satin_block, got ${plan.totalStitches}`);
+
+  const svg = buildStandaloneSvg([sbLayer]);
+  assert.ok(svg.includes('<polygon points='), 'satin_block should emit closed SVG polygon');
+
+  const raw = [[[100, 100], [150, 100], [200, 100]]];
+  const effected = applyStitchEffects(raw, {featherPx: 10, handStitch: 0.8});
+  assert.ok(effected[0][0][0] < 100, 'feathering should extend start point outward');
+  assert.ok(effected[0][2][0] > 200, 'feathering should extend end point outward');
+  assert.notEqual(effected[0][1][1], 100, 'handStitch should jitter interior needle points');
+});
+
 
 

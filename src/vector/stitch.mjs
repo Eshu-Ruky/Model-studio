@@ -475,6 +475,122 @@ export function optimizeRunsOrder(runs, {centerOut = false, cx = 256, cy = 256} 
 }
 
 /**
+ * Generate variable-width, variable-angle Satin Block stitches between two rails (leftRail & rightRail).
+ * Mirrors Ember's flagship Satin Blocks tool (point, counterpoint, point, counterpoint...).
+ */
+export function generateSatinBlockStitches(
+  leftRail,
+  rightRail,
+  {spacing = 2.0, pullCompPx = 0, splitMaxPx = 0, underlay = 'none', stitchLen = 8} = {},
+) {
+  const n = Math.min(leftRail?.length || 0, rightRail?.length || 0);
+  if (n < 2) return [];
+  const step = Math.max(1.2, spacing);
+  const runs = [];
+
+  // Optional stabilizing underlay along the satin block
+  if (underlay === 'center') {
+    const mid = [];
+    for (let i = 0; i < n; i++) {
+      mid.push([(leftRail[i][0] + rightRail[i][0]) * 0.5, (leftRail[i][1] + rightRail[i][1]) * 0.5]);
+    }
+    runs.push(...generateRunningStitches([mid], {stitchLen, closed: false}));
+  } else if (underlay === 'contour' || underlay === 'edge') {
+    runs.push(...generateRunningStitches([leftRail, rightRail], {stitchLen, closed: false}));
+  } else if (underlay === 'zigzag') {
+    const zig = [];
+    for (let i = 0; i < n; i++) {
+      const a = leftRail[i], b = rightRail[i];
+      const mx = (a[0] + b[0]) * 0.5, my = (a[1] + b[1]) * 0.5;
+      const p = i % 2 === 0 ? [mx + (a[0] - mx) * 0.65, my + (a[1] - my) * 0.65] : [mx + (b[0] - mx) * 0.65, my + (b[1] - my) * 0.65];
+      zig.push(p);
+    }
+    if (zig.length >= 2) runs.push(zig);
+  }
+
+  const pts = [];
+  let rowIdx = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const l0 = leftRail[i], l1 = leftRail[i + 1];
+    const r0 = rightRail[i], r1 = rightRail[i + 1];
+    const segLen = Math.max(Math.hypot(l1[0] - l0[0], l1[1] - l0[1]), Math.hypot(r1[0] - r0[0], r1[1] - r0[1]));
+    if (segLen < 0.2) continue;
+    const steps = Math.max(1, Math.round(segLen / step));
+    for (let s = 0; s <= steps; s++) {
+      if (i > 0 && s === 0) continue;
+      const t = s / steps;
+      let lx = l0[0] + (l1[0] - l0[0]) * t;
+      let ly = l0[1] + (l1[1] - l0[1]) * t;
+      let rx = r0[0] + (r1[0] - r0[0]) * t;
+      let ry = r0[1] + (r1[1] - r0[1]) * t;
+      const dx = rx - lx, dy = ry - ly;
+      const w = Math.hypot(dx, dy);
+      if (w > 0.2 && pullCompPx > 0.05) {
+        const ux = dx / w, uy = dy / w;
+        lx -= ux * pullCompPx; ly -= uy * pullCompPx;
+        rx += ux * pullCompPx; ry += uy * pullCompPx;
+      }
+      const span = Math.hypot(rx - lx, ry - ly);
+      const splits = (splitMaxPx > 0 && span > splitMaxPx) ? Math.ceil(span / splitMaxPx) : 1;
+      const stagger = ((rowIdx % 4) - 1.5) * 0.12;
+      const forward = (rowIdx % 2) === 0;
+      const ax = forward ? lx : rx, ay = forward ? ly : ry;
+      const bx = forward ? rx : lx, by = forward ? ry : ly;
+      pts.push([ax, ay]);
+      for (let k = 1; k < splits; k++) {
+        const frac = Math.max(0.15, Math.min(0.85, (k / splits) + stagger));
+        pts.push([ax + (bx - ax) * frac, ay + (by - ay) * frac]);
+      }
+      pts.push([bx, by]);
+      rowIdx++;
+    }
+  }
+  if (pts.length >= 2) runs.push(pts);
+  return runs;
+}
+
+function hash01(i, j) {
+  const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/**
+ * Apply Ember-style Stitch Effects: Feathering (softened ragged edges) and Hand Stitch (organic jitter).
+ */
+export function applyStitchEffects(runs, {featherPx = 0, handStitch = 0} = {}) {
+  if ((!featherPx || featherPx < 0.1) && (!handStitch || handStitch < 0.02)) return runs;
+  const jitter = Math.max(0, Math.min(1, handStitch)) * 2.4;
+  return runs.map((run, rIdx) => {
+    if (run.length < 2) return run;
+    const out = run.map(([x, y], pIdx) => {
+      let nx = x, ny = y;
+      if (jitter > 0.01 && pIdx > 0 && pIdx < run.length - 1) {
+        nx += (hash01(rIdx + 1, pIdx * 3 + 1) - 0.5) * jitter;
+        ny += (hash01(rIdx + 1, pIdx * 3 + 2) - 0.5) * jitter;
+      }
+      return [nx, ny];
+    });
+    if (featherPx >= 0.1) {
+      // Extend start and end of each run outward along its tangent by a pseudo-random feather distance
+      const [x0, y0] = out[0], [x1, y1] = out[1];
+      const l0 = Math.hypot(x1 - x0, y1 - y0);
+      if (l0 > 0.2) {
+        const ext = hash01(rIdx + 7, 1) * featherPx;
+        out[0] = [x0 - ((x1 - x0) / l0) * ext, y0 - ((y1 - y0) / l0) * ext];
+      }
+      const last = out.length - 1;
+      const [xa, ya] = out[last - 1], [xb, yb] = out[last];
+      const l1 = Math.hypot(xb - xa, yb - ya);
+      if (l1 > 0.2) {
+        const ext = hash01(rIdx + 13, 2) * featherPx;
+        out[last] = [xb + ((xb - xa) / l1) * ext, yb + ((yb - ya) / l1) * ext];
+      }
+    }
+    return out;
+  });
+}
+
+/**
  * Build a complete embroidery stitch plan for an array of vector layers.
  * Returns { blocks: [{ layerId, color, mode, sheen, runs, stitchCount }], totalStitches, colorChanges, trims, estMinutes, boundsMm }
  */
@@ -529,6 +645,60 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
 
     const st = layer.stitch || {mode: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'};
     if (st.mode === 'none') continue;
+
+    // Satin Block (point / counterpoint dual-rail variable-width satin column)
+    if (layer.type === 'satin_block' && Array.isArray(layer.leftRail) && Array.isArray(layer.rightRail)) {
+      const tx = layer.tx || 0, ty = layer.ty || 0;
+      const sx = layer.scaleX ?? 1, sy = layer.scaleY ?? 1;
+      const rot = ((layer.rotation || 0) * Math.PI) / 180;
+      const cos = Math.cos(rot), sin = Math.sin(rot);
+      let bMinX = Infinity, bMaxX = -Infinity, bMinY = Infinity, bMaxY = -Infinity;
+      for (const [x, y] of [...layer.leftRail, ...layer.rightRail]) {
+        if (x < bMinX) bMinX = x; if (x > bMaxX) bMaxX = x;
+        if (y < bMinY) bMinY = y; if (y > bMaxY) bMaxY = y;
+      }
+      const ox = (bMinX + bMaxX) * 0.5, oy = (bMinY + bMaxY) * 0.5;
+      const xf = ([x, y]) => {
+        if (tx === 0 && ty === 0 && sx === 1 && sy === 1 && rot === 0) return [x, y];
+        const lx = (x - ox) * sx, ly = (y - oy) * sy;
+        return [ox + lx * cos - ly * sin + tx, oy + lx * sin + ly * cos + ty];
+      };
+      const spacing = Math.max(1.2, (pxPerMm / Math.max(1.0, st.density || 4.5)) * 0.72);
+      const pullCompPx = Math.max(0, Number(st.pullComp) || 0) * pxPerMm;
+      const splitMaxPx = st.splitSatin ? Math.max(3.0, (Number(st.splitMaxMm) || 7.0) * pxPerMm * 0.45) : 0;
+      const stitchPx = Math.max(3.0, (st.stitchLength || 4.0) * pxPerMm * 0.55);
+      let runs = generateSatinBlockStitches(layer.leftRail.map(xf), layer.rightRail.map(xf), {
+        spacing,
+        pullCompPx,
+        splitMaxPx,
+        underlay: st.underlay || 'none',
+        stitchLen: stitchPx,
+      });
+      runs = applyStitchEffects(runs, {
+        featherPx: Math.max(0, Number(st.featherMm) || 0) * pxPerMm,
+        handStitch: Math.max(0, Number(st.handStitch) || 0) / 100,
+      });
+      let count = 0;
+      for (const run of runs) {
+        count += Math.max(0, run.length - 1);
+        for (const [x, y] of run) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+      if (count > 0) {
+        totalStitches += count;
+        blocks.push({
+          layerId: layer.id,
+          color: layer.fill && layer.fill !== 'none' ? layer.fill : (layer.stroke || '#c8ff00'),
+          mode: 'satin_block',
+          sheen: st.sheen || 'rayon',
+          runs,
+          stitchCount: count,
+        });
+      }
+      continue;
+    }
 
     let rings = layerToPolygons(layer);
     if (!rings.length) continue;
@@ -601,6 +771,11 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
       const r2 = generateTatamiStitches(fillRings, {angle: 135, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
       runs = runs.concat(r1, r2);
     }
+
+    runs = applyStitchEffects(runs, {
+      featherPx: Math.max(0, Number(st.featherMm) || 0) * pxPerMm,
+      handStitch: Math.max(0, Number(st.handStitch) || 0) / 100,
+    });
 
     if (autoRoute && runs.length > 1) {
       runs = optimizeRunsOrder(runs, {centerOut: centerOutCap});
