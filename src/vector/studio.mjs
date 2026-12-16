@@ -260,6 +260,10 @@ export function mountVectorStudio(container, callbacks = {}) {
     sourceImage: null, // { dataUrl, width, height, name }
     traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 1.35, minArea: 18, removeBg: true, bgTolerance: 28},
     applySlot: 'front',
+    hoopMm: 70, // 70mm standard New Era front crown embroidery width (55mm side, 95mm oversized)
+    simPlaying: false,
+    simFrac: 1,
+    simRaf: 0,
     penPts: [],
     brushPts: [],
     stitchPlan: null,
@@ -422,6 +426,19 @@ export function mountVectorStudio(container, callbacks = {}) {
             <div><small>RUN TIME</small><b id="vsStatTime">0.0m</b></div>
           </div>
           <div class="vs-thread-list" id="vsThreadList"></div>
+          <div class="vs-sim-bar" id="vsSimBar">
+            <button type="button" class="btn vs-xs" id="vsSimPlay" title="Play live stitch-out simulator">▶</button>
+            <input type="range" id="vsSimScrub" min="0" max="100" value="100" aria-label="Stitch playback progress">
+            <b id="vsSimPct">100%</b>
+          </div>
+          <div class="vs-row">
+            <span>Hoop</span>
+            <select id="vsHoopMm" class="vs-select" style="flex:1" title="Physical embroidery width for stitch density & .DST export">
+              <option value="55">55mm · Side Patch</option>
+              <option value="70" selected>70mm · Front Crown</option>
+              <option value="95">95mm · Oversized Crown</option>
+            </select>
+          </div>
           <div class="vs-row">
             <span>Pattern</span>
             <select id="vsStMode" class="vs-select" style="flex:1">
@@ -527,8 +544,62 @@ export function mountVectorStudio(container, callbacks = {}) {
     svgEl.style.opacity = state.viewMode === 'stitch' ? '0' : '1';
   }
 
+  function drawStitchCanvasOnly() {
+    if (!state.stitchPlan) return;
+    if (state.viewMode === 'vector') {
+      stitchCanvas.style.opacity = '0';
+      return;
+    }
+    stitchCanvas.style.opacity = state.viewMode === 'split' ? '0.94' : '1';
+    const maxS = state.simFrac < 0.999
+      ? Math.max(1, Math.round(state.stitchPlan.totalStitches * state.simFrac))
+      : Infinity;
+    renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: true, threadWidth: 1.75, maxStitches: maxS});
+    // Render embroidered text layers (straight or curved arc) above underlying fill stitches
+    if (state.simFrac >= 0.999) {
+      for (const l of state.layers) {
+        if (l.visible === false || l.type !== 'text') continue;
+        const b = layerBounds(l);
+        const txt = l.text || '';
+        stitchCtx.save();
+        stitchCtx.translate(b.cx, b.cy);
+        stitchCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
+        stitchCtx.scale(l.scaleX ?? 1, l.scaleY ?? 1);
+        stitchCtx.font = `${l.italic ? 'italic ' : ''}${l.bold ? '800' : '600'} ${l.fontSize || 40}px ${l.fontFamily || 'Barlow Condensed, sans-serif'}`;
+        stitchCtx.textAlign = 'center';
+        stitchCtx.textBaseline = 'middle';
+        stitchCtx.shadowColor = 'rgba(0,0,0,0.45)';
+        stitchCtx.shadowBlur = 2;
+        stitchCtx.shadowOffsetY = 1.5;
+        stitchCtx.fillStyle = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
+        const curve = l.curve || 0;
+        if (Math.abs(curve) >= 5 && txt.length > 1) {
+          const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
+          const dir = curve > 0 ? 1 : -1;
+          const widths = [...txt].map(ch => stitchCtx.measureText(ch).width + (l.letterSpacing || 2));
+          const totalW = widths.reduce((a, v) => a + v, 0);
+          let cur = -totalW * 0.5;
+          for (let i = 0; i < txt.length; i++) {
+            const cw = widths[i];
+            const ang = ((cur + cw * 0.5) / r) * dir;
+            stitchCtx.save();
+            stitchCtx.translate(0, r * dir);
+            stitchCtx.rotate(ang);
+            stitchCtx.fillText(txt[i], 0, -r * dir);
+            stitchCtx.restore();
+            cur += cw;
+          }
+        } else {
+          stitchCtx.fillText(txt, 0, 0);
+        }
+        stitchCtx.restore();
+      }
+    }
+  }
+
   function renderStitches() {
-    state.stitchPlan = buildStitchPlan(state.layers);
+    const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
+    state.stitchPlan = buildStitchPlan(state.layers, pxPerMm);
     q('#vsStatCount').textContent = state.stitchPlan.totalStitches.toLocaleString();
     q('#vsStatColors').textContent = String(state.stitchPlan.blocks.length);
     q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m`;
@@ -540,51 +611,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         `<span class="vs-thread-chip"><i style="background:${escXml(b.color)}"></i>${b.stitchCount.toLocaleString()}</span>`
       ).join('');
     }
-
-    if (state.viewMode === 'vector') {
-      stitchCanvas.style.opacity = '0';
-      return;
-    }
-    stitchCanvas.style.opacity = state.viewMode === 'split' ? '0.94' : '1';
-    renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: true, threadWidth: 1.75});
-    // Render embroidered text layers (straight or curved arc) above underlying fill stitches
-    for (const l of state.layers) {
-      if (l.visible === false || l.type !== 'text') continue;
-      const b = layerBounds(l);
-      const txt = l.text || '';
-      stitchCtx.save();
-      stitchCtx.translate(b.cx, b.cy);
-      stitchCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
-      stitchCtx.scale(l.scaleX ?? 1, l.scaleY ?? 1);
-      stitchCtx.font = `${l.italic ? 'italic ' : ''}${l.bold ? '800' : '600'} ${l.fontSize || 40}px ${l.fontFamily || 'Barlow Condensed, sans-serif'}`;
-      stitchCtx.textAlign = 'center';
-      stitchCtx.textBaseline = 'middle';
-      stitchCtx.shadowColor = 'rgba(0,0,0,0.45)';
-      stitchCtx.shadowBlur = 2;
-      stitchCtx.shadowOffsetY = 1.5;
-      stitchCtx.fillStyle = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
-      const curve = l.curve || 0;
-      if (Math.abs(curve) >= 5 && txt.length > 1) {
-        const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
-        const dir = curve > 0 ? 1 : -1;
-        const widths = [...txt].map(ch => stitchCtx.measureText(ch).width + (l.letterSpacing || 2));
-        const totalW = widths.reduce((a, v) => a + v, 0);
-        let cur = -totalW * 0.5;
-        for (let i = 0; i < txt.length; i++) {
-          const cw = widths[i];
-          const ang = ((cur + cw * 0.5) / r) * dir;
-          stitchCtx.save();
-          stitchCtx.translate(0, r * dir);
-          stitchCtx.rotate(ang);
-          stitchCtx.fillText(txt[i], 0, -r * dir);
-          stitchCtx.restore();
-          cur += cw;
-        }
-      } else {
-        stitchCtx.fillText(txt, 0, 0);
-      }
-      stitchCtx.restore();
-    }
+    drawStitchCanvasOnly();
   }
 
   function renderOverlay() {
@@ -644,15 +671,22 @@ export function mountVectorStudio(container, callbacks = {}) {
       const stLabel = l.stitch?.mode && l.stitch.mode !== 'none' ? l.stitch.mode.replace('_', '+') : 'vec';
       row.innerHTML = `
         <span class="vs-l-dot" style="background:${l.fill && l.fill !== 'none' ? l.fill : (l.stroke || '#fff')}"></span>
-        <span class="vs-l-name">${escXml(l.name)}</span>
+        <span class="vs-l-name" title="Double-click to rename">${escXml(l.name)}</span>
         <span class="vs-l-badge">${escXml(stLabel)}</span>
         <button type="button" class="vs-l-btn" data-act="up" title="Move up">↑</button>
         <button type="button" class="vs-l-btn" data-act="dn" title="Move down">↓</button>
+        <button type="button" class="vs-l-btn" data-act="lock" title="${l.locked ? 'Unlock layer' : 'Lock layer'}">${l.locked ? '🔒' : '🔓'}</button>
         <button type="button" class="vs-l-btn" data-act="vis" title="Toggle visibility">${l.visible === false ? '○' : '●'}</button>
       `;
+      row.ondblclick = e => {
+        if (e.target.closest('button')) return;
+        const next = prompt('Rename layer:', l.name);
+        if (next && next.trim()) { pushHistory(); l.name = next.trim(); renderLayersList(); }
+      };
       row.onclick = e => {
         const act = e.target.closest('[data-act]')?.dataset.act;
         if (act === 'vis') { pushHistory(); l.visible = l.visible === false; renderAll(); return; }
+        if (act === 'lock') { pushHistory(); l.locked = !l.locked; renderLayersList(); return; }
         if (act === 'up' && i < state.layers.length - 1) {
           pushHistory();
           [state.layers[i], state.layers[i + 1]] = [state.layers[i + 1], state.layers[i]];
@@ -1126,6 +1160,48 @@ export function mountVectorStudio(container, callbacks = {}) {
     renderAll();
     toast('Applied stitch pattern to all layers');
   };
+  q('#vsHoopMm').onchange = e => {
+    state.hoopMm = Math.max(30, +e.target.value || 70);
+    renderStitches();
+    toast(`Hoop calibrated to ${state.hoopMm}mm width`);
+  };
+
+  function stopSim() {
+    state.simPlaying = false;
+    cancelAnimationFrame(state.simRaf);
+    q('#vsSimPlay').textContent = '▶';
+  }
+  function syncSimUI() {
+    const pct = Math.round(state.simFrac * 100);
+    q('#vsSimScrub').value = String(pct);
+    q('#vsSimPct').textContent = `${pct}%`;
+  }
+  function stepSim() {
+    if (!state.simPlaying) return;
+    state.simFrac = Math.min(1, state.simFrac + 0.012);
+    syncSimUI();
+    drawStitchCanvasOnly();
+    if (state.simFrac >= 1) { stopSim(); return; }
+    state.simRaf = requestAnimationFrame(stepSim);
+  }
+  q('#vsSimPlay').onclick = () => {
+    if (state.simPlaying) { stopSim(); return; }
+    if (state.viewMode === 'vector') {
+      state.viewMode = 'stitch';
+      for (const x of container.querySelectorAll('[data-view]')) x.setAttribute('aria-pressed', String(x.dataset.view === 'stitch'));
+      renderVectorSvg();
+    }
+    if (state.simFrac >= 0.999) state.simFrac = 0.02;
+    state.simPlaying = true;
+    q('#vsSimPlay').textContent = '⏸';
+    stepSim();
+  };
+  q('#vsSimScrub').oninput = e => {
+    stopSim();
+    state.simFrac = Math.max(0, Math.min(1, +e.target.value / 100));
+    syncSimUI();
+    drawStitchCanvasOnly();
+  };
 
   // Exports & Apply to 3D Cap
   q('#vsDlSvg').onclick = () => {
@@ -1134,11 +1210,12 @@ export function mountVectorStudio(container, callbacks = {}) {
     toast('Downloaded editable .SVG');
   };
   q('#vsDlDst').onclick = () => {
-    const plan = state.stitchPlan || buildStitchPlan(state.layers);
+    const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
+    const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
     if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
-    const dst = exportDST(plan, {label: 'CAP STUDIO'});
-    triggerDownload(new Blob([dst], {type: 'application/octet-stream'}), 'cap-studio-embroidery.dst');
-    toast(`Downloaded Tajima .DST (${plan.totalStitches.toLocaleString()} stitches)`);
+    const dst = exportDST(plan, {label: 'CAP STUDIO', pxPerMm});
+    triggerDownload(new Blob([dst], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.dst`);
+    toast(`Downloaded ${state.hoopMm}mm Tajima .DST (${plan.totalStitches.toLocaleString()} stitches)`);
   };
   q('#vsDlPng').onclick = async () => {
     const url = await renderToPngDataUrl(2048, state.viewMode !== 'vector');

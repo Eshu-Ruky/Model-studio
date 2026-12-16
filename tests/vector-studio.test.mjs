@@ -88,6 +88,9 @@ test('buildStitchPlan generates Tatami, Satin, Running, Tatami+Satin, and Cross 
   const withTatami = buildStitchPlan([{id: 'u2', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', underlay: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0}}]);
   assert.ok(withEdge.totalStitches > base.totalStitches, 'edge-run underlay should add stabilizing stitches');
   assert.ok(withTatami.totalStitches > base.totalStitches, 'tatami underlay should add stabilizing stitches');
+  const hoop55 = buildStitchPlan([{id: 'h55', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0}}], 512 / 55);
+  const hoop95 = buildStitchPlan([{id: 'h95', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0}}], 512 / 95);
+  assert.ok(hoop95.totalStitches > hoop55.totalStitches, 'larger 95mm hoop should generate more stitches than 55mm hoop at same lines/mm');
 });
 
 test('exportDST produces a valid Tajima .DST binary with 512-byte header and END marker', () => {

@@ -250,22 +250,39 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
 /**
  * Render realistic 3D-shaded embroidery stitches onto a 2D CanvasRenderingContext2D.
  */
-export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true, threadWidth = 1.65} = {}) {
+export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true, threadWidth = 1.65, maxStitches = Infinity} = {}) {
   if (clear) ctx.clearRect(0, 0, width, height);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
+  let drawn = 0;
+  let needlePos = null;
+
   for (const block of plan.blocks) {
+    if (drawn >= maxStitches) break;
     const baseColor = block.color || '#ffffff';
     const sheenAlpha = block.sheen === 'metallic' ? 0.45 : block.sheen === 'matte' ? 0.10 : 0.24;
+
+    // Slice runs up to remaining stitch budget
+    const segRuns = [];
+    for (const run of block.runs) {
+      if (drawn >= maxStitches) break;
+      if (run.length < 2) continue;
+      const segs = run.length - 1;
+      const take = Math.min(segs, maxStitches - drawn);
+      const sliced = take === segs ? run : run.slice(0, take + 1);
+      segRuns.push(sliced);
+      drawn += take;
+      needlePos = sliced[sliced.length - 1];
+    }
+    if (!segRuns.length) continue;
 
     // 1. Subtle stitch shadow for raised embroidery depth
     ctx.save();
     ctx.strokeStyle = 'rgba(0,0,0,0.34)';
     ctx.lineWidth = threadWidth * 1.25;
     ctx.beginPath();
-    for (const run of block.runs) {
-      if (run.length < 2) continue;
+    for (const run of segRuns) {
       ctx.moveTo(run[0][0] + 0.7, run[0][1] + 0.9);
       for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0] + 0.7, run[i][1] + 0.9);
     }
@@ -277,8 +294,7 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
     ctx.strokeStyle = baseColor;
     ctx.lineWidth = threadWidth;
     ctx.beginPath();
-    for (const run of block.runs) {
-      if (run.length < 2) continue;
+    for (const run of segRuns) {
       ctx.moveTo(run[0][0], run[0][1]);
       for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
     }
@@ -290,7 +306,7 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
     ctx.strokeStyle = `rgba(255,255,255,${sheenAlpha})`;
     ctx.lineWidth = Math.max(0.55, threadWidth * 0.38);
     ctx.beginPath();
-    for (const run of block.runs) {
+    for (const run of segRuns) {
       for (let i = 0; i + 1 < run.length; i++) {
         const [x0, y0] = run[i], [x1, y1] = run[i + 1];
         const mx0 = x0 + (x1 - x0) * 0.22, my0 = y0 + (y1 - y0) * 0.22;
@@ -299,6 +315,19 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
         ctx.lineTo(mx1 - 0.25, my1 - 0.35);
       }
     }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw live needle crosshair during stitch-out playback
+  if (Number.isFinite(maxStitches) && maxStitches < plan.totalStitches && needlePos) {
+    ctx.save();
+    ctx.strokeStyle = '#c8ff00';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(needlePos[0], needlePos[1], 6, 0, Math.PI * 2);
+    ctx.moveTo(needlePos[0] - 10, needlePos[1]); ctx.lineTo(needlePos[0] + 10, needlePos[1]);
+    ctx.moveTo(needlePos[0], needlePos[1] - 10); ctx.lineTo(needlePos[0], needlePos[1] + 10);
     ctx.stroke();
     ctx.restore();
   }
