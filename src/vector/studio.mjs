@@ -320,12 +320,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     selectedId: initialLayers[0]?.id || null,
     tool: 'select', // select | node | pen | brush | rect | ellipse | star | shield | text
     viewMode: 'split', // vector | stitch | split
+    embroideryStyle: 'flat', // flat | puff
     zoom: 1,
     showGrid: true,
     history: [],
     future: [],
     sourceImage: null, // { dataUrl, width, height, name }
-    traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 1.35, minArea: 18, removeBg: true, bgTolerance: 28},
+    traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 0.75, minArea: 10, removeBg: true, bgTolerance: 28},
     applySlot: 'front',
     hoopMm: initialHoop, // 70mm standard New Era front crown embroidery width (55mm side, 95mm oversized)
     unit: 'mm', // mm | in
@@ -364,6 +365,10 @@ export function mountVectorStudio(container, callbacks = {}) {
           <button type="button" data-view="vector">Vector</button>
           <button type="button" data-view="split" aria-pressed="true">Split</button>
           <button type="button" data-view="stitch">Stitch</button>
+        </div>
+        <div class="vs-seg" role="group" aria-label="Embroidery relief style">
+          <button type="button" data-emb-style="flat" aria-pressed="true" title="Flat stitched embroidery patch">Flat</button>
+          <button type="button" data-emb-style="puff" aria-pressed="false" title="Raised 3D Puff Foam embroidery">3D Puff</button>
         </div>
         <div class="vs-mini-group">
           <button type="button" class="btn vs-icon-btn" id="vsUndo" title="Undo (Ctrl+Z)" disabled>↶</button>
@@ -425,7 +430,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         <div class="vs-mode-hint" id="vsModeHint" hidden></div>
         <div class="vs-artboard" id="vsArtboard">
           <svg id="vsSvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
-          <canvas id="vsStitchCanvas" width="${CANVAS_W}" height="${CANVAS_H}"></canvas>
+          <canvas id="vsStitchCanvas" width="${CANVAS_W * 2}" height="${CANVAS_H * 2}"></canvas>
           <svg id="vsOverlaySvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
         </div>
         <div class="vs-statusbar" id="vsStatus">
@@ -440,7 +445,7 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div id="vsTraceControls" hidden>
             <div class="vs-row"><span>Colors</span><input type="range" id="vsTrColors" min="2" max="16" value="6"><b id="vsTrColorsV">6</b></div>
             <div class="vs-row"><span>Smooth</span><input type="range" id="vsTrSmooth" min="0" max="100" value="65"><b id="vsTrSmoothV">65%</b></div>
-            <div class="vs-row"><span>Detail</span><input type="range" id="vsTrSimp" min="5" max="40" value="14"><b id="vsTrSimpV">1.4</b></div>
+            <div class="vs-row"><span>Detail</span><input type="range" id="vsTrSimp" min="3" max="30" value="8"><b id="vsTrSimpV">0.8</b></div>
             <div class="vs-row">
               <label class="vs-chk"><input type="checkbox" id="vsTrBg" checked> Remove background</label>
               <input type="range" id="vsTrTol" min="5" max="80" value="28" style="width:72px" title="Background tolerance">
@@ -681,7 +686,7 @@ export function mountVectorStudio(container, callbacks = {}) {
 
   function renderVectorSvg() {
     svgEl.innerHTML = state.layers.map(layerToSvgElementString).filter(Boolean).join('');
-    svgEl.style.opacity = state.viewMode === 'stitch' ? '0' : '1';
+    svgEl.style.opacity = state.viewMode === 'stitch' ? '0' : state.viewMode === 'split' ? '0.28' : '1';
   }
 
   function drawStitchCanvasOnly() {
@@ -690,16 +695,19 @@ export function mountVectorStudio(container, callbacks = {}) {
       stitchCanvas.style.opacity = '0';
       return;
     }
-    stitchCanvas.style.opacity = state.viewMode === 'split' ? '0.94' : '1';
+    stitchCanvas.style.opacity = '1';
     const maxS = state.simFrac < 0.999
       ? Math.max(1, Math.round(state.stitchPlan.totalStitches * state.simFrac))
       : Infinity;
+    stitchCtx.save();
+    stitchCtx.setTransform(2, 0, 0, 2, 0, 0);
     renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {
       clear: true,
-      threadWidth: 1.75,
+      threadWidth: 1.68,
       maxStitches: maxS,
       showJumps: state.showJumps,
       showNeedlePoints: state.showNeedlePoints,
+      renderStyle: state.embroideryStyle,
     });
     // Render embroidered text layers (straight or curved arc) above underlying fill stitches
     if (state.simFrac >= 0.999) {
@@ -741,6 +749,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         stitchCtx.restore();
       }
     }
+    stitchCtx.restore();
   }
 
   function formatDims(boundsMm) {
@@ -1009,7 +1018,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   function runTrace() {
     if (!state.sourceImage?.img) return;
     const img = state.sourceImage.img;
-    const maxDim = 220; // crisp fast contour tracing mapped to 512x512 vector artboard
+    const maxDim = 384; // high-detail contour tracing mapped to 512x512 vector artboard
     const scale = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
     const w = Math.max(16, Math.round(img.naturalWidth * scale));
     const h = Math.max(16, Math.round(img.naturalHeight * scale));
@@ -1107,7 +1116,10 @@ export function mountVectorStudio(container, callbacks = {}) {
       try {
         const img = new Image();
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        ctx.save();
+        if (includeStitches && state.viewMode === 'split') ctx.globalAlpha = 0.28;
         ctx.drawImage(img, 0, 0, size, size);
+        ctx.restore();
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -1116,7 +1128,11 @@ export function mountVectorStudio(container, callbacks = {}) {
     if (includeStitches && state.stitchPlan) {
       ctx.save();
       ctx.scale(sc, sc);
-      renderStitchPlanToCanvas(ctx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: false, threadWidth: 1.75});
+      renderStitchPlanToCanvas(ctx, state.stitchPlan, CANVAS_W, CANVAS_H, {
+        clear: false,
+        threadWidth: 1.68,
+        renderStyle: state.embroideryStyle,
+      });
       ctx.restore();
     }
     return out.toDataURL('image/png');
@@ -1395,6 +1411,23 @@ export function mountVectorStudio(container, callbacks = {}) {
       renderAll();
     };
   }
+  const setEmbroideryStyle = style => {
+    state.embroideryStyle = style === 'puff' ? 'puff' : 'flat';
+    for (const x of container.querySelectorAll('[data-emb-style]')) {
+      x.setAttribute('aria-pressed', String(x.dataset.embStyle === state.embroideryStyle));
+    }
+    if (state.viewMode === 'vector') {
+      state.viewMode = 'split';
+      for (const x of container.querySelectorAll('[data-view]')) x.setAttribute('aria-pressed', String(x.dataset.view === 'split'));
+    }
+    renderAll();
+  };
+  for (const b of container.querySelectorAll('[data-emb-style]')) {
+    b.onclick = () => {
+      setEmbroideryStyle(b.dataset.embStyle);
+      toast(state.embroideryStyle === 'puff' ? '3D Puff Foam embroidery mode' : 'Flat stitched embroidery mode');
+    };
+  }
   q('#vsUndo').onclick = undo;
   q('#vsRedo').onclick = redo;
   q('#vsGridBtn').onclick = () => {
@@ -1564,7 +1597,7 @@ export function mountVectorStudio(container, callbacks = {}) {
       splitSatin: false,
       sheen: 'rayon',
     };
-    renderAll();
+    setEmbroideryStyle('puff');
     toast('Applied 3D Puff Foam cap embroidery preset');
   };
   q('#vsStMode').onchange = e => updateStitch(s => { s.mode = e.target.value; });
@@ -1777,7 +1810,12 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
   q('#vsSlotSel').onchange = e => { state.applySlot = e.target.value; };
   q('#vsApplyCap').onclick = async () => {
     const url = await renderToPngDataUrl(1024, state.viewMode !== 'vector');
-    callbacks.onApplyToCap?.(url, state.applySlot, state.sourceImage?.name ? `Vector: ${state.sourceImage.name}` : 'Vector Patch');
+    callbacks.onApplyToCap?.(
+      url,
+      state.applySlot,
+      state.sourceImage?.name ? `Vector: ${state.sourceImage.name}` : 'Vector Patch',
+      {embroideryStyle: state.embroideryStyle},
+    );
   };
 
   // Keyboard shortcuts when Vector Studio overlay is active

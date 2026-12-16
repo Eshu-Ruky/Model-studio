@@ -7,9 +7,11 @@ import {
   quantizeColors,
   traceImageData,
   polygonToSvgPath,
+  smoothPolygonPreserveCorners,
 } from '../src/vector/tracer.mjs';
 import {
   buildStitchPlan,
+  renderStitchPlanToCanvas,
   encodeDstRecord,
   exportDST,
   exportPES,
@@ -338,6 +340,51 @@ test('Phase 4 fills (brick, gradient, hexagon) and Melco .EXP / Janome .JEF bina
   assert.equal(dv.getUint32(24, true), 2, 'JEF header should record 2 colors');
   assert.deepEqual([...jef.subarray(jef.length - 2)], [0x80, 0x10], 'JEF must end with 0x80 0x10');
 });
+
+test('smoothPolygonPreserveCorners keeps sharp corners crisp while smoothing gentle curves', () => {
+  const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const kept = smoothPolygonPreserveCorners(square, 2);
+  assert.equal(kept.length, 4, '90-degree square corners should remain un-subdivided');
+
+  const octagon = Array.from({length: 8}, (_, i) => {
+    const a = (i / 8) * Math.PI * 2;
+    return [Math.cos(a) * 100, Math.sin(a) * 100];
+  });
+  const smoothed = smoothPolygonPreserveCorners(octagon, 1);
+  assert.ok(smoothed.length > octagon.length, 'gentle octagon vertices should be subdivided smoothly');
+});
+
+test('renderStitchPlanToCanvas renders distinct Flat and 3D Puff passes and UI exposes Flat/3D Puff switchers', () => {
+  const plan = buildStitchPlan([
+    {id: 'w', type: 'rect', x: 80, y: 80, w: 120, h: 120, fill: '#ffffff', visible: true, stitch: {mode: 'tatami_satin', angle: 0, density: 5.0}},
+  ]);
+  const makeMockCtx = () => {
+    const calls = {strokes: [], fills: [], shadowBlurs: []};
+    return {
+      calls,
+      lineCap: '', lineJoin: '', strokeStyle: '', fillStyle: '', lineWidth: 1,
+      shadowColor: '', shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0,
+      clearRect() {}, save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {},
+      stroke() { calls.strokes.push({style: this.strokeStyle, lw: this.lineWidth}); if (this.shadowBlur) calls.shadowBlurs.push(this.shadowBlur); },
+      fill() { calls.fills.push({style: this.fillStyle}); },
+    };
+  };
+  const flatCtx = makeMockCtx();
+  renderStitchPlanToCanvas(flatCtx, plan, 512, 512, {renderStyle: 'flat'});
+  const puffCtx = makeMockCtx();
+  renderStitchPlanToCanvas(puffCtx, plan, 512, 512, {renderStyle: 'puff'});
+
+  assert.ok(flatCtx.calls.strokes.some(s => s.style !== '#ffffff'), 'white thread must include non-pure-white shaded body/groove strokes');
+  assert.ok(flatCtx.calls.fills.length >= 1, 'needle-entry dimple pass should execute');
+  assert.ok(puffCtx.calls.strokes.length > flatCtx.calls.strokes.length, '3D Puff should add foam crown highlight pass');
+  assert.ok(Math.max(...puffCtx.calls.shadowBlurs) > Math.max(...flatCtx.calls.shadowBlurs), '3D Puff should cast deeper shadow than Flat');
+
+  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
+  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+  assert.ok(studioSrc.includes('data-emb-style="flat"') && studioSrc.includes('data-emb-style="puff"'), 'Vector Studio should expose Flat / 3D Puff toggle');
+  assert.ok(editorSrc.includes('data-emb-relief="flat"') && editorSrc.includes('data-emb-relief="puff"'), 'Cap logo slots should expose Flat / 3D Puff toggle');
+});
+
 
 
 

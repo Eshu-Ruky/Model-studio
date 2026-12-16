@@ -75,10 +75,17 @@ export function quantizeColors(rgba, width, height, colorCount = 6) {
   const k = Math.max(1, Math.min(16, colorCount | 0));
   const total = width * height;
   const samples = [];
-  const stride = Math.max(1, Math.floor(total / 8000));
+  const stride = Math.max(1, Math.floor(total / 10000));
   for (let i = 0; i < total; i += stride) {
     const p = i * 4;
-    if (rgba[p + 3] >= 128) samples.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
+    if (rgba[p + 3] >= 230) samples.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
+  }
+  if (samples.length < k) {
+    samples.length = 0;
+    for (let i = 0; i < total; i += stride) {
+      const p = i * 4;
+      if (rgba[p + 3] >= 128) samples.push([rgba[p], rgba[p + 1], rgba[p + 2]]);
+    }
   }
   if (!samples.length) return {palette: [], labels: new Int16Array(total).fill(-1)};
 
@@ -294,6 +301,49 @@ export function polygonToSvgPath(pts, smoothing = 0.5, scaleX = 1, scaleY = 1) {
 }
 
 /**
+ * Corner-preserving Chaikin subdivision for a closed polygon.
+ * Smooths gentle curves into fluid contours while keeping sharp corners (< ~108 deg) crisp.
+ */
+export function smoothPolygonPreserveCorners(pts, iterations = 1, cornerCosThreshold = 0.32) {
+  if (!Array.isArray(pts) || pts.length < 4 || iterations <= 0) return pts;
+  let curr = pts;
+  for (let iter = 0; iter < iterations; iter++) {
+    const n = curr.length;
+    if (n > 1400) break; // guard against excessive vertex growth
+    const next = [];
+    for (let i = 0; i < n; i++) {
+      const prev = curr[(i - 1 + n) % n];
+      const p = curr[i];
+      const nxt = curr[(i + 1) % n];
+      const v1x = p[0] - prev[0], v1y = p[1] - prev[1];
+      const v2x = nxt[0] - p[0], v2y = nxt[1] - p[1];
+      const l1 = Math.hypot(v1x, v1y) || 1;
+      const l2 = Math.hypot(v2x, v2y) || 1;
+      const cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+      if (cos < cornerCosThreshold) {
+        // Sharp corner: keep exact vertex
+        next.push(p);
+      } else {
+        // Smooth curve vertex: Chaikin quarter-points toward neighbors
+        next.push([p[0] * 0.75 + prev[0] * 0.25, p[1] * 0.75 + prev[1] * 0.25]);
+        next.push([p[0] * 0.75 + nxt[0] * 0.25, p[1] * 0.75 + nxt[1] * 0.25]);
+      }
+    }
+    curr = next;
+  }
+  return curr;
+}
+
+function polygonPerimeter(pts) {
+  let p = 0;
+  for (let i = 0, n = pts.length; i < n; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % n];
+    p += Math.hypot(x1 - x0, y1 - y0);
+  }
+  return p;
+}
+
+/**
  * Trace an RGBA ImageData-like object into editable vector layer objects.
  * Returns { width, height, palette, layers: [{ id, name, fill, stroke, strokeWidth, points, loops, d, area }] }
  */
@@ -301,8 +351,8 @@ export function traceImageData(imageData, options = {}) {
   const {
     colorCount = 6,
     smoothness = 0.65,
-    simplify = 1.35,
-    minArea = 16,
+    simplify = 0.75,
+    minArea = 10,
     removeBg = true,
     bgTolerance = 28,
     targetWidth = 512,
@@ -321,6 +371,10 @@ export function traceImageData(imageData, options = {}) {
   const ordered = [...palette].filter(p => p.count >= minArea).sort((a, b) => b.count - a.count);
   const scaleX = targetWidth / width;
   const scaleY = targetHeight / height;
+  const scaleAvg = (scaleX + scaleY) * 0.5;
+  const smoothIters = smoothness >= 0.45 ? 2 : smoothness > 0.12 ? 1 : 0;
+  // Contrasting commercial tatami angles so adjacent layers catch light differently
+  const angleCycle = [0, 90, 45, 135, 20, 110, 70, 160];
 
   const layers = [];
   let layerIdx = 1;
@@ -330,17 +384,36 @@ export function traceImageData(imageData, options = {}) {
     const rawLoops = extractBoundaryLoops(mask, width, height);
     const keptLoops = [];
     let totalArea = 0;
+    let totalPerim = 0;
     for (const loop of rawLoops) {
       const a = Math.abs(polygonArea(loop));
       if (a < minArea) continue;
       totalArea += a;
       const simp = simplifyClosedPolygon(loop, simplify);
-      keptLoops.push(simp);
+      const refined = smoothIters > 0 ? smoothPolygonPreserveCorners(simp, smoothIters) : simp;
+      totalPerim += polygonPerimeter(refined);
+      keptLoops.push(refined);
     }
     if (!keptLoops.length) continue;
 
     const d = keptLoops.map(l => polygonToSvgPath(l, smoothness, scaleX, scaleY)).join(' ');
     const scaledLoops = keptLoops.map(l => l.map(([x, y]) => [Number((x * scaleX).toFixed(2)), Number((y * scaleY).toFixed(2))]));
+    const areaScaled = Math.round(totalArea * scaleX * scaleY);
+    const perimScaled = totalPerim * scaleAvg;
+    const avgWidthPx = (2 * areaScaled) / Math.max(1, perimScaled);
+    const lum = (col.rgb[0] * 0.299 + col.rgb[1] * 0.587 + col.rgb[2] * 0.114) / 255;
+
+    // Auto-digitize: thin outlines/trim bands and dark outer patch silhouettes get crisp satin borders
+    const isOuterDarkBorder = ordered.length >= 3 && layerIdx === 1 && lum < 0.24;
+    const isThinBand = avgWidthPx < 11.5 && areaScaled < 48000;
+    const mode = (isOuterDarkBorder || isThinBand) ? 'tatami_satin' : 'tatami';
+    const satinWidth = isOuterDarkBorder
+      ? 2.8
+      : isThinBand
+        ? Number(Math.max(1.6, Math.min(3.2, avgWidthPx * 0.30)).toFixed(1))
+        : 2.8;
+    const angle = isOuterDarkBorder ? 45 : angleCycle[(layerIdx - 1) % angleCycle.length];
+
     layers.push({
       id: `trace_${layerIdx}`,
       name: `Color ${layerIdx} (${col.hex})`,
@@ -353,18 +426,19 @@ export function traceImageData(imageData, options = {}) {
       locked: false,
       d,
       loops: scaledLoops,
-      area: Math.round(totalArea * scaleX * scaleY),
+      area: areaScaled,
       tx: 0,
       ty: 0,
       scaleX: 1,
       scaleY: 1,
       rotation: 0,
       stitch: {
-        mode: 'tatami',
-        angle: (layerIdx * 45) % 180,
-        density: 4.5,
-        stitchLength: 4.0,
-        satinWidth: 3.5,
+        mode,
+        angle,
+        density: mode === 'tatami_satin' ? 5.2 : 5.0,
+        stitchLength: 3.6,
+        satinWidth,
+        underlay: isThinBand ? 'center' : 'edge',
         sheen: 'rayon',
       },
     });

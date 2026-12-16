@@ -736,6 +736,19 @@ body.lb-open #hudWrap{display:none}
   .vs-body{grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto}
   .vs-inspector{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:42vh}
 }
+@media(max-width:720px){
+  .vs-topbar{padding:6px 8px;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .vs-topbar::-webkit-scrollbar{display:none}
+  .vs-top-left,.vs-top-mid,.vs-top-right{flex-wrap:nowrap;flex:none;gap:4px}
+  .vs-title{display:none}
+  .vs-btn{min-height:28px;height:28px;padding:0 8px;font-size:11px;white-space:nowrap}
+  .vs-select{height:28px;font-size:11px;padding:0 5px}
+  .vs-seg button{min-height:24px;height:24px;padding:0 7px;font-size:11px;white-space:nowrap}
+  .vs-canvas-wrap{padding:44px 8px 40px;overflow:hidden}
+  .vs-artboard{width:min(512px,calc(100vw - 72px));height:min(512px,calc(100vw - 72px))}
+  .vs-backing-bar{top:8px;left:8px;right:8px;max-width:calc(100% - 16px);overflow-x:auto;padding:3px 7px;gap:4px}
+  .vs-statusbar{left:8px;right:8px;bottom:8px;max-width:calc(100% - 16px);font-size:10.5px;padding:4px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -2273,17 +2286,18 @@ async function openVector(imageUrl, imageName){
         toast,
         onClose: () => { closeVector(); setTab('design'); },
         getActiveCapLogoUrl: () => picks.front?.src || picks.side?.src || picks.back?.src || null,
-        onApplyToCap: (dataUrl, slot, label) => {
+        onApplyToCap: (dataUrl, slot, label, meta) => {
           if (!cap){ toast('Load a cap first to apply the patch'); return; }
           const s = SLOTS.includes(slot) ? slot : 'front';
-          picks[s] = {id: -1, src: dataUrl, label: label || 'Vector Patch'};
+          const embroideryStyle = meta?.embroideryStyle === 'puff' ? 'puff' : 'flat';
+          picks[s] = {id: -1, src: dataUrl, label: label || 'Vector Patch', embroideryStyle};
           loadedLogoTex.delete(dataUrl);
           recolor[s] = defaultRecolor();
           closeVector();
           setTab('logos');
           renderSlots();
           drawSlot(s);
-          toast(`Applied vector patch to ${s} slot`);
+          toast(`Applied ${embroideryStyle === 'puff' ? '3D Puff' : 'Flat'} patch to ${s} slot`);
         },
       });
     } catch (e){
@@ -2851,67 +2865,78 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
       L[i] = (rgba[p] * 0.299 + rgba[p + 1] * 0.587 + rgba[p + 2] * 0.114) / 255;
     }
   }
-  // 2-pass separable box blur on alpha to build puffy 3D satin dome bevel along every stroke edge
-  const B1 = new Float32Array(nw * nh), B2 = new Float32Array(nw * nh);
-  const R = 3;
-  for (let y = 0; y < nh; y++){
-    for (let x = 0; x < nw; x++){
-      let s = 0, c = 0;
-      for (let k = -R; k <= R; k++){ const xx = x + k; if (xx >= 0 && xx < nw){ s += A[y * nw + xx]; c++; } }
-      B1[y * nw + x] = s / c;
+  // 2-pass separable box blur on alpha for tight flat edge lift (R=2) and tall 3D Puff foam dome bevel (R=6)
+  const blurAlpha = radius => {
+    const tmp = new Float32Array(nw * nh), out = new Float32Array(nw * nh);
+    for (let y = 0; y < nh; y++){
+      for (let x = 0; x < nw; x++){
+        let s = 0, c = 0;
+        for (let k = -radius; k <= radius; k++){ const xx = x + k; if (xx >= 0 && xx < nw){ s += A[y * nw + xx]; c++; } }
+        tmp[y * nw + x] = s / c;
+      }
     }
-  }
-  for (let y = 0; y < nh; y++){
-    for (let x = 0; x < nw; x++){
-      let s = 0, c = 0;
-      for (let k = -R; k <= R; k++){ const yy = y + k; if (yy >= 0 && yy < nh){ s += B1[yy * nw + x]; c++; } }
-      B2[y * nw + x] = s / c;
+    for (let y = 0; y < nh; y++){
+      for (let x = 0; x < nw; x++){
+        let s = 0, c = 0;
+        for (let k = -radius; k <= radius; k++){ const yy = y + k; if (yy >= 0 && yy < nh){ s += tmp[yy * nw + x]; c++; } }
+        out[y * nw + x] = s / c;
+      }
     }
-  }
-  const H = new Float32Array(nw * nh);
-  for (let y = 0; y < nh; y++){
-    for (let x = 0; x < nw; x++){
-      const i = y * nw + x, a = A[i];
-      if (a <= 0.02){ H[i] = 0; continue; }
-      const dome = Math.pow(Math.min(1, B2[i] * 1.18), 0.65) * a;
-      // Directional parallel rayon satin/fill stitch ridges + subtle colour-region contour
-      const stitch = Math.sin((x * 0.82 + y * 0.57) * 2.35) * 0.14 + Math.sin((x * 0.57 - y * 0.82) * 0.9) * 0.04;
-      H[i] = dome * 0.88 + L[i] * 0.14 * a + stitch * a;
+    return out;
+  };
+  const BFlat = blurAlpha(2);
+  const BPuff = blurAlpha(6);
+
+  const makeNormalTex = (B, domePow, domeWeight, stitchAmp, slopeGain) => {
+    const H = new Float32Array(nw * nh);
+    for (let y = 0; y < nh; y++){
+      for (let x = 0; x < nw; x++){
+        const i = y * nw + x, a = A[i];
+        if (a <= 0.02){ H[i] = 0; continue; }
+        const dome = Math.pow(Math.min(1, B[i] * 1.18), domePow) * a;
+        // Directional parallel rayon satin/fill stitch ridges + subtle colour-region contour
+        const stitch = Math.sin((x * 0.82 + y * 0.57) * 2.35) * stitchAmp + Math.sin((x * 0.57 - y * 0.82) * 0.9) * (stitchAmp * 0.3);
+        H[i] = dome * domeWeight + L[i] * 0.14 * a + stitch * a;
+      }
     }
-  }
-  const px = new Uint8Array(nw * nh * 4);
-  for (let y = 0; y < nh; y++){
-    const ym = Math.max(0, y - 1), yp = Math.min(nh - 1, y + 1);
-    const dstRow = (nh - 1 - y) * nw; // bottom-up to match TextureLoader flipY
-    for (let x = 0; x < nw; x++){
-      const xm = Math.max(0, x - 1), xp = Math.min(nw - 1, x + 1);
-      const dx = (H[y * nw + xp] - H[y * nw + xm]) * 2.35;
-      const dy = (H[yp * nw + x] - H[ym * nw + x]) * 2.35;
-      const inv = 1 / Math.hypot(dx, dy, 1);
-      const di = (dstRow + x) * 4;
-      px[di]     = Math.round((-dx * inv * 0.5 + 0.5) * 255);
-      px[di + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);
-      px[di + 2] = Math.round((inv * 0.5 + 0.5) * 255);
-      px[di + 3] = 255;
+    const px = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++){
+      const ym = Math.max(0, y - 1), yp = Math.min(nh - 1, y + 1);
+      const dstRow = (nh - 1 - y) * nw; // bottom-up to match TextureLoader flipY
+      for (let x = 0; x < nw; x++){
+        const xm = Math.max(0, x - 1), xp = Math.min(nw - 1, x + 1);
+        const dx = (H[y * nw + xp] - H[y * nw + xm]) * slopeGain;
+        const dy = (H[yp * nw + x] - H[ym * nw + x]) * slopeGain;
+        const inv = 1 / Math.hypot(dx, dy, 1);
+        const di = (dstRow + x) * 4;
+        px[di]     = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+        px[di + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);
+        px[di + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        px[di + 3] = 255;
+      }
     }
-  }
-  const norm = new THREE.DataTexture(px, nw, nh, THREE.RGBAFormat);
-  norm.generateMipmaps = true;
-  norm.minFilter = THREE.LinearMipmapLinearFilter;
-  norm.magFilter = THREE.LinearFilter;
-  norm.needsUpdate = true;
+    const norm = new THREE.DataTexture(px, nw, nh, THREE.RGBAFormat);
+    norm.generateMipmaps = true;
+    norm.minFilter = THREE.LinearMipmapLinearFilter;
+    norm.magFilter = THREE.LinearFilter;
+    norm.needsUpdate = true;
+    return norm;
+  };
+
+  const normalFlat = makeNormalTex(BFlat, 0.45, 0.42, 0.16, 1.85);
+  const normalPuff = makeNormalTex(BPuff, 0.72, 1.15, 0.18, 3.10);
   const cov = opaque / Math.max(1, nw * nh);
   const stitches = Math.round((7800 + cov * 16500) / 50) * 50;
-  return {normal:norm, stitches};
+  return {normal: normalFlat, normalFlat, normalPuff, stitches};
 }
 function loadLogoTex(src){
   if (!logoTex.has(src)) logoTex.set(src, new Promise((ok, no) => new THREE.TextureLoader().load(src, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     const emb = buildEmbroideryNormal(cut.rgba, cut.alpha, w, h);
-    for (const x of [t, cut.mask, emb.normal]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
+    for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
     const palette = cut.rgba ? extractPalette(cut.rgba, cut.alpha) : [];
-    const entry = {map:t, mask:cut.mask, embNormal:emb.normal, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    const entry = {map:t, mask:cut.mask, embNormal:emb.normalFlat, embNormalFlat:emb.normalFlat, embNormalPuff:emb.normalPuff, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
     loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
@@ -2958,20 +2983,21 @@ function clearSlotDecals(slot){
 function placeSlotDecal(slot, t){
   clearSlotDecals(slot); if (!cap || !t) return;
   const spot = slotSpot(slot); if (!spot) return;
+  const isPuff = picks[slot]?.embroideryStyle === 'puff';
   const {w, h, d} = decalBoxSize(slot, cap.size, t.aspect, scale[slot]), sz = new THREE.Vector3(w, h, d);
   const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
   const map = slotColorMap(slot, t);
   const mat = new THREE.MeshStandardMaterial({
     map,
     alphaMap:t.mask,
-    normalMap:t.embNormal || null,
-    normalScale:new THREE.Vector2(1.45, 1.45),
+    normalMap:(isPuff ? t.embNormalPuff : t.embNormalFlat) || t.embNormal || null,
+    normalScale:isPuff ? new THREE.Vector2(2.45, 2.45) : new THREE.Vector2(1.05, 1.05),
     alphaTest:0.01,
     transparent:true,
     depthWrite:false,
     polygonOffset:true,
     polygonOffsetFactor:slot === 'back' ? -6 : slot === 'side' ? -5 : -4,
-    roughness:0.56,
+    roughness:isPuff ? 0.42 : 0.58,
     metalness:0.05,
   });
   let placed = 0;
@@ -3069,6 +3095,7 @@ function renderSlots(){
       <label class="f ctl"><span>Size</span><input type="range" min="0.5" max="1.5" step="0.05" value="${scale[slot]}" data-size><output>${fmtPct(scale[slot])}</output></label>
       <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
+      <div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle !== 'puff'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle === 'puff'}">3D Puff</button></div></div>
       ${renderRecolorHTML(slot, l)}
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
@@ -3098,6 +3125,15 @@ $('logoBody').addEventListener('click', e => {
   else if (e.target.closest('[data-rc-mode]')){
     const m = e.target.closest('[data-rc-mode]').dataset.rcMode;
     if (recolor[slot].mode !== m){ recordHistory(); recolor[slot].mode = m; renderSlots(); scheduleSlot(slot); }
+  } else if (e.target.closest('[data-emb-relief]')){
+    const style = e.target.closest('[data-emb-relief]').dataset.embRelief === 'puff' ? 'puff' : 'flat';
+    if (picks[slot] && picks[slot].embroideryStyle !== style){
+      recordHistory();
+      picks[slot] = {...picks[slot], embroideryStyle: style};
+      renderSlots();
+      scheduleSlot(slot);
+      toast(`${SLOT_TEXT[slot].name}: ${style === 'puff' ? '3D Puff' : 'Flat'} embroidery`);
+    }
   }
 });
 $('logoBody').addEventListener('input', e => {

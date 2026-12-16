@@ -749,9 +749,9 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
     } else if (st.mode === 'meander') {
       runs = runs.concat(generateMeanderStitches(fillRings, {spacing, stitchLen: stitchPx}));
     } else if (st.mode === 'satin') {
-      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed, pullCompPx, splitMaxPx}));
+      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(0.95, spacing * 0.62), closed, pullCompPx, splitMaxPx}));
     } else if (st.mode === 'faux_merrow') {
-      runs = runs.concat(generateFauxMerrowStitches(rings, {width: Math.max(satinPx * 1.25, 5), spacing: Math.max(1.2, spacing * 0.65), closed, pullCompPx}));
+      runs = runs.concat(generateFauxMerrowStitches(rings, {width: Math.max(satinPx * 1.25, 5), spacing: Math.max(0.95, spacing * 0.58), closed, pullCompPx}));
     } else if (st.mode === 'running') {
       runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx, closed}));
     } else if (st.mode === 'triple') {
@@ -770,7 +770,7 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
       runs = runs.concat(generateRopeStitches(rings, {width: satinPx, stitchLen: stitchPx, strands: 3, closed}));
     } else if (st.mode === 'tatami_satin') {
       const fillRuns = generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
-      const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.75), closed, pullCompPx, splitMaxPx});
+      const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(0.95, spacing * 0.62), closed, pullCompPx, splitMaxPx});
       runs = runs.concat(fillRuns, borderRuns);
     } else if (st.mode === 'cross') {
       const r1 = generateTatamiStitches(fillRings, {angle: 45, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
@@ -828,17 +828,35 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
 
 /**
  * Render realistic 3D-shaded embroidery stitches onto a 2D CanvasRenderingContext2D.
+ * Supports renderStyle: 'flat' (tight flat stitched patch) or 'puff' (raised 3D foam-backed puff embroidery).
  */
 export function renderStitchPlanToCanvas(
   ctx,
   plan,
   width,
   height,
-  {clear = true, threadWidth = 1.65, maxStitches = Infinity, showJumps = false, showNeedlePoints = false} = {},
+  {
+    clear = true,
+    threadWidth = 1.65,
+    maxStitches = Infinity,
+    showJumps = false,
+    showNeedlePoints = false,
+    renderStyle = 'flat',
+  } = {},
 ) {
   if (clear) ctx.clearRect(0, 0, width, height);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+
+  const isPuff = renderStyle === 'puff';
+  const tw = threadWidth * (isPuff ? 1.24 : 1.0);
+
+  const shadeColor = (rgb, factor) => {
+    const r = Math.max(0, Math.min(255, Math.round(rgb[0] * factor)));
+    const g = Math.max(0, Math.min(255, Math.round(rgb[1] * factor)));
+    const b = Math.max(0, Math.min(255, Math.round(rgb[2] * factor)));
+    return `rgb(${r},${g},${b})`;
+  };
 
   let drawn = 0;
   let needlePos = null;
@@ -849,7 +867,9 @@ export function renderStitchPlanToCanvas(
   for (const block of plan.blocks) {
     if (drawn >= maxStitches) break;
     const baseColor = block.color || '#ffffff';
-    const sheenAlpha = block.sheen === 'metallic' ? 0.45 : block.sheen === 'matte' ? 0.10 : 0.24;
+    const rgb = parseHexRgb(baseColor);
+    const lum = (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) / 255;
+    const baseSheen = block.sheen === 'metallic' ? 0.52 : block.sheen === 'matte' ? 0.12 : 0.30;
 
     // Slice runs up to remaining stitch budget
     const segRuns = [];
@@ -872,22 +892,25 @@ export function renderStitchPlanToCanvas(
     }
     if (!segRuns.length) continue;
 
-    // 1. Subtle stitch shadow for raised embroidery depth
-    ctx.save();
-    ctx.strokeStyle = 'rgba(0,0,0,0.34)';
-    ctx.lineWidth = threadWidth * 1.25;
-    ctx.beginPath();
-    for (const run of segRuns) {
-      ctx.moveTo(run[0][0] + 0.7, run[0][1] + 0.9);
-      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0] + 0.7, run[i][1] + 0.9);
-    }
-    ctx.stroke();
-    ctx.restore();
+    // Calibrate thread colors so pure white retains crisp row shadows/highlights and black shows silky sheen
+    const bodyFactor = lum > 0.85 ? 0.92 : lum < 0.12 ? 1.15 : 0.97;
+    const bodyColor = lum < 0.12
+      ? `rgb(${Math.min(255, rgb[0] + 10)},${Math.min(255, rgb[1] + 10)},${Math.min(255, rgb[2] + 12)})`
+      : shadeColor(rgb, bodyFactor);
+    const grooveColor = lum > 0.75
+      ? shadeColor(rgb, isPuff ? 0.62 : 0.70)
+      : lum < 0.15
+        ? 'rgba(0,0,0,0.88)'
+        : shadeColor(rgb, isPuff ? 0.44 : 0.54);
 
-    // 2. Main dyed thread body
+    // 1. Block-level contact shadow / ambient occlusion onto lower layers & backing
     ctx.save();
-    ctx.strokeStyle = baseColor;
-    ctx.lineWidth = threadWidth;
+    ctx.shadowColor = isPuff ? 'rgba(0,0,0,0.72)' : 'rgba(0,0,0,0.46)';
+    ctx.shadowBlur = isPuff ? 7.5 : 3.2;
+    ctx.shadowOffsetX = isPuff ? 1.8 : 0.8;
+    ctx.shadowOffsetY = isPuff ? 3.8 : 1.4;
+    ctx.strokeStyle = grooveColor;
+    ctx.lineWidth = tw * (isPuff ? 1.28 : 1.12);
     ctx.beginPath();
     for (const run of segRuns) {
       ctx.moveTo(run[0][0], run[0][1]);
@@ -896,22 +919,111 @@ export function renderStitchPlanToCanvas(
     ctx.stroke();
     ctx.restore();
 
-    // 3. Cylindrical thread highlight (gives silky rayon/metallic stitch sheen)
+    // 2. Per-stitch lower cylinder shadow & dyed thread body (interleaved per run so adjacent rows separate crisply!)
+    const shadowOffX = isPuff ? 0.55 : 0.32;
+    const shadowOffY = isPuff ? 0.85 : 0.48;
     ctx.save();
-    ctx.strokeStyle = `rgba(255,255,255,${sheenAlpha})`;
-    ctx.lineWidth = Math.max(0.55, threadWidth * 0.38);
+    for (const run of segRuns) {
+      // Lower groove shadow of this stitch row
+      ctx.strokeStyle = grooveColor;
+      ctx.lineWidth = tw * (isPuff ? 1.08 : 0.96);
+      ctx.beginPath();
+      ctx.moveTo(run[0][0] + shadowOffX, run[0][1] + shadowOffY);
+      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0] + shadowOffX, run[i][1] + shadowOffY);
+      ctx.stroke();
+
+      // Main dyed thread cylinder
+      ctx.strokeStyle = bodyColor;
+      ctx.lineWidth = tw * 0.88;
+      ctx.beginPath();
+      ctx.moveTo(run[0][0], run[0][1]);
+      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Anisotropic cylindrical specular sheen (peaks when thread runs perpendicular to upper-left studio key light)
+    const sheenStrong = Math.min(0.82, baseSheen * (isPuff ? 1.45 : 1.12) * (lum > 0.85 ? 1.65 : lum < 0.18 ? 1.05 : 1.15));
+    const sheenSoft = sheenStrong * 0.45;
+    const hlOffX = isPuff ? -0.38 : -0.22;
+    const hlOffY = isPuff ? -0.52 : -0.30;
+
+    ctx.save();
+    ctx.lineWidth = Math.max(0.5, tw * (isPuff ? 0.44 : 0.34));
+    // Bucket 1: high-sheen segments perpendicular to key light
+    ctx.strokeStyle = `rgba(255,255,255,${sheenStrong.toFixed(3)})`;
     ctx.beginPath();
     for (const run of segRuns) {
       for (let i = 0; i + 1 < run.length; i++) {
         const [x0, y0] = run[i], [x1, y1] = run[i + 1];
-        const mx0 = x0 + (x1 - x0) * 0.22, my0 = y0 + (y1 - y0) * 0.22;
-        const mx1 = x0 + (x1 - x0) * 0.78, my1 = y0 + (y1 - y0) * 0.78;
-        ctx.moveTo(mx0 - 0.25, my0 - 0.35);
-        ctx.lineTo(mx1 - 0.25, my1 - 0.35);
+        const dx = x1 - x0, dy = y1 - y0;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.8) continue;
+        // Key light from (-0.62, -0.78); perpendicular reflection factor
+        const aniso = Math.abs(dx * 0.78 - dy * 0.62) / len;
+        if (aniso < 0.52) continue;
+        const mx0 = x0 + dx * 0.16, my0 = y0 + dy * 0.16;
+        const mx1 = x0 + dx * 0.84, my1 = y0 + dy * 0.84;
+        ctx.moveTo(mx0 + hlOffX, my0 + hlOffY);
+        ctx.lineTo(mx1 + hlOffX, my1 + hlOffY);
+      }
+    }
+    ctx.stroke();
+
+    // Bucket 2: softer-sheen segments angled toward key light
+    ctx.strokeStyle = `rgba(255,255,255,${sheenSoft.toFixed(3)})`;
+    ctx.beginPath();
+    for (const run of segRuns) {
+      for (let i = 0; i + 1 < run.length; i++) {
+        const [x0, y0] = run[i], [x1, y1] = run[i + 1];
+        const dx = x1 - x0, dy = y1 - y0;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.8) continue;
+        const aniso = Math.abs(dx * 0.78 - dy * 0.62) / len;
+        if (aniso >= 0.52) continue;
+        const mx0 = x0 + dx * 0.18, my0 = y0 + dy * 0.18;
+        const mx1 = x0 + dx * 0.82, my1 = y0 + dy * 0.82;
+        ctx.moveTo(mx0 + hlOffX, my0 + hlOffY);
+        ctx.lineTo(mx1 + hlOffX, my1 + hlOffY);
       }
     }
     ctx.stroke();
     ctx.restore();
+
+    // 4. Needle-entry pinch dimples where thread dives into fabric (gives crisp woven tatami texture, especially on white!)
+    ctx.save();
+    const dimpleAlpha = lum > 0.75 ? (isPuff ? 0.30 : 0.24) : lum < 0.15 ? 0.42 : 0.28;
+    ctx.fillStyle = `rgba(0,0,0,${dimpleAlpha})`;
+    const dr = Math.max(0.55, tw * 0.34);
+    ctx.beginPath();
+    for (const run of segRuns) {
+      for (let i = 0; i < run.length; i++) {
+        const [px, py] = run[i];
+        ctx.moveTo(px + dr, py);
+        ctx.arc(px, py, dr, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+    ctx.restore();
+
+    // 5. 3D Puff Foam dome crown highlight pass (pillowy foam-backed volume)
+    if (isPuff) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.42, (lum > 0.8 ? 0.35 : 0.22)).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.7, tw * 0.28);
+      ctx.beginPath();
+      for (const run of segRuns) {
+        for (let i = 0; i + 1 < run.length; i++) {
+          const [x0, y0] = run[i], [x1, y1] = run[i + 1];
+          const mx0 = x0 + (x1 - x0) * 0.28, my0 = y0 + (y1 - y0) * 0.28;
+          const mx1 = x0 + (x1 - x0) * 0.72, my1 = y0 + (y1 - y0) * 0.72;
+          ctx.moveTo(mx0 - 0.55, my0 - 0.75);
+          ctx.lineTo(mx1 - 0.55, my1 - 0.75);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // Optional Ember-style Jump Lines overlay
