@@ -13,7 +13,7 @@ import {
   encodeDstRecord,
   exportDST,
 } from '../src/vector/stitch.mjs';
-import {buildStandaloneSvg} from '../src/vector/studio.mjs';
+import {buildStandaloneSvg, serializeVectorProject, parseVectorProject} from '../src/vector/studio.mjs';
 
 function makeSyntheticImage(w = 64, h = 64) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -141,4 +141,17 @@ test('editor wires #navVector, #vectorOverlay, Patch->Vector bridge, Showcase JS
   for (const f of ['tracer.mjs', 'stitch.mjs', 'studio.mjs']) {
     assert.ok(existsSync(new URL(`../src/vector/${f}`, import.meta.url)), `missing src/vector/${f}`);
   }
+});
+
+test('serializeVectorProject and parseVectorProject round-trip layers and hoopMm cleanly', () => {
+  const layers = [
+    {id: 'l1', name: 'Crest', type: 'shield', cx: 256, cy: 256, w: 200, h: 240, fill: '#1c2538', stitch: {mode: 'tatami_satin', underlay: 'edge', angle: 45}},
+  ];
+  const json = serializeVectorProject(layers, 95);
+  const parsed = parseVectorProject(json);
+  assert.equal(parsed.hoopMm, 95);
+  assert.equal(parsed.layers.length, 1);
+  assert.equal(parsed.layers[0].fill, '#1c2538');
+  assert.equal(parsed.layers[0].stitch.underlay, 'edge');
+  assert.throws(() => parseVectorProject('{"bad":true}'));
 });

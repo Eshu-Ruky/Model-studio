@@ -133,6 +133,23 @@ export function buildStandaloneSvg(layers, width = CANVAS_W, height = CANVAS_H) 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">\n  ${body}\n</svg>\n`;
 }
 
+export function serializeVectorProject(layers, hoopMm = 70) {
+  return JSON.stringify({
+    version: 1,
+    app: 'cap-studio-vector',
+    hoopMm: Math.max(30, Number(hoopMm) || 70),
+    layers: cloneLayers(Array.isArray(layers) ? layers : []),
+  }, null, 2);
+}
+
+export function parseVectorProject(jsonText) {
+  const parsed = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
+  if (!parsed || !Array.isArray(parsed.layers)) throw new Error('Invalid Cap Studio vector project file');
+  const layers = parsed.layers.filter(l => l && typeof l === 'object' && typeof l.type === 'string');
+  const hoopMm = Math.max(30, Math.min(200, Number(parsed.hoopMm) || 70));
+  return {hoopMm, layers};
+}
+
 /**
  * Parse an uploaded SVG string into editable Vector Studio layers.
  */
@@ -248,9 +265,20 @@ export function mountVectorStudio(container, callbacks = {}) {
     },
   ];
 
+  const AUTOSAVE_KEY = 'capStudio.vector.autosave.v1';
+  let initialLayers = cloneLayers(starterLayers);
+  let initialHoop = 70;
+  try {
+    const saved = localStorage.getItem(AUTOSAVE_KEY);
+    if (saved) {
+      const parsed = parseVectorProject(saved);
+      if (parsed.layers.length) { initialLayers = parsed.layers; initialHoop = parsed.hoopMm; }
+    }
+  } catch {}
+
   const state = {
-    layers: cloneLayers(starterLayers),
-    selectedId: 'starter_shield',
+    layers: initialLayers,
+    selectedId: initialLayers[0]?.id || null,
     tool: 'select', // select | node | pen | brush | rect | ellipse | star | shield | text
     viewMode: 'split', // vector | stitch | split
     zoom: 1,
@@ -260,7 +288,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     sourceImage: null, // { dataUrl, width, height, name }
     traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 1.35, minArea: 18, removeBg: true, bgTolerance: 28},
     applySlot: 'front',
-    hoopMm: 70, // 70mm standard New Era front crown embroidery width (55mm side, 95mm oversized)
+    hoopMm: initialHoop, // 70mm standard New Era front crown embroidery width (55mm side, 95mm oversized)
     simPlaying: false,
     simFrac: 1,
     simRaf: 0,
@@ -274,11 +302,12 @@ export function mountVectorStudio(container, callbacks = {}) {
     <div class="vs-topbar">
       <div class="vs-top-left">
         <span class="vs-title">VECTOR &amp; STITCH STUDIO</span>
-        <label class="btn vs-btn" title="Upload PNG, JPG, WebP, or SVG to trace or edit">
-          <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg" hidden>
+        <label class="btn vs-btn" title="Upload PNG, JPG, WebP, SVG, or .json project">
+          <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg,.json,application/json" hidden>
           Upload Image / SVG
         </label>
         <button type="button" class="btn vs-btn" id="vsPullLogo" title="Import the active logo from Patch Studio">Import Cap Logo</button>
+        <button type="button" class="btn vs-btn" id="vsNewBtn" title="Clear canvas to start a blank patch">New</button>
       </div>
       <div class="vs-top-mid">
         <div class="vs-seg" role="group" aria-label="View mode">
@@ -296,6 +325,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         </div>
       </div>
       <div class="vs-top-right">
+        <button type="button" class="btn vs-btn" id="vsDlJson" title="Save editable Vector & Stitch project (.json)">↓ .JSON</button>
         <button type="button" class="btn vs-btn" id="vsDlSvg" title="Download clean editable .SVG">↓ .SVG</button>
         <button type="button" class="btn vs-btn" id="vsDlDst" title="Download Tajima .DST embroidery file">↓ .DST</button>
         <button type="button" class="btn vs-btn" id="vsDlPng" title="Download high-res 2048px PNG">↓ .PNG</button>
@@ -339,7 +369,7 @@ export function mountVectorStudio(container, callbacks = {}) {
           <svg id="vsOverlaySvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
         </div>
         <div class="vs-statusbar" id="vsStatus">
-          <span>Drop any PNG, JPG, WebP, or SVG onto the canvas to vectorize &amp; digitize stitches</span>
+          <span>Drop any PNG, JPG, WebP, SVG, or .json project onto the canvas</span>
         </div>
       </section>
 
@@ -365,9 +395,9 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div class="vs-row">
             <span>Fill</span>
             <input type="color" id="vsFill" value="#1c2538">
+            <input type="text" id="vsFillHex" class="vs-num" style="width:66px;font-family:var(--font-mono);font-size:11px" value="#1c2538" maxlength="7" aria-label="Fill hex color">
             <button type="button" class="btn vs-xs" id="vsNoFill">None</button>
-            <span>Opacity</span>
-            <input type="range" id="vsOpacity" min="10" max="100" value="100" style="width:62px">
+            <input type="range" id="vsOpacity" min="10" max="100" value="100" style="width:52px" title="Opacity">
           </div>
           <div class="vs-row">
             <span>Stroke</span>
@@ -709,7 +739,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     const disabled = !l;
     q('#vsStylePanel').style.opacity = disabled ? '0.45' : '1';
     if (!l) return;
-    if (l.fill && l.fill !== 'none' && l.fill.startsWith('#')) q('#vsFill').value = l.fill;
+    if (l.fill && l.fill !== 'none' && l.fill.startsWith('#')) {
+      q('#vsFill').value = l.fill;
+      q('#vsFillHex').value = l.fill;
+    } else {
+      q('#vsFillHex').value = 'none';
+    }
+    q('#vsHoopMm').value = String(state.hoopMm || 70);
     if (l.stroke && l.stroke !== 'none' && l.stroke.startsWith('#')) q('#vsStroke').value = l.stroke;
     q('#vsStrokeW').value = String(l.strokeWidth || 0);
     q('#vsOpacity').value = String(Math.round((l.opacity ?? 1) * 100));
@@ -745,6 +781,14 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsStSheen').value = st.sheen || 'rayon';
   }
 
+  let saveTimer = 0;
+  function scheduleAutosave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(AUTOSAVE_KEY, serializeVectorProject(state.layers, state.hoopMm)); } catch {}
+    }, 350);
+  }
+
   function renderAll() {
     artboard.style.transform = `scale(${state.zoom})`;
     artboard.classList.toggle('no-grid', !state.showGrid);
@@ -754,6 +798,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     renderOverlay();
     renderLayersList();
     syncInspector();
+    scheduleAutosave();
   }
 
   // ---- Raster Image Loading & Tracing ----
@@ -806,7 +851,20 @@ export function mountVectorStudio(container, callbacks = {}) {
 
   async function handleFile(file) {
     if (!file) return;
-    if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.json') || file.type === 'application/json') {
+      try {
+        const {hoopMm, layers} = parseVectorProject(await file.text());
+        pushHistory();
+        state.hoopMm = hoopMm;
+        state.layers = layers;
+        state.selectedId = layers[layers.length - 1]?.id || null;
+        renderAll();
+        toast(`Loaded ${layers.length} layers from ${file.name}`);
+      } catch (e) { toast('Invalid vector project: ' + e.message); }
+      return;
+    }
+    if (lower.endsWith('.svg') || file.type === 'image/svg+xml') {
       const txt = await file.text();
       const parsed = parseSvgToLayers(txt);
       if (!parsed.length) { toast('Could not parse SVG shapes'); return; }
@@ -1089,7 +1147,24 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsRetrace').onclick = runTrace;
 
   // Style & Transform controls
+  q('#vsNewBtn').onclick = () => {
+    pushHistory();
+    state.layers = [];
+    state.selectedId = null;
+    state.sourceImage = null;
+    q('#vsTraceEmpty').hidden = false;
+    q('#vsTraceControls').hidden = true;
+    renderAll();
+    toast('Started blank vector canvas');
+  };
   q('#vsFill').oninput = e => { const l = getSelected(); if (!l) return; l.fill = e.target.value; renderAll(); };
+  q('#vsFillHex').onchange = e => {
+    const l = getSelected(); if (!l) return;
+    const raw = e.target.value.trim();
+    if (/^#[0-9a-f]{6}$/i.test(raw)) { pushHistory(); l.fill = raw.toLowerCase(); renderAll(); }
+    else if (raw.toLowerCase() === 'none') { pushHistory(); l.fill = 'none'; renderAll(); }
+    else syncInspector();
+  };
   q('#vsNoFill').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.fill = 'none'; renderAll(); };
   q('#vsStroke').oninput = e => { const l = getSelected(); if (!l) return; l.stroke = e.target.value; if (!l.strokeWidth) l.strokeWidth = 3; renderAll(); };
   q('#vsNoStroke').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.stroke = 'none'; l.strokeWidth = 0; renderAll(); };
@@ -1204,6 +1279,11 @@ export function mountVectorStudio(container, callbacks = {}) {
   };
 
   // Exports & Apply to 3D Cap
+  q('#vsDlJson').onclick = () => {
+    const json = serializeVectorProject(state.layers, state.hoopMm);
+    triggerDownload(new Blob([json], {type: 'application/json'}), 'cap-studio-vector-project.json');
+    toast('Saved Vector & Stitch project (.json)');
+  };
   q('#vsDlSvg').onclick = () => {
     const svgStr = buildStandaloneSvg(state.layers, CANVAS_W, CANVAS_H);
     triggerDownload(new Blob([svgStr], {type: 'image/svg+xml'}), 'cap-studio-vector.svg');
@@ -1257,6 +1337,11 @@ export function mountVectorStudio(container, callbacks = {}) {
     }
     if (!mod && TOOL_KEYS[k]) { e.preventDefault(); setTool(TOOL_KEYS[k]); }
   });
+
+  // Auto-fit artboard cleanly on smaller tablet/mobile viewports
+  if (wrap.clientWidth > 0 && wrap.clientWidth < CANVAS_W + 48) {
+    state.zoom = Math.max(0.45, Number(((wrap.clientWidth - 36) / CANVAS_W).toFixed(2)));
+  }
 
   renderAll();
   return {
