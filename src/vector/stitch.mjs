@@ -302,16 +302,231 @@ export function generateRunningStitches(rings, {stitchLen = 8, closed = true} = 
 }
 
 /**
- * Build a complete embroidery stitch plan for an array of vector layers.
- * Returns { blocks: [{ layerId, color, mode, sheen, runs, stitchCount }], totalStitches, colorChanges, estMinutes, boundsMm }
+ * Fillet sharp corners of a polygon ring by `radiusPx` before stitch generation.
  */
-export function buildStitchPlan(layers, pxPerMm = 5.12) {
+export function roundRingCorners(ring, radiusPx, closed = true) {
+  if (!ring || ring.length < 3 || radiusPx <= 0.2) return ring;
+  const n = ring.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (!closed && (i === 0 || i === n - 1)) {
+      out.push(ring[i]);
+      continue;
+    }
+    const prev = ring[(i - 1 + n) % n];
+    const curr = ring[i];
+    const next = ring[(i + 1) % n];
+    const v1x = prev[0] - curr[0], v1y = prev[1] - curr[1];
+    const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+    const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+    if (l1 < 0.5 || l2 < 0.5) { out.push(curr); continue; }
+    const r = Math.min(radiusPx, l1 * 0.42, l2 * 0.42);
+    const pA = [curr[0] + (v1x / l1) * r, curr[1] + (v1y / l1) * r];
+    const pB = [curr[0] + (v2x / l2) * r, curr[1] + (v2y / l2) * r];
+    for (let s = 0; s <= 4; s++) {
+      const t = s / 4, it = 1 - t;
+      out.push([
+        it * it * pA[0] + 2 * it * t * curr[0] + t * t * pB[0],
+        it * it * pA[1] + 2 * it * t * curr[1] + t * t * pB[1],
+      ]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Generate Double Rope Run (strands=2) or Triple Rope Run (strands=3) — interlaced twisted decorative runs.
+ */
+export function generateRopeStitches(rings, {width = 5, stitchLen = 5, strands = 2, closed = true} = {}) {
+  const runs = [];
+  const amp = Math.max(1.2, width * 0.5);
+  const step = Math.max(1.8, stitchLen * 0.55);
+  const period = Math.max(8, width * 2.6);
+
+  for (const r of rings) {
+    if (r.length < 2) continue;
+    const samples = [];
+    let dist = 0;
+    const n = closed ? r.length : r.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length];
+      const dx = x1 - x0, dy = y1 - y0;
+      const segLen = Math.hypot(dx, dy);
+      if (segLen < 0.2) continue;
+      const nx = -dy / segLen, ny = dx / segLen;
+      const steps = Math.max(1, Math.round(segLen / step));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        samples.push([x0 + dx * t, y0 + dy * t, nx, ny, dist + segLen * t]);
+      }
+      dist += segLen;
+    }
+    if (samples.length < 2) continue;
+    for (let stIdx = 0; stIdx < strands; stIdx++) {
+      const phase = (stIdx / strands) * Math.PI * 2;
+      const pts = samples.map(([px, py, nx, ny, d]) => {
+        const off = Math.sin((d / period) * Math.PI * 2 + phase) * amp;
+        return [px + nx * off, py + ny * off];
+      });
+      if (closed && pts.length > 2) pts.push(pts[0]);
+      runs.push(pts);
+    }
+  }
+  return runs;
+}
+
+/**
+ * Generate Contour Fill — concentric rings stepping inward from the shape outline.
+ */
+export function generateContourFillStitches(rings, {spacing = 4, stitchLen = 8} = {}) {
+  const runs = [];
+  const step = Math.max(2.0, spacing * 1.15);
+  for (const ring of rings) {
+    if (ring.length < 3) continue;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of ring) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    const maxR = Math.min(maxX - minX, maxY - minY) * 0.48;
+    const levels = Math.min(28, Math.max(1, Math.floor(maxR / step)));
+    for (let lv = 0; lv < levels; lv++) {
+      const inset = lv * step;
+      const shrunken = inset > 0.1 ? offsetRing(ring, -inset) : ring;
+      let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity;
+      for (const [x, y] of shrunken) {
+        if (x < sMinX) sMinX = x; if (x > sMaxX) sMaxX = x;
+        if (y < sMinY) sMinY = y; if (y > sMaxY) sMaxY = y;
+      }
+      if ((sMaxX - sMinX) < step * 0.9 || (sMaxY - sMinY) < step * 0.9) break;
+      runs.push(...generateRunningStitches([shrunken], {stitchLen, closed: true}));
+    }
+  }
+  return runs;
+}
+
+/**
+ * Generate Meander Fill — organic wandering sinusoidal running stitch across the shape interior.
+ */
+export function generateMeanderStitches(rings, {spacing = 6, stitchLen = 5} = {}) {
+  const baseRuns = generateTatamiStitches(rings, {angle: 0, spacing: Math.max(4.5, spacing * 1.8), stitchLen: Math.max(3.5, stitchLen * 0.75), stagger: 0});
+  const amp = Math.max(1.8, spacing * 0.65);
+  const waveLen = Math.max(10, spacing * 3.0);
+  const out = [];
+  for (let r = 0; r < baseRuns.length; r++) {
+    const run = baseRuns[r];
+    if (run.length < 2) continue;
+    const pts = [];
+    let d = r * waveLen * 0.35;
+    for (let i = 0; i < run.length; i++) {
+      const [x, y] = run[i];
+      if (i > 0) d += Math.hypot(x - run[i - 1][0], y - run[i - 1][1]);
+      pts.push([x, y + Math.sin((d / waveLen) * Math.PI * 2) * amp]);
+    }
+    out.push(pts);
+  }
+  return out;
+}
+
+/**
+ * Nearest-neighbor Auto Start/End run routing (with optional Center-Out Cap Driver ordering).
+ */
+export function optimizeRunsOrder(runs, {centerOut = false, cx = 256, cy = 256} = {}) {
+  if (!Array.isArray(runs) || runs.length <= 1) return runs;
+  const remaining = runs.filter(r => r && r.length >= 2);
+  if (remaining.length <= 1) return remaining;
+
+  const ordered = [];
+  // Pick initial run: closest to center (centerOut) or first run
+  let firstIdx = 0;
+  if (centerOut) {
+    let bestD = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      const m = remaining[i][Math.floor(remaining[i].length / 2)];
+      const d = Math.hypot(m[0] - cx, m[1] - cy);
+      if (d < bestD) { bestD = d; firstIdx = i; }
+    }
+  }
+  ordered.push(remaining.splice(firstIdx, 1)[0]);
+
+  while (remaining.length) {
+    const curEnd = ordered[ordered.length - 1][ordered[ordered.length - 1].length - 1];
+    let bestIdx = 0;
+    let bestRev = false;
+    let bestCost = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      const r = remaining[i];
+      const s = r[0], e = r[r.length - 1];
+      let dStart = Math.hypot(s[0] - curEnd[0], s[1] - curEnd[1]);
+      let dEnd = Math.hypot(e[0] - curEnd[0], e[1] - curEnd[1]);
+      if (centerOut) {
+        const m = r[Math.floor(r.length / 2)];
+        const radialBias = Math.hypot(m[0] - cx, m[1] - cy) * 0.25;
+        dStart += radialBias;
+        dEnd += radialBias;
+      }
+      if (dStart < bestCost) { bestCost = dStart; bestIdx = i; bestRev = false; }
+      if (dEnd < bestCost) { bestCost = dEnd; bestIdx = i; bestRev = true; }
+    }
+    const chosen = remaining.splice(bestIdx, 1)[0];
+    ordered.push(bestRev ? [...chosen].reverse() : chosen);
+  }
+  return ordered;
+}
+
+/**
+ * Build a complete embroidery stitch plan for an array of vector layers.
+ * Returns { blocks: [{ layerId, color, mode, sheen, runs, stitchCount }], totalStitches, colorChanges, trims, estMinutes, boundsMm }
+ */
+export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, centerOutCap = false} = {}) {
   const blocks = [];
   let totalStitches = 0;
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
   for (const layer of layers) {
     if (!layer || layer.visible === false) continue;
+
+    // Direct imported machine stitch block (.DST / .PES) with live transform support
+    if (layer.type === 'stitches' && Array.isArray(layer.runs)) {
+      const tx = layer.tx || 0, ty = layer.ty || 0;
+      const sx = layer.scaleX ?? 1, sy = layer.scaleY ?? 1;
+      const rot = ((layer.rotation || 0) * Math.PI) / 180;
+      const cos = Math.cos(rot), sin = Math.sin(rot);
+      let rMinX = Infinity, rMaxX = -Infinity, rMinY = Infinity, rMaxY = -Infinity;
+      for (const r of layer.runs) for (const [x, y] of r) {
+        if (x < rMinX) rMinX = x; if (x > rMaxX) rMaxX = x;
+        if (y < rMinY) rMinY = y; if (y > rMaxY) rMaxY = y;
+      }
+      const ox = Number.isFinite(rMinX) ? (rMinX + rMaxX) * 0.5 : 256;
+      const oy = Number.isFinite(rMinY) ? (rMinY + rMaxY) * 0.5 : 256;
+      const runs = (tx === 0 && ty === 0 && sx === 1 && sy === 1 && rot === 0)
+        ? layer.runs
+        : layer.runs.map(r => r.map(([x, y]) => {
+            const lx = (x - ox) * sx, ly = (y - oy) * sy;
+            return [ox + lx * cos - ly * sin + tx, oy + lx * sin + ly * cos + ty];
+          }));
+      let count = 0;
+      for (const run of runs) {
+        count += Math.max(0, run.length - 1);
+        for (const [x, y] of run) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+      if (count > 0) {
+        totalStitches += count;
+        blocks.push({
+          layerId: layer.id,
+          color: layer.fill && layer.fill !== 'none' ? layer.fill : '#ffffff',
+          mode: 'imported',
+          sheen: layer.stitch?.sheen || 'rayon',
+          runs,
+          stitchCount: count,
+        });
+      }
+      continue;
+    }
+
     const st = layer.stitch || {mode: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'};
     if (st.mode === 'none') continue;
 
@@ -319,6 +534,10 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
     if (!rings.length) continue;
 
     const closed = layer.closed !== false;
+    const roundPx = Math.max(0, Number(st.roundCornersMm) || 0) * pxPerMm;
+    if (roundPx >= 0.2) {
+      rings = rings.map(r => roundRingCorners(r, roundPx, closed));
+    }
     const pullCompPx = Math.max(0, Number(st.pullComp) || 0) * pxPerMm;
     const insetPx = (Number(st.insetMm) || 0) * pxPerMm;
     if (closed && Math.abs(insetPx) >= 0.1) {
@@ -349,6 +568,10 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
 
     if (st.mode === 'tatami') {
       runs = runs.concat(generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
+    } else if (st.mode === 'contour') {
+      runs = runs.concat(generateContourFillStitches(fillRings, {spacing, stitchLen: stitchPx}));
+    } else if (st.mode === 'meander') {
+      runs = runs.concat(generateMeanderStitches(fillRings, {spacing, stitchLen: stitchPx}));
     } else if (st.mode === 'satin') {
       runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed, pullCompPx, splitMaxPx}));
     } else if (st.mode === 'faux_merrow') {
@@ -365,6 +588,10 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
       runs = runs.concat(pass1, pass2);
     } else if (st.mode === 'e_stitch') {
       runs = runs.concat(generateEStitch(rings, {width: satinPx, stitchLen: stitchPx, closed}));
+    } else if (st.mode === 'double_rope') {
+      runs = runs.concat(generateRopeStitches(rings, {width: satinPx, stitchLen: stitchPx, strands: 2, closed}));
+    } else if (st.mode === 'triple_rope') {
+      runs = runs.concat(generateRopeStitches(rings, {width: satinPx, stitchLen: stitchPx, strands: 3, closed}));
     } else if (st.mode === 'tatami_satin') {
       const fillRuns = generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
       const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.75), closed, pullCompPx, splitMaxPx});
@@ -373,6 +600,10 @@ export function buildStitchPlan(layers, pxPerMm = 5.12) {
       const r1 = generateTatamiStitches(fillRings, {angle: 45, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
       const r2 = generateTatamiStitches(fillRings, {angle: 135, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
       runs = runs.concat(r1, r2);
+    }
+
+    if (autoRoute && runs.length > 1) {
+      runs = optimizeRunsOrder(runs, {centerOut: centerOutCap});
     }
 
     let count = 0;
@@ -794,3 +1025,184 @@ export function exportPES(plan, {label = 'CAP STUDIO', pxPerMm = 5.12} = {}) {
   out.set(bytes, pecStart + pecHeaderLen);
   return out;
 }
+
+const IMPORT_PALETTE = ['#c8ff00', '#ffffff', '#c81d25', '#0ea5e9', '#e5b82e', '#1f5940', '#a855f7', '#d95b26'];
+
+function pecColorIndexToHex(idx) {
+  const hit = THREAD_CATALOG.find(t => t.pec === idx);
+  return hit ? hit.hex : IMPORT_PALETTE[idx % IMPORT_PALETTE.length];
+}
+
+function normalizeImportedBlocks(rawBlocks, {targetSize = 420, center = 256, format = 'DST'} = {}) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let totalStitches = 0;
+  for (const b of rawBlocks) {
+    for (const run of b.runs) {
+      totalStitches += Math.max(0, run.length - 1);
+      for (const [x, y] of run) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (!Number.isFinite(minX) || totalStitches === 0) {
+    return {layers: [], hoopMm: 70, totalStitches: 0, format};
+  }
+  const wTenth = Math.max(1, maxX - minX);
+  const hTenth = Math.max(1, maxY - minY);
+  const maxSpan = Math.max(wTenth, hTenth);
+  const scale = targetSize / maxSpan;
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const hoopMm = Math.max(30, Math.min(200, Math.round((maxSpan / 10) * (512 / targetSize))));
+
+  const layers = rawBlocks.map((b, idx) => ({
+    id: `imp_${format.toLowerCase()}_${idx + 1}`,
+    name: `${format} Step ${idx + 1}`,
+    type: 'stitches',
+    runs: b.runs.map(r => r.map(([x, y]) => [
+      Number(((x - cx) * scale + center).toFixed(2)),
+      Number(((y - cy) * scale + center).toFixed(2)),
+    ])),
+    fill: b.color || IMPORT_PALETTE[idx % IMPORT_PALETTE.length],
+    stroke: 'none',
+    strokeWidth: 0,
+    opacity: 1,
+    visible: true,
+    locked: false,
+    tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+    stitch: {mode: 'imported', sheen: 'rayon'},
+  }));
+  return {layers, hoopMm, totalStitches, format};
+}
+
+/**
+ * Decode a Tajima .DST binary Uint8Array into Cap Studio stitch layers (100% client-side).
+ */
+export function parseDST(bytes, opts = {}) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (u8.length < 515) throw new Error('Invalid .DST file (too short)');
+  const blocks = [];
+  let curRuns = [];
+  let curRun = [];
+  let x = 0, y = 0;
+
+  const flushRun = () => {
+    if (curRun.length >= 2) curRuns.push(curRun);
+    curRun = [];
+  };
+  const flushBlock = () => {
+    flushRun();
+    if (curRuns.length) blocks.push({color: IMPORT_PALETTE[blocks.length % IMPORT_PALETTE.length], runs: curRuns});
+    curRuns = [];
+  };
+
+  for (let i = 512; i + 2 < u8.length; i += 3) {
+    const b0 = u8[i], b1 = u8[i + 1], b2 = u8[i + 2];
+    if (b2 === 0xF3) break; // END
+    let dx = 0, dy = 0;
+    if (b0 & 0x01) dx += 1; if (b0 & 0x02) dx -= 1;
+    if (b0 & 0x04) dx += 9; if (b0 & 0x08) dx -= 9;
+    if (b0 & 0x80) dy += 1; if (b0 & 0x40) dy -= 1;
+    if (b0 & 0x20) dy += 9; if (b0 & 0x10) dy -= 9;
+    if (b1 & 0x01) dx += 3; if (b1 & 0x02) dx -= 3;
+    if (b1 & 0x04) dx += 27; if (b1 & 0x08) dx -= 27;
+    if (b1 & 0x80) dy += 3; if (b1 & 0x40) dy -= 3;
+    if (b1 & 0x20) dy += 27; if (b1 & 0x10) dy -= 27;
+    if (b2 & 0x04) dx += 81; if (b2 & 0x08) dx -= 81;
+    if (b2 & 0x20) dy += 81; if (b2 & 0x10) dy -= 81;
+
+    x += dx;
+    y -= dy; // DST +Y is north -> flip back to canvas +Y down
+    const isColorChange = (b2 & 0xC0) === 0xC0;
+    const isJump = (b2 & 0x80) !== 0;
+
+    if (isColorChange) {
+      flushBlock();
+    } else if (isJump) {
+      flushRun();
+      curRun = [[x, y]];
+    } else {
+      if (!curRun.length) curRun.push([x - dx, y + dy]);
+      curRun.push([x, y]);
+    }
+  }
+  flushBlock();
+  return normalizeImportedBlocks(blocks, {...opts, format: 'DST'});
+}
+
+/**
+ * Decode a Brother / Babylock .PES binary Uint8Array (reads embedded PEC block) into stitch layers.
+ */
+export function parsePES(bytes, opts = {}) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (u8.length < 48) throw new Error('Invalid .PES file (too short)');
+  const magic = String.fromCharCode(...u8.subarray(0, 4));
+  if (magic !== '#PES') throw new Error('Invalid .PES header');
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const pecStart = dv.getUint32(8, true);
+  if (pecStart + 532 >= u8.length) throw new Error('Invalid PEC offset in .PES file');
+
+  const numColors = u8[pecStart + 48] + 1;
+  const colorHexes = [];
+  for (let c = 0; c < numColors && pecStart + 49 + c < u8.length; c++) {
+    colorHexes.push(pecColorIndexToHex(u8[pecStart + 49 + c]));
+  }
+
+  const blocks = [];
+  let colorIdx = 0;
+  let curRuns = [];
+  let curRun = [];
+  let x = 0, y = 0;
+
+  const flushRun = () => {
+    if (curRun.length >= 2) curRuns.push(curRun);
+    curRun = [];
+  };
+  const flushBlock = () => {
+    flushRun();
+    if (curRuns.length) blocks.push({color: colorHexes[colorIdx] || IMPORT_PALETTE[colorIdx % IMPORT_PALETTE.length], runs: curRuns});
+    curRuns = [];
+  };
+
+  let p = pecStart + 532;
+  const readCoord = () => {
+    const b0 = u8[p++];
+    if (b0 & 0x80) {
+      const b1 = u8[p++];
+      const isJump = (b0 & 0x10) !== 0 || (b0 & 0x20) !== 0;
+      let val = ((b0 & 0x0F) << 8) | b1;
+      if (val >= 2048) val -= 4096;
+      return {val, isJump};
+    }
+    let val = b0 & 0x7F;
+    if (val >= 64) val -= 128;
+    return {val, isJump: false};
+  };
+
+  while (p < u8.length) {
+    const peek = u8[p];
+    if (peek === 0xFF) break;
+    if (peek === 0xFE && u8[p + 1] === 0xB0) {
+      p += 3;
+      flushBlock();
+      colorIdx++;
+      continue;
+    }
+    const rx = readCoord();
+    if (p >= u8.length) break;
+    const ry = readCoord();
+    x += rx.val;
+    y += ry.val;
+    if (rx.isJump || ry.isJump) {
+      flushRun();
+      curRun = [[x, y]];
+    } else {
+      if (!curRun.length) curRun.push([x - rx.val, y - ry.val]);
+      curRun.push([x, y]);
+    }
+  }
+  flushBlock();
+  return normalizeImportedBlocks(blocks, {...opts, format: 'PES'});
+}
+

@@ -13,8 +13,12 @@ import {
   encodeDstRecord,
   exportDST,
   exportPES,
+  parseDST,
+  parsePES,
   matchThreadInfo,
   offsetRing,
+  roundRingCorners,
+  optimizeRunsOrder,
 } from '../src/vector/stitch.mjs';
 import {buildStandaloneSvg, serializeVectorProject, parseVectorProject} from '../src/vector/studio.mjs';
 
@@ -217,4 +221,57 @@ test('matchThreadInfo and exportPES produce valid Brother #PES0001 binary with P
   assert.equal(pes[38 + 48], 1, '2 colors -> colorCount - 1 = 1');
   assert.equal(pes[pes.length - 1], 0xFF, 'PEC stitch stream must end with 0xFF');
 });
+
+test('Phase 2 fills/outlines (contour, meander, double_rope, triple_rope), roundRingCorners, and optimizeRunsOrder', () => {
+  for (const mode of ['contour', 'meander', 'double_rope', 'triple_rope']) {
+    const plan = buildStitchPlan([{
+      id: `p2_${mode}`,
+      type: 'rect',
+      x: 100, y: 100, w: 140, h: 140,
+      fill: '#0ea5e9',
+      visible: true,
+      stitch: {mode, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, roundCornersMm: 2.0},
+    }], 5.12, {autoRoute: true, centerOutCap: true});
+    assert.equal(plan.blocks.length, 1, `expected 1 block for ${mode}`);
+    assert.ok(plan.totalStitches > 30, `expected >30 stitches for ${mode}, got ${plan.totalStitches}`);
+  }
+
+  const sq = [[100, 100], [200, 100], [200, 200], [100, 200]];
+  const rounded = roundRingCorners(sq, 15, true);
+  assert.ok(rounded.length > sq.length, 'roundRingCorners should insert arc vertices');
+
+  const scattered = [
+    [[400, 400], [420, 400]],
+    [[250, 250], [260, 250]],
+    [[262, 250], [275, 250]],
+  ];
+  const opt = optimizeRunsOrder(scattered, {centerOut: true, cx: 256, cy: 256});
+  assert.equal(opt.length, 3);
+  assert.equal(opt[0][0][0], 250, 'centerOut should start closest to cap center');
+});
+
+test('parseDST and parsePES round-trip exported binary machine files into playable stitch layers', () => {
+  const plan = buildStitchPlan([
+    {id: 'a', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#1c2538', visible: true, stitch: {mode: 'tatami', density: 3.5, stitchLength: 4.0}},
+    {id: 'b', type: 'star', cx: 200, cy: 200, outerR: 40, innerR: 18, spikes: 5, fill: '#c81d25', visible: true, stitch: {mode: 'satin', density: 3.5, satinWidth: 3.0}},
+  ]);
+
+  const dstBytes = exportDST(plan, {label: 'ROUNDTRIP'});
+  const dstParsed = parseDST(dstBytes);
+  assert.equal(dstParsed.format, 'DST');
+  assert.equal(dstParsed.layers.length, 2, 'DST should decode 2 color blocks');
+  assert.ok(dstParsed.totalStitches > 100, 'DST should decode stitches');
+  const dstReplan = buildStitchPlan(dstParsed.layers);
+  assert.equal(dstReplan.blocks.length, 2);
+
+  const pesBytes = exportPES(plan, {label: 'ROUNDTRIP'});
+  const pesParsed = parsePES(pesBytes);
+  assert.equal(pesParsed.format, 'PES');
+  assert.equal(pesParsed.layers.length, 2, 'PES should decode 2 color blocks');
+  assert.equal(pesParsed.layers[1].fill, '#c81d25', 'PES should preserve Madeira/PEC crimson color');
+  assert.ok(pesParsed.totalStitches > 100, 'PES should decode stitches');
+  const pesReplan = buildStitchPlan(pesParsed.layers);
+  assert.equal(pesReplan.blocks.length, 2);
+});
+
 
