@@ -738,6 +738,12 @@ export function buildStitchPlan(layers, pxPerMm = 5.12, {autoRoute = true, cente
 
     if (st.mode === 'tatami') {
       runs = runs.concat(generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
+    } else if (st.mode === 'brick') {
+      runs = runs.concat(generateTatamiStitches(fillRings, {angle: st.angle ?? 0, spacing: spacing * 1.15, stitchLen: stitchPx * 1.2, stagger: 0.5}));
+    } else if (st.mode === 'gradient') {
+      runs = runs.concat(generateGradientTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
+    } else if (st.mode === 'hexagon') {
+      runs = runs.concat(generateHexagonFillStitches(fillRings, {spacing: spacing * 2.2}));
     } else if (st.mode === 'contour') {
       runs = runs.concat(generateContourFillStitches(fillRings, {spacing, stitchLen: stitchPx}));
     } else if (st.mode === 'meander') {
@@ -1380,4 +1386,205 @@ export function parsePES(bytes, opts = {}) {
   flushBlock();
   return normalizeImportedBlocks(blocks, {...opts, format: 'PES'});
 }
+
+/**
+ * Generate Gradient Tatami Fill — progressive density fade from dense (1×) to airy (3.5×) across the shape.
+ */
+export function generateGradientTatamiStitches(rings, {angle = 45, spacing = 3.2, stitchLen = 10} = {}) {
+  if (!rings.length) return [];
+  const rad = (angle * Math.PI) / 180;
+  const cos = Math.cos(-rad), sin = Math.sin(-rad);
+  const invCos = Math.cos(rad), invSin = Math.sin(rad);
+  const rotRings = rings.map(r => r.map(([x, y]) => rotatePt(x, y, cos, sin)));
+  let minY = Infinity, maxY = -Infinity;
+  for (const r of rotRings) for (const [, y] of r) {
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  const spanY = Math.max(1, maxY - minY);
+  const baseStep = Math.max(1.2, spacing);
+  const len = Math.max(2.5, stitchLen);
+  const runs = [];
+  let rowIdx = 0;
+
+  for (let y = minY + baseStep * 0.5; y < maxY; rowIdx++) {
+    const frac = Math.max(0, Math.min(1, (y - minY) / spanY));
+    const xs = [];
+    for (const r of rotRings) {
+      const n = r.length;
+      for (let i = 0; i < n; i++) {
+        const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % n];
+        if ((y0 <= y && y1 > y) || (y1 <= y && y0 > y)) {
+          xs.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0));
+        }
+      }
+    }
+    xs.sort((a, b) => a - b);
+    const reverse = (rowIdx % 2) === 1;
+    const phase = ((rowIdx * 0.33) % 1) * len;
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const xStart = xs[i], xEnd = xs[i + 1];
+      if (xEnd - xStart < 1.2) continue;
+      const pts = [rotatePt(xStart, y, invCos, invSin)];
+      const firstTick = xStart + ((len - ((xStart + phase) % len) + len) % len);
+      for (let x = firstTick; x < xEnd - 0.5; x += len) {
+        if (x > xStart + 0.5) pts.push(rotatePt(x, y, invCos, invSin));
+      }
+      pts.push(rotatePt(xEnd, y, invCos, invSin));
+      if (reverse) pts.reverse();
+      runs.push(pts);
+    }
+    y += baseStep * (1 + frac * 2.5);
+  }
+  return runs;
+}
+
+function pointInRings(x, y, rings) {
+  let inside = false;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
+ * Generate Hexagon Honeycomb Fill — geometric hexagonal lattice clipped inside the shape.
+ */
+export function generateHexagonFillStitches(rings, {spacing = 7} = {}) {
+  if (!rings.length) return [];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const r of rings) for (const [x, y] of r) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  const rad = Math.max(4.5, spacing);
+  const dx = rad * 1.5;
+  const dy = rad * Math.sqrt(3);
+  const runs = [];
+  for (let col = 0, cx = minX; cx <= maxX + rad; col++, cx += dx) {
+    const yOff = (col % 2) * (dy * 0.5);
+    for (let cy = minY - dy; cy <= maxY + dy; cy += dy) {
+      const py = cy + yOff;
+      if (!pointInRings(cx, py, rings)) continue;
+      const hex = [];
+      for (let k = 0; k <= 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        hex.push([cx + Math.cos(a) * rad * 0.92, py + Math.sin(a) * rad * 0.92]);
+      }
+      runs.push(hex);
+    }
+  }
+  return runs;
+}
+
+/**
+ * Export a StitchPlan to a Melco / Bernina .EXP binary Uint8Array (2-byte signed 0.1mm records + 0x80 control codes).
+ */
+export function exportEXP(plan, {pxPerMm = 5.12} = {}) {
+  const scale = 10 / pxPerMm;
+  const bytes = [];
+  let curX = 0, curY = 0;
+
+  const pushS8 = v => bytes.push((v < 0 ? 256 + v : v) & 0xFF);
+  const moveTo = (tx, ty, isJump) => {
+    let remX = Math.round(tx - curX);
+    let remY = Math.round(ty - curY);
+    while (Math.abs(remX) > 127 || Math.abs(remY) > 127) {
+      const sx = Math.max(-127, Math.min(127, remX));
+      const sy = Math.max(-127, Math.min(127, remY));
+      bytes.push(0x80, 0x04); // EXP jump
+      pushS8(sx); pushS8(sy);
+      curX += sx; curY += sy;
+      remX -= sx; remY -= sy;
+    }
+    if (isJump) bytes.push(0x80, 0x04);
+    pushS8(remX); pushS8(remY);
+    curX += remX; curY += remY;
+  };
+
+  for (let b = 0; b < plan.blocks.length; b++) {
+    if (b > 0) bytes.push(0x80, 0x01, 0x00, 0x00); // EXP color change
+    for (const run of plan.blocks[b].runs) {
+      if (run.length < 2) continue;
+      moveTo(run[0][0] * scale, -run[0][1] * scale, true);
+      for (let i = 1; i < run.length; i++) {
+        moveTo(run[i][0] * scale, -run[i][1] * scale, false);
+      }
+    }
+  }
+  bytes.push(0x80, 0x10); // EXP end of design
+  return new Uint8Array(bytes);
+}
+
+/**
+ * Export a StitchPlan to a Janome .JEF binary Uint8Array (116-byte header + thread table + 2-byte stitch stream).
+ */
+export function exportJEF(plan, {pxPerMm = 5.12} = {}) {
+  const scale = 10 / pxPerMm;
+  const stitchBytes = [];
+  let curX = 0, curY = 0;
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  let stitchCount = 0;
+
+  const pushS8 = v => stitchBytes.push((v < 0 ? 256 + v : v) & 0xFF);
+  const moveTo = (tx, ty, isJump) => {
+    let remX = Math.round(tx - curX);
+    let remY = Math.round(ty - curY);
+    while (Math.abs(remX) > 127 || Math.abs(remY) > 127) {
+      const sx = Math.max(-127, Math.min(127, remX));
+      const sy = Math.max(-127, Math.min(127, remY));
+      stitchBytes.push(0x80, 0x02); // JEF move/jump
+      pushS8(sx); pushS8(sy);
+      curX += sx; curY += sy;
+      remX -= sx; remY -= sy;
+      stitchCount++;
+    }
+    if (isJump) stitchBytes.push(0x80, 0x02);
+    pushS8(remX); pushS8(remY);
+    curX += remX; curY += remY;
+    stitchCount++;
+    if (curX < minX) minX = curX; if (curX > maxX) maxX = curX;
+    if (curY < minY) minY = curY; if (curY > maxY) maxY = curY;
+  };
+
+  const colorCount = Math.max(1, plan.blocks.length);
+  for (let b = 0; b < plan.blocks.length; b++) {
+    if (b > 0) { stitchBytes.push(0x80, 0x01); stitchCount++; } // JEF color change
+    for (const run of plan.blocks[b].runs) {
+      if (run.length < 2) continue;
+      moveTo(run[0][0] * scale, -run[0][1] * scale, true);
+      for (let i = 1; i < run.length; i++) {
+        moveTo(run[i][0] * scale, -run[i][1] * scale, false);
+      }
+    }
+  }
+  stitchBytes.push(0x80, 0x10); // JEF end
+
+  const headerSize = 116 + colorCount * 8; // 116 fixed + color table (4B each) + thread type table (4B each)
+  const out = new Uint8Array(headerSize + stitchBytes.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, headerSize, true); // stitch data offset
+  dv.setUint32(4, 0x14, true); // format flags
+  const stamp = '20261216000000';
+  for (let i = 0; i < stamp.length; i++) out[8 + i] = stamp.charCodeAt(i);
+  dv.setUint32(24, colorCount, true);
+  dv.setUint32(28, stitchCount, true);
+  dv.setUint32(32, 0, true); // Hoop A (126x110mm)
+  const halfW = Math.max(1, Math.round((maxX - minX) * 0.5));
+  const halfH = Math.max(1, Math.round((maxY - minY) * 0.5));
+  dv.setUint32(36, halfW, true);
+  dv.setUint32(40, halfH, true);
+  dv.setUint32(44, halfW, true);
+  dv.setUint32(48, halfH, true);
+  for (let c = 0; c < colorCount; c++) {
+    const colCode = plan.blocks[c] ? (matchThreadInfo(plan.blocks[c].color).pec % 70) + 1 : 2;
+    dv.setUint32(116 + c * 4, colCode, true);
+    dv.setUint32(116 + colorCount * 4 + c * 4, 0x0D, true);
+  }
+  out.set(stitchBytes, headerSize);
+  return out;
+}
+
 

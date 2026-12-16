@@ -13,6 +13,8 @@ import {
   encodeDstRecord,
   exportDST,
   exportPES,
+  exportEXP,
+  exportJEF,
   parseDST,
   parsePES,
   matchThreadInfo,
@@ -305,6 +307,38 @@ test('Phase 3 Satin Blocks (dual-rail variable-width) and Feathering / Hand Stit
   assert.ok(effected[0][2][0] > 200, 'feathering should extend end point outward');
   assert.notEqual(effected[0][1][1], 100, 'handStitch should jitter interior needle points');
 });
+
+test('Phase 4 fills (brick, gradient, hexagon) and Melco .EXP / Janome .JEF binary exporters', () => {
+  for (const mode of ['brick', 'gradient', 'hexagon']) {
+    const plan = buildStitchPlan([{
+      id: `p4_${mode}`,
+      type: 'rect',
+      x: 100, y: 100, w: 150, h: 150,
+      fill: '#1f5940',
+      visible: true,
+      stitch: {mode, angle: 45, density: 4.5, stitchLength: 4.0},
+    }]);
+    assert.equal(plan.blocks.length, 1, `expected 1 block for ${mode}`);
+    assert.ok(plan.totalStitches > 40, `expected >40 stitches for ${mode}, got ${plan.totalStitches}`);
+  }
+
+  const plan = buildStitchPlan([
+    {id: 'a', type: 'rect', x: 90, y: 90, w: 120, h: 120, fill: '#1c2538', visible: true, stitch: {mode: 'brick', density: 4.0}},
+    {id: 'b', type: 'star', cx: 180, cy: 180, outerR: 42, innerR: 18, spikes: 5, fill: '#e5b82e', visible: true, stitch: {mode: 'satin', density: 4.0}},
+  ]);
+
+  const exp = exportEXP(plan);
+  assert.ok(exp instanceof Uint8Array && exp.length > 40);
+  assert.deepEqual([...exp.subarray(exp.length - 2)], [0x80, 0x10], 'EXP must end with 0x80 0x10');
+
+  const jef = exportJEF(plan);
+  assert.ok(jef instanceof Uint8Array && jef.length > 140);
+  const dv = new DataView(jef.buffer, jef.byteOffset, jef.byteLength);
+  assert.equal(dv.getUint32(0, true), 116 + 2 * 8, 'JEF stitch offset should match 116 + colors*8');
+  assert.equal(dv.getUint32(24, true), 2, 'JEF header should record 2 colors');
+  assert.deepEqual([...jef.subarray(jef.length - 2)], [0x80, 0x10], 'JEF must end with 0x80 0x10');
+});
+
 
 
 

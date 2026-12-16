@@ -7,6 +7,8 @@ import {
   renderStitchPlanToCanvas,
   exportDST,
   exportPES,
+  exportEXP,
+  exportJEF,
   parseDST,
   parsePES,
   matchThreadInfo,
@@ -333,6 +335,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     simRaf: 0,
     showJumps: false,
     showNeedlePoints: false,
+    showHoop: false,
     centerOutCap: true, // Cap-driver center-out sew order optimization
     copiedStitch: null,
     measureLine: null, // [[x0,y0],[x1,y1]]
@@ -351,16 +354,16 @@ export function mountVectorStudio(container, callbacks = {}) {
         <span class="vs-title">VECTOR &amp; STITCH STUDIO</span>
         <label class="btn vs-btn" title="Upload PNG, JPG, WebP, SVG, .DST, .PES, or .JSON project">
           <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg,.json,.dst,.pes,application/json" hidden>
-          Upload Image / .DST / .PES
+          Upload
         </label>
-        <button type="button" class="btn vs-btn" id="vsPullLogo" title="Import the active logo from Patch Studio">Import Cap Logo</button>
+        <button type="button" class="btn vs-btn" id="vsPullLogo" title="Import the active logo from Patch Studio">Cap Logo</button>
         <button type="button" class="btn vs-btn" id="vsNewBtn" title="Clear canvas to start a blank patch">New</button>
       </div>
       <div class="vs-top-mid">
         <div class="vs-seg" role="group" aria-label="View mode">
           <button type="button" data-view="vector">Vector</button>
-          <button type="button" data-view="split" aria-pressed="true">Vector + Stitch</button>
-          <button type="button" data-view="stitch">Stitch Only</button>
+          <button type="button" data-view="split" aria-pressed="true">Split</button>
+          <button type="button" data-view="stitch">Stitch</button>
         </div>
         <div class="vs-mini-group">
           <button type="button" class="btn vs-icon-btn" id="vsUndo" title="Undo (Ctrl+Z)" disabled>↶</button>
@@ -372,12 +375,17 @@ export function mountVectorStudio(container, callbacks = {}) {
         </div>
       </div>
       <div class="vs-top-right">
-        <button type="button" class="btn vs-btn" id="vsDlJson" title="Save editable Vector & Stitch project (.json)">↓ .JSON</button>
-        <button type="button" class="btn vs-btn" id="vsDlSvg" title="Download clean editable .SVG">↓ .SVG</button>
-        <button type="button" class="btn vs-btn" id="vsDlDst" title="Download Tajima .DST embroidery file">↓ .DST</button>
-        <button type="button" class="btn vs-btn" id="vsDlPes" title="Download Brother / Babylock .PES embroidery file">↓ .PES</button>
-        <button type="button" class="btn vs-btn" id="vsWorksheet" title="Open printable Production Worksheet & Sewing Sequence">Worksheet</button>
-        <button type="button" class="btn vs-btn" id="vsDlPng" title="Download high-res 2048px PNG">↓ .PNG</button>
+        <button type="button" class="btn vs-btn" id="vsDlJson" title="Save editable Vector & Stitch project (.json)">.JSON</button>
+        <button type="button" class="btn vs-btn" id="vsDlSvg" title="Download clean editable .SVG">.SVG</button>
+        <select id="vsMachFmt" class="vs-select" aria-label="Embroidery machine format" title="Select embroidery machine file format">
+          <option value="dst">.DST</option>
+          <option value="pes">.PES</option>
+          <option value="exp">.EXP</option>
+          <option value="jef">.JEF</option>
+        </select>
+        <button type="button" class="btn vs-btn" id="vsDlMach" title="Download machine embroidery file">↓ Stitch</button>
+        <button type="button" class="btn vs-btn" id="vsWorksheet" title="Open printable Production Worksheet & Sewing Sequence">Sheet</button>
+        <button type="button" class="btn vs-btn" id="vsDlPng" title="Download high-res 2048px PNG">.PNG</button>
         <select id="vsSlotSel" class="vs-select" aria-label="Cap patch slot">
           <option value="front">Front</option>
           <option value="side">Side</option>
@@ -522,7 +530,7 @@ export function mountVectorStudio(container, callbacks = {}) {
             <b id="vsSimPct">100%</b>
           </div>
           <div class="vs-row">
-            <span>Inspect</span>
+            <button type="button" class="btn vs-xs" id="vsShowHoop" aria-pressed="false" title="Show 59FIFTY physical cap sewing frame">Hoop</button>
             <button type="button" class="btn vs-xs" id="vsShowJumps" aria-pressed="false" title="Show travel jump threads">Jumps</button>
             <button type="button" class="btn vs-xs" id="vsShowNeedles" aria-pressed="false" title="Show needle penetration points">Needles</button>
             <button type="button" class="btn vs-xs" id="vsCapSewBtn" aria-pressed="true" title="Optimize sew order center-out for curved 59FIFTY caps">Cap Sew</button>
@@ -530,7 +538,7 @@ export function mountVectorStudio(container, callbacks = {}) {
           </div>
           <div class="vs-row">
             <span>Hoop</span>
-            <select id="vsHoopMm" class="vs-select" style="flex:1" title="Physical embroidery width for stitch density & .DST/.PES export">
+            <select id="vsHoopMm" class="vs-select" style="flex:1" title="Physical embroidery width for stitch density & machine export">
               <option value="55">55mm · Side Patch</option>
               <option value="70" selected>70mm · Front Crown</option>
               <option value="95">95mm · Oversized Crown</option>
@@ -540,6 +548,9 @@ export function mountVectorStudio(container, callbacks = {}) {
             <span>Pattern</span>
             <select id="vsStMode" class="vs-select" style="flex:1">
               <option value="tatami">Tatami Fill</option>
+              <option value="brick">Brick Fill</option>
+              <option value="gradient">Gradient Fill</option>
+              <option value="hexagon">Hexagon Fill</option>
               <option value="contour">Contour Fill</option>
               <option value="meander">Meander Fill</option>
               <option value="cross">Cross Stitch Fill</option>
@@ -576,8 +587,9 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div class="vs-row"><span>Feather</span><input type="range" id="vsStFeather" min="0" max="40" value="0" title="Feather / ragged edge softening (mm)"><b id="vsStFeatherV">0.0mm</b></div>
           <div class="vs-row"><span>Hand</span><input type="range" id="vsStHand" min="0" max="100" value="0" title="Hand-stitched organic needle jitter (%)"><b id="vsStHandV">0%</b></div>
           <div class="vs-row">
-            <label class="vs-chk"><input type="checkbox" id="vsStSplit" checked> Split Satin (&gt;7.0mm)</label>
-            <button type="button" class="btn vs-xs" id="vsInsertBorder" title="Insert an offset Faux Merrow patch border around selected shape">Border</button>
+            <label class="vs-chk"><input type="checkbox" id="vsStSplit" checked> Split Satin</label>
+            <button type="button" class="btn vs-xs" id="vsInsertOutline" title="Insert exact-edge Satin outline around selected shape">Outline</button>
+            <button type="button" class="btn vs-xs" id="vsInsertBorder" title="Insert 3mm offset Faux Merrow patch border around selected shape">Border</button>
           </div>
           <div class="vs-row">
             <span>Thread</span>
@@ -764,6 +776,19 @@ export function mountVectorStudio(container, callbacks = {}) {
 
   function renderOverlay() {
     let html = '';
+    // Physical 59FIFTY Cap Frame Hoop Overlay (Ember-style hoop guide tailored for structured caps)
+    if (state.showHoop) {
+      const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
+      const fw = Math.min(CANVAS_W - 20, Math.round((state.hoopMm || 70) * 0.92 * pxPerMm));
+      const fh = Math.min(CANVAS_H - 20, Math.round(57 * pxPerMm)); // 57mm (2.25") max 59FIFTY crown height
+      const fx = (CANVAS_W - fw) * 0.5, fy = (CANVAS_H - fh) * 0.5;
+      html += `<rect x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" rx="12" fill="none" stroke="rgba(200,255,0,0.65)" stroke-width="1.6" stroke-dasharray="8 5"/>`;
+      html += `<line x1="256" y1="${(fy - 8).toFixed(1)}" x2="256" y2="${(fy + 8).toFixed(1)}" stroke="rgba(200,255,0,0.75)" stroke-width="1.4"/>`;
+      html += `<line x1="256" y1="${(fy + fh - 8).toFixed(1)}" x2="256" y2="${(fy + fh + 8).toFixed(1)}" stroke="rgba(200,255,0,0.75)" stroke-width="1.4"/>`;
+      html += `<line x1="${(fx - 8).toFixed(1)}" y1="256" x2="${(fx + 8).toFixed(1)}" y2="256" stroke="rgba(200,255,0,0.75)" stroke-width="1.4"/>`;
+      html += `<line x1="${(fx + fw - 8).toFixed(1)}" y1="256" x2="${(fx + fw + 8).toFixed(1)}" y2="256" stroke="rgba(200,255,0,0.75)" stroke-width="1.4"/>`;
+      html += `<text x="${(fx + 8).toFixed(1)}" y="${(fy + 14).toFixed(1)}" fill="rgba(200,255,0,0.85)" font-size="10" font-family="JetBrains Mono, monospace">59FIFTY CAP FRAME · ${state.hoopMm}×57mm</text>`;
+    }
     // Measure ruler preview
     if (state.tool === 'measure' && state.measureLine) {
       const [[x0, y0], [x1, y1]] = state.measureLine;
@@ -836,7 +861,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     overlaySvg.innerHTML = html;
   }
 
-  const FILL_MODES = new Set(['tatami', 'tatami_satin', 'contour', 'meander', 'cross']);
+  const FILL_MODES = new Set(['tatami', 'brick', 'gradient', 'hexagon', 'tatami_satin', 'contour', 'meander', 'cross']);
   function renderLayersList() {
     const list = q('#vsLayers');
     q('#vsLayerCount').textContent = String(state.layers.length);
@@ -1505,6 +1530,11 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsUnitToggle').textContent = state.unit;
     if (state.stitchPlan) q('#vsStatSize').textContent = formatDims(state.stitchPlan.boundsMm);
   };
+  q('#vsShowHoop').onclick = () => {
+    state.showHoop = !state.showHoop;
+    q('#vsShowHoop').setAttribute('aria-pressed', String(state.showHoop));
+    renderOverlay();
+  };
   q('#vsShowJumps').onclick = () => {
     state.showJumps = !state.showJumps;
     q('#vsShowJumps').setAttribute('aria-pressed', String(state.showJumps));
@@ -1551,6 +1581,32 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsLayerSearch').oninput = e => { state.layerSearch = e.target.value; renderLayersList(); };
   q('#vsLayerFilter').onchange = e => { state.layerFilter = e.target.value; renderLayersList(); };
   q('#vsStSplit').onchange = e => updateStitch(s => { s.splitSatin = e.target.checked; });
+  q('#vsInsertOutline').onclick = () => {
+    const l = getSelected(); if (!l) return;
+    const rings = layerToPolygons(l);
+    if (!rings.length) { toast('Select a vector shape first'); return; }
+    pushHistory();
+    const outLayer = {
+      id: uid('outline'),
+      name: `${l.name} Outline`,
+      type: 'path',
+      loops: rings,
+      d: rings.map(r => polygonToSvgPath(r, 0.25)).join(' '),
+      closed: true,
+      fill: 'none',
+      stroke: l.stroke && l.stroke !== 'none' ? l.stroke : '#ffffff',
+      strokeWidth: 3,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0,
+      stitch: {...defaultStitch('satin', 0), satinWidth: 3.0, density: 4.5},
+    };
+    state.layers.push(outLayer);
+    state.selectedId = outLayer.id;
+    renderAll();
+    toast('Inserted exact-edge Satin outline');
+  };
   q('#vsInsertBorder').onclick = () => {
     const l = getSelected(); if (!l) return;
     const rings = layerToPolygons(l);
@@ -1603,6 +1659,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsHoopMm').onchange = e => {
     state.hoopMm = Math.max(30, +e.target.value || 70);
     renderStitches();
+    renderOverlay();
     toast(`Hoop calibrated to ${state.hoopMm}mm width`);
   };
 
@@ -1658,21 +1715,20 @@ export function mountVectorStudio(container, callbacks = {}) {
     triggerDownload(new Blob([svgStr], {type: 'image/svg+xml'}), 'cap-studio-vector.svg');
     toast('Downloaded editable .SVG');
   };
-  q('#vsDlDst').onclick = () => {
+  q('#vsDlMach').onclick = () => {
+    const fmt = q('#vsMachFmt').value || 'dst';
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
     if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
-    const dst = exportDST(plan, {label: 'CAP STUDIO', pxPerMm});
-    triggerDownload(new Blob([dst], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.dst`);
-    toast(`Downloaded ${state.hoopMm}mm Tajima .DST (${plan.totalStitches.toLocaleString()} stitches)`);
-  };
-  q('#vsDlPes').onclick = () => {
-    const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
-    const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
-    if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
-    const pes = exportPES(plan, {label: 'CAP STUDIO', pxPerMm});
-    triggerDownload(new Blob([pes], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.pes`);
-    toast(`Downloaded ${state.hoopMm}mm Brother .PES (${plan.totalStitches.toLocaleString()} stitches)`);
+    const exporters = {
+      dst: {fn: () => exportDST(plan, {label: 'CAP STUDIO', pxPerMm}), name: 'Tajima .DST'},
+      pes: {fn: () => exportPES(plan, {label: 'CAP STUDIO', pxPerMm}), name: 'Brother .PES'},
+      exp: {fn: () => exportEXP(plan, {pxPerMm}), name: 'Melco .EXP'},
+      jef: {fn: () => exportJEF(plan, {pxPerMm}), name: 'Janome .JEF'},
+    };
+    const exp = exporters[fmt] || exporters.dst;
+    triggerDownload(new Blob([exp.fn()], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.${fmt}`);
+    toast(`Downloaded ${state.hoopMm}mm ${exp.name} (${plan.totalStitches.toLocaleString()} stitches)`);
   };
   q('#vsWorksheet').onclick = async () => {
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
