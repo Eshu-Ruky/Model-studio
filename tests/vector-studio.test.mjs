@@ -12,6 +12,9 @@ import {
   buildStitchPlan,
   encodeDstRecord,
   exportDST,
+  exportPES,
+  matchThreadInfo,
+  offsetRing,
 } from '../src/vector/stitch.mjs';
 import {buildStandaloneSvg, serializeVectorProject, parseVectorProject} from '../src/vector/studio.mjs';
 
@@ -155,3 +158,63 @@ test('serializeVectorProject and parseVectorProject round-trip layers and hoopMm
   assert.equal(parsed.layers[0].stitch.underlay, 'edge');
   assert.throws(() => parseVectorProject('{"bad":true}'));
 });
+
+test('Ember stitch modes (faux_merrow, triple, zigzag, double_zigzag, e_stitch) and underlays generate valid stitches', () => {
+  const modes = ['faux_merrow', 'triple', 'zigzag', 'double_zigzag', 'e_stitch'];
+  for (const mode of modes) {
+    const plan = buildStitchPlan([{
+      id: `em_${mode}`,
+      type: 'rect',
+      x: 100, y: 100, w: 120, h: 120,
+      fill: '#c81d25',
+      visible: true,
+      stitch: {mode, angle: 45, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, pullComp: 0.2},
+    }]);
+    assert.equal(plan.blocks.length, 1, `expected 1 block for ${mode}`);
+    assert.ok(plan.totalStitches > 25, `expected >25 stitches for ${mode}, got ${plan.totalStitches}`);
+    assert.ok(plan.boundsMm.width > 10 && plan.boundsMm.height > 10, `expected valid boundsMm for ${mode}`);
+    assert.equal(typeof plan.trims, 'number');
+  }
+  // Underlay types: center, contour, zigzag
+  const base = buildStitchPlan([{id: 'u0', type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'satin', underlay: 'none', density: 4.5, satinWidth: 3.5}}]);
+  for (const u of ['center', 'contour', 'zigzag']) {
+    const withU = buildStitchPlan([{id: `u_${u}`, type: 'rect', x: 100, y: 100, w: 120, h: 120, fill: '#fff', visible: true, stitch: {mode: 'satin', underlay: u, density: 4.5, satinWidth: 3.5}}]);
+    assert.ok(withU.totalStitches > base.totalStitches, `${u} underlay should add stabilizing stitches`);
+  }
+});
+
+test('offsetRing, pullComp, insetMm, and splitSatin adjust stitch geometry accurately', () => {
+  const sq = [[100, 100], [200, 100], [200, 200], [100, 200]];
+  const expanded = offsetRing(sq, 10);
+  const w0 = Math.max(...sq.map(p => p[0])) - Math.min(...sq.map(p => p[0]));
+  const w1 = Math.max(...expanded.map(p => p[0])) - Math.min(...expanded.map(p => p[0]));
+  assert.ok(w1 > w0 + 10, 'positive offsetRing should expand polygon');
+
+  const noInset = buildStitchPlan([{id: 'i0', type: 'rect', x: 100, y: 100, w: 140, h: 140, fill: '#fff', visible: true, stitch: {mode: 'tatami', insetMm: 0, pullComp: 0}}]);
+  const outset = buildStitchPlan([{id: 'i1', type: 'rect', x: 100, y: 100, w: 140, h: 140, fill: '#fff', visible: true, stitch: {mode: 'tatami', insetMm: 2.0, pullComp: 0.5}}]);
+  assert.ok(outset.boundsMm.width > noInset.boundsMm.width, 'positive insetMm + pullComp should widen stitched bounds');
+
+  const unsplit = buildStitchPlan([{id: 's0', type: 'rect', x: 100, y: 100, w: 140, h: 140, fill: '#fff', visible: true, stitch: {mode: 'satin', satinWidth: 9.0, splitSatin: false}}]);
+  const split = buildStitchPlan([{id: 's1', type: 'rect', x: 100, y: 100, w: 140, h: 140, fill: '#fff', visible: true, stitch: {mode: 'satin', satinWidth: 9.0, splitSatin: true, splitMaxMm: 5.0}}]);
+  assert.ok(split.totalStitches > unsplit.totalStitches, 'splitSatin should insert intermediate needle points on wide satin columns');
+});
+
+test('matchThreadInfo and exportPES produce valid Brother #PES0001 binary with PEC color changes and terminator', () => {
+  const info = matchThreadInfo('#c81d25');
+  assert.equal(info.brand, 'Madeira');
+  assert.equal(info.code, '1839');
+
+  const plan = buildStitchPlan([
+    {id: 'a', type: 'rect', x: 80, y: 80, w: 140, h: 140, fill: '#1c2538', visible: true, stitch: {mode: 'tatami', angle: 45, density: 4.0, stitchLength: 4.0}},
+    {id: 'b', type: 'star', cx: 150, cy: 150, outerR: 45, innerR: 20, spikes: 5, fill: '#c8ff00', visible: true, stitch: {mode: 'faux_merrow', density: 4.0, satinWidth: 3.5}},
+  ]);
+  const pes = exportPES(plan, {label: 'CAP TEST'});
+  assert.ok(pes instanceof Uint8Array);
+  assert.ok(pes.length > 570, 'PES must contain PES header + 532-byte PEC header + stitch bytes');
+  assert.equal(new TextDecoder().decode(pes.subarray(0, 8)), '#PES0001');
+  const dv = new DataView(pes.buffer, pes.byteOffset, pes.byteLength);
+  assert.equal(dv.getUint32(8, true), 38, 'PEC offset should be 38');
+  assert.equal(pes[38 + 48], 1, '2 colors -> colorCount - 1 = 1');
+  assert.equal(pes[pes.length - 1], 0xFF, 'PEC stitch stream must end with 0xFF');
+});
+

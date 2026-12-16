@@ -127,11 +127,43 @@ export function generateTatamiStitches(rings, {angle = 45, spacing = 3.2, stitch
 }
 
 /**
- * Generate Satin border stitches (dense perpendicular zigzag column along contour).
+ * Offset a closed polygon ring outward (+dist) or inward (-dist) along averaged vertex normals.
+ * Used for Path Inset/Outset and Pull Compensation.
  */
-export function generateSatinBorderStitches(rings, {width = 6, spacing = 2.0, closed = true} = {}) {
+export function offsetRing(ring, dist) {
+  if (!dist || Math.abs(dist) < 0.05 || ring.length < 3) return ring;
+  // Determine winding so +dist always expands outward
+  let area2 = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length];
+    area2 += x0 * y1 - x1 * y0;
+  }
+  const sign = area2 >= 0 ? 1 : -1;
+  const n = ring.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const prev = ring[(i - 1 + n) % n], curr = ring[i], next = ring[(i + 1) % n];
+    const e1x = curr[0] - prev[0], e1y = curr[1] - prev[1];
+    const e2x = next[0] - curr[0], e2y = next[1] - curr[1];
+    const l1 = Math.hypot(e1x, e1y) || 1, l2 = Math.hypot(e2x, e2y) || 1;
+    // Outward normal for CW/CCW
+    const n1x = (e1y / l1) * sign, n1y = (-e1x / l1) * sign;
+    const n2x = (e2y / l2) * sign, n2y = (-e2x / l2) * sign;
+    let nx = n1x + n2x, ny = n1y + n2y;
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl; ny /= nl;
+    out.push([curr[0] + nx * dist, curr[1] + ny * dist]);
+  }
+  return out;
+}
+
+/**
+ * Generate Satin border stitches (dense perpendicular zigzag column along contour)
+ * with optional Pull Compensation and Split Satin for wide columns (> maxSplitWidth).
+ */
+export function generateSatinBorderStitches(rings, {width = 6, spacing = 2.0, closed = true, pullCompPx = 0, splitMaxPx = 0} = {}) {
   const runs = [];
-  const halfW = Math.max(1, width * 0.5);
+  const halfW = Math.max(1, (width * 0.5) + Math.max(0, pullCompPx));
   const step = Math.max(1.0, spacing);
 
   for (const r of rings) {
@@ -139,6 +171,7 @@ export function generateSatinBorderStitches(rings, {width = 6, spacing = 2.0, cl
     const pts = [];
     const n = closed ? r.length : r.length - 1;
     let side = 1;
+    let stitchIdx = 0;
     for (let i = 0; i < n; i++) {
       const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length];
       const dx = x1 - x0, dy = y1 - y0;
@@ -149,8 +182,92 @@ export function generateSatinBorderStitches(rings, {width = 6, spacing = 2.0, cl
       for (let s = 0; s < steps; s++) {
         const t = s / steps;
         const px = x0 + dx * t, py = y0 + dy * t;
+        // Split Satin: add staggered midpoint needle penetration when width exceeds splitMaxPx
+        if (splitMaxPx > 0 && halfW * 2 > splitMaxPx && pts.length) {
+          const prev = pts[pts.length - 1];
+          const phase = ((stitchIdx % 4) - 1.5) * 0.14;
+          const mx = (prev[0] + (px + nx * halfW * side)) * 0.5 + nx * halfW * phase;
+          const my = (prev[1] + (py + ny * halfW * side)) * 0.5 + ny * halfW * phase;
+          pts.push([mx, my]);
+        }
         pts.push([px + nx * halfW * side, py + ny * halfW * side]);
         side = -side;
+        stitchIdx++;
+      }
+    }
+    if (pts.length >= 2) runs.push(pts);
+  }
+  return runs;
+}
+
+/**
+ * Generate Faux Merrow patch-edge border (dense fanned overlock border used on New Era side patches).
+ */
+export function generateFauxMerrowStitches(rings, {width = 8, spacing = 1.7, closed = true, pullCompPx = 0} = {}) {
+  const runs = [];
+  const halfW = Math.max(1.5, width * 0.5 + Math.max(0, pullCompPx));
+  const step = Math.max(1.0, spacing);
+  for (const r of rings) {
+    if (r.length < 2) continue;
+    const pts = [];
+    const n = closed ? r.length : r.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length];
+      const dx = x1 - x0, dy = y1 - y0;
+      const segLen = Math.hypot(dx, dy);
+      if (segLen < 0.2) continue;
+      const tx = dx / segLen, ty = dy / segLen;
+      const nx = -ty, ny = tx;
+      const steps = Math.max(1, Math.round(segLen / step));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const px = x0 + dx * t, py = y0 + dy * t;
+        // Angled forward-fanning merrow bite: inner edge -> outer edge angled forward -> inner binding
+        pts.push([px - nx * halfW * 0.85, py - ny * halfW * 0.85]);
+        pts.push([px + nx * halfW + tx * step * 0.75, py + ny * halfW + ty * step * 0.75]);
+        pts.push([px - nx * halfW * 0.35 + tx * step * 0.4, py - ny * halfW * 0.35 + ty * step * 0.4]);
+      }
+    }
+    if (pts.length >= 2) runs.push(pts);
+  }
+  return runs;
+}
+
+/**
+ * Generate Triple / Bean Run stitch (forward-back-forward 3-ply heavy outline).
+ */
+export function generateTripleRunStitches(rings, {stitchLen = 7, closed = true} = {}) {
+  const base = generateRunningStitches(rings, {stitchLen, closed});
+  return base.map(pts => {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      out.push(pts[i], pts[i - 1], pts[i]);
+    }
+    return out;
+  });
+}
+
+/**
+ * Generate E-Stitch (blanket / appliqué tackdown border).
+ */
+export function generateEStitch(rings, {width = 7, stitchLen = 7, closed = true} = {}) {
+  const runs = [];
+  const len = Math.max(2.5, stitchLen);
+  for (const r of rings) {
+    if (r.length < 2) continue;
+    const pts = [];
+    const n = closed ? r.length : r.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length];
+      const dx = x1 - x0, dy = y1 - y0;
+      const segLen = Math.hypot(dx, dy);
+      if (segLen < 0.2) continue;
+      const nx = -dy / segLen, ny = dx / segLen;
+      const steps = Math.max(1, Math.round(segLen / len));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const px = x0 + dx * t, py = y0 + dy * t;
+        pts.push([px, py], [px - nx * width, py - ny * width], [px, py]);
       }
     }
     if (pts.length >= 2) runs.push(pts);
@@ -186,77 +303,136 @@ export function generateRunningStitches(rings, {stitchLen = 8, closed = true} = 
 
 /**
  * Build a complete embroidery stitch plan for an array of vector layers.
- * Returns { blocks: [{ layerId, color, mode, sheen, runs }], totalStitches, colorChanges, estMinutes }
+ * Returns { blocks: [{ layerId, color, mode, sheen, runs, stitchCount }], totalStitches, colorChanges, estMinutes, boundsMm }
  */
 export function buildStitchPlan(layers, pxPerMm = 5.12) {
   const blocks = [];
   let totalStitches = 0;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
   for (const layer of layers) {
     if (!layer || layer.visible === false) continue;
     const st = layer.stitch || {mode: 'tatami', angle: 45, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'};
     if (st.mode === 'none') continue;
 
-    const rings = layerToPolygons(layer);
+    let rings = layerToPolygons(layer);
     if (!rings.length) continue;
+
+    const closed = layer.closed !== false;
+    const pullCompPx = Math.max(0, Number(st.pullComp) || 0) * pxPerMm;
+    const insetPx = (Number(st.insetMm) || 0) * pxPerMm;
+    if (closed && Math.abs(insetPx) >= 0.1) {
+      rings = rings.map(r => offsetRing(r, insetPx));
+    }
+    const fillRings = (closed && pullCompPx > 0.05) ? rings.map(r => offsetRing(r, pullCompPx)) : rings;
 
     // density is lines/mm -> pixel spacing = pxPerMm / density
     const spacing = Math.max(1.3, pxPerMm / Math.max(1.0, st.density || 4.5));
     const stitchPx = Math.max(3.0, (st.stitchLength || 4.0) * pxPerMm * 0.55);
     const satinPx = Math.max(2.0, (st.satinWidth || 3.5) * pxPerMm * 0.45);
-    const closed = layer.closed !== false;
+    const splitMaxPx = st.splitSatin ? Math.max(3.0, (Number(st.splitMaxMm) || 7.0) * pxPerMm * 0.45) : 0;
     const color = layer.fill && layer.fill !== 'none' ? layer.fill : (layer.stroke && layer.stroke !== 'none' ? layer.stroke : '#ffffff');
 
     let runs = [];
     // Optional commercial embroidery underlay stitches (run underneath top stitches to stabilize fabric)
-    if (st.underlay === 'edge') {
-      runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx * 1.15, closed}));
+    if (st.underlay === 'edge' || st.underlay === 'contour') {
+      const underRings = closed ? rings.map(r => offsetRing(r, -Math.min(spacing * 1.4, pxPerMm * 0.8))) : rings;
+      runs = runs.concat(generateRunningStitches(underRings, {stitchLen: stitchPx * 1.15, closed}));
+    } else if (st.underlay === 'center') {
+      runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx * 1.1, closed}));
+    } else if (st.underlay === 'zigzag') {
+      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx * 0.65, spacing: spacing * 2.2, closed}));
     } else if (st.underlay === 'tatami') {
       const underAngle = ((st.angle ?? 45) + 90) % 180;
       runs = runs.concat(generateTatamiStitches(rings, {angle: underAngle, spacing: spacing * 2.4, stitchLen: stitchPx * 1.3}));
     }
+
     if (st.mode === 'tatami') {
-      runs = runs.concat(generateTatamiStitches(rings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
+      runs = runs.concat(generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx}));
     } else if (st.mode === 'satin') {
-      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed}));
+      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.7), closed, pullCompPx, splitMaxPx}));
+    } else if (st.mode === 'faux_merrow') {
+      runs = runs.concat(generateFauxMerrowStitches(rings, {width: Math.max(satinPx * 1.25, 5), spacing: Math.max(1.2, spacing * 0.65), closed, pullCompPx}));
     } else if (st.mode === 'running') {
       runs = runs.concat(generateRunningStitches(rings, {stitchLen: stitchPx, closed}));
+    } else if (st.mode === 'triple') {
+      runs = runs.concat(generateTripleRunStitches(rings, {stitchLen: stitchPx, closed}));
+    } else if (st.mode === 'zigzag') {
+      runs = runs.concat(generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(2.6, spacing * 2.1), closed, pullCompPx}));
+    } else if (st.mode === 'double_zigzag') {
+      const pass1 = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(2.6, spacing * 2.1), closed, pullCompPx});
+      const pass2 = pass1.map(r => [...r].reverse());
+      runs = runs.concat(pass1, pass2);
+    } else if (st.mode === 'e_stitch') {
+      runs = runs.concat(generateEStitch(rings, {width: satinPx, stitchLen: stitchPx, closed}));
     } else if (st.mode === 'tatami_satin') {
-      const fillRuns = generateTatamiStitches(rings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
-      const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.75), closed});
+      const fillRuns = generateTatamiStitches(fillRings, {angle: st.angle ?? 45, spacing, stitchLen: stitchPx});
+      const borderRuns = generateSatinBorderStitches(rings, {width: satinPx, spacing: Math.max(1.2, spacing * 0.75), closed, pullCompPx, splitMaxPx});
       runs = runs.concat(fillRuns, borderRuns);
     } else if (st.mode === 'cross') {
-      const r1 = generateTatamiStitches(rings, {angle: 45, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
-      const r2 = generateTatamiStitches(rings, {angle: 135, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
+      const r1 = generateTatamiStitches(fillRings, {angle: 45, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
+      const r2 = generateTatamiStitches(fillRings, {angle: 135, spacing: spacing * 1.45, stitchLen: stitchPx * 0.9});
       runs = runs.concat(r1, r2);
     }
 
     let count = 0;
-    for (const run of runs) count += Math.max(0, run.length - 1);
+    for (const run of runs) {
+      count += Math.max(0, run.length - 1);
+      for (const [x, y] of run) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
     if (count > 0) {
       totalStitches += count;
       blocks.push({layerId: layer.id, color, mode: st.mode, sheen: st.sheen || 'rayon', runs, stitchCount: count});
     }
   }
 
+  // Count trims (jumps > 3.0mm between consecutive runs)
+  const trimThreshPx = 3.0 * pxPerMm;
+  let trims = 0;
+  let prevEnd = null;
+  for (const b of blocks) {
+    for (const run of b.runs) {
+      if (run.length < 2) continue;
+      if (prevEnd && Math.hypot(run[0][0] - prevEnd[0], run[0][1] - prevEnd[1]) > trimThreshPx) trims++;
+      prevEnd = run[run.length - 1];
+    }
+  }
+
+  const widthMm = Number.isFinite(minX) ? Number(((maxX - minX) / pxPerMm).toFixed(1)) : 0;
+  const heightMm = Number.isFinite(minY) ? Number(((maxY - minY) / pxPerMm).toFixed(1)) : 0;
+
   return {
     blocks,
     totalStitches,
     colorChanges: Math.max(0, blocks.length - 1),
+    trims,
     estMinutes: Number((totalStitches / 750).toFixed(1)), // ~750 SPM commercial machine speed
+    boundsMm: {width: widthMm, height: heightMm},
   };
 }
 
 /**
  * Render realistic 3D-shaded embroidery stitches onto a 2D CanvasRenderingContext2D.
  */
-export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true, threadWidth = 1.65, maxStitches = Infinity} = {}) {
+export function renderStitchPlanToCanvas(
+  ctx,
+  plan,
+  width,
+  height,
+  {clear = true, threadWidth = 1.65, maxStitches = Infinity, showJumps = false, showNeedlePoints = false} = {},
+) {
   if (clear) ctx.clearRect(0, 0, width, height);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   let drawn = 0;
   let needlePos = null;
+  let prevRunEnd = null;
+  const jumpLines = [];
+  const needleDots = [];
 
   for (const block of plan.blocks) {
     if (drawn >= maxStitches) break;
@@ -268,12 +444,19 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
     for (const run of block.runs) {
       if (drawn >= maxStitches) break;
       if (run.length < 2) continue;
+      if (showJumps && prevRunEnd && Math.hypot(run[0][0] - prevRunEnd[0], run[0][1] - prevRunEnd[1]) > 4) {
+        jumpLines.push([prevRunEnd, run[0]]);
+      }
       const segs = run.length - 1;
       const take = Math.min(segs, maxStitches - drawn);
       const sliced = take === segs ? run : run.slice(0, take + 1);
       segRuns.push(sliced);
+      if (showNeedlePoints) {
+        for (let i = 0; i < sliced.length; i++) needleDots.push(sliced[i]);
+      }
       drawn += take;
       needlePos = sliced[sliced.length - 1];
+      prevRunEnd = needlePos;
     }
     if (!segRuns.length) continue;
 
@@ -319,6 +502,32 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
     ctx.restore();
   }
 
+  // Optional Ember-style Jump Lines overlay
+  if (showJumps && jumpLines.length) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    for (const [a, b] of jumpLines) {
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Optional Ember-style Needle Penetration Points overlay
+  if (showNeedlePoints && needleDots.length) {
+    ctx.save();
+    ctx.fillStyle = '#c8ff00';
+    const step = needleDots.length > 5000 ? 2 : 1;
+    for (let i = 0; i < needleDots.length; i += step) {
+      ctx.fillRect(needleDots[i][0] - 0.9, needleDots[i][1] - 0.9, 1.8, 1.8);
+    }
+    ctx.restore();
+  }
+
   // Draw live needle crosshair during stitch-out playback
   if (Number.isFinite(maxStitches) && maxStitches < plan.totalStitches && needlePos) {
     ctx.save();
@@ -331,6 +540,45 @@ export function renderStitchPlanToCanvas(ctx, plan, width, height, {clear = true
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/**
+ * Commercial Madeira Polyneon / Brother thread catalog for swatch matching & production worksheets.
+ */
+const THREAD_CATALOG = [
+  {code: '1801', name: 'Super White', brand: 'Madeira', hex: '#ffffff', pec: 29},
+  {code: '1800', name: 'Jet Black', brand: 'Madeira', hex: '#141518', pec: 20},
+  {code: '1839', name: 'Crimson Red', brand: 'Madeira', hex: '#c81d25', pec: 5},
+  {code: '1967', name: 'Midnight Navy', brand: 'Madeira', hex: '#1c2538', pec: 1},
+  {code: '1851', name: 'Kelly Green', brand: 'Madeira', hex: '#1f5940', pec: 11},
+  {code: '1924', name: 'Athletic Gold', brand: 'Madeira', hex: '#e5b82e', pec: 16},
+  {code: '1965', name: 'Varsity Orange', brand: 'Madeira', hex: '#d95b26', pec: 18},
+  {code: '1949', name: 'Volt Lime', brand: 'Madeira', hex: '#c8ff00', pec: 10},
+  {code: '1876', name: 'Electric Sky', brand: 'Madeira', hex: '#0ea5e9', pec: 2},
+  {code: '1932', name: 'Royal Purple', brand: 'Madeira', hex: '#a855f7', pec: 15},
+  {code: '1811', name: 'Silver Gray', brand: 'Madeira', hex: '#9ca3af', pec: 31},
+  {code: '1858', name: 'Walnut Brown', brand: 'Madeira', hex: '#5c3a21', pec: 25},
+  {code: '1921', name: 'Hot Pink', brand: 'Madeira', hex: '#ec4899', pec: 19},
+  {code: '1802', name: 'Offwhite Cream', brand: 'Madeira', hex: '#ece7db', pec: 24},
+];
+
+function parseHexRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return [255, 255, 255];
+  const v = parseInt(m[1], 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+export function matchThreadInfo(hex) {
+  const [r, g, b] = parseHexRgb(hex);
+  let best = THREAD_CATALOG[0];
+  let bestD = Infinity;
+  for (const t of THREAD_CATALOG) {
+    const [tr, tg, tb] = parseHexRgb(t.hex);
+    const d = (r - tr) ** 2 + (g - tg) ** 2 + (b - tb) ** 2;
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
 }
 
 /**
@@ -431,5 +679,118 @@ export function exportDST(plan, {label = 'CAP STUDIO', pxPerMm = 5.12} = {}) {
   for (const [b0, b1, b2] of records) {
     out[off++] = b0; out[off++] = b1; out[off++] = b2;
   }
+  return out;
+}
+
+/**
+ * Export a StitchPlan to a Brother / Babylock #PES0001 binary Uint8Array (PES header + PEC stitch block).
+ */
+export function exportPES(plan, {label = 'CAP STUDIO', pxPerMm = 5.12} = {}) {
+  const scaleToTenthMm = 10 / pxPerMm; // 1 PEC unit = 0.1 mm
+  const bytes = [];
+  let curX = 0, curY = 0;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+  // Compute design bounding box in 0.1mm units
+  for (const block of plan.blocks) {
+    for (const run of block.runs) {
+      for (const [rx, ry] of run) {
+        const x = Math.round(rx * scaleToTenthMm);
+        const y = Math.round(ry * scaleToTenthMm);
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (!Number.isFinite(minX)) { minX = maxX = minY = maxY = 0; }
+  const width = Math.max(1, maxX - minX);
+  const height = Math.max(1, maxY - minY);
+  const cx = Math.round((minX + maxX) * 0.5);
+  const cy = Math.round((minY + maxY) * 0.5);
+
+  const pushPecCoord = (delta, isJump) => {
+    const d = Math.max(-2047, Math.min(2047, Math.round(delta)));
+    if (!isJump && d >= -63 && d <= 63) {
+      bytes.push(d < 0 ? (d + 128) & 0x7F : d & 0x7F);
+    } else {
+      const val = (d < 0 ? d + 4096 : d) & 0x0FFF;
+      const flag = isJump ? 0x90 : 0x80; // 0x80 = long stitch, 0x90 = jump
+      bytes.push(flag | ((val >> 8) & 0x0F), val & 0xFF);
+    }
+  };
+
+  const moveTo = (tx, ty, isJump) => {
+    let remX = Math.round(tx - curX);
+    let remY = Math.round(ty - curY);
+    while (Math.abs(remX) > 2047 || Math.abs(remY) > 2047) {
+      const sx = Math.max(-2047, Math.min(2047, remX));
+      const sy = Math.max(-2047, Math.min(2047, remY));
+      pushPecCoord(sx, true);
+      pushPecCoord(sy, true);
+      curX += sx; curY += sy;
+      remX -= sx; remY -= sy;
+    }
+    pushPecCoord(remX, isJump);
+    pushPecCoord(remY, isJump);
+    curX += remX; curY += remY;
+  };
+
+  const colorList = [];
+  for (let b = 0; b < plan.blocks.length; b++) {
+    const block = plan.blocks[b];
+    colorList.push(matchThreadInfo(block.color).pec);
+    if (b > 0) {
+      bytes.push(0xFE, 0xB0, (b % 2 === 1) ? 0x02 : 0x01); // PEC color change
+    }
+    for (const run of block.runs) {
+      if (run.length < 2) continue;
+      moveTo(run[0][0] * scaleToTenthMm - cx, run[0][1] * scaleToTenthMm - cy, true);
+      for (let i = 1; i < run.length; i++) {
+        moveTo(run[i][0] * scaleToTenthMm - cx, run[i][1] * scaleToTenthMm - cy, false);
+      }
+    }
+  }
+  bytes.push(0xFF); // PEC end of stitches
+
+  // PES v1 minimal header (38 bytes) pointing directly to PEC block at offset 38
+  const pecStart = 38;
+  const pecHeaderLen = 532; // standard 532-byte PEC header + graphic stub
+  const totalLen = pecStart + pecHeaderLen + bytes.length;
+  const out = new Uint8Array(totalLen);
+  const dv = new DataView(out.buffer);
+
+  // "#PES0001"
+  const magic = '#PES0001';
+  for (let i = 0; i < magic.length; i++) out[i] = magic.charCodeAt(i);
+  dv.setUint32(8, pecStart, true); // PEC block offset
+  dv.setUint16(12, 1, true); // hoop size 100x100
+  dv.setUint16(14, 1, true); // version flag
+  dv.setUint16(16, 0, true); // 0 CEmbOne objects (PEC-only valid PES)
+
+  // PEC Header (starts at pecStart = 38)
+  const cleanLabel = String(label || 'CAP STUDIO').toUpperCase().replace(/[^A-Z0-9 _-]/g, '').padEnd(16, ' ').slice(0, 16);
+  const laStr = `LA:${cleanLabel}\r`;
+  out.fill(0x20, pecStart, pecStart + 48);
+  for (let i = 0; i < laStr.length; i++) out[pecStart + i] = laStr.charCodeAt(i);
+  out[pecStart + 48] = Math.max(0, Math.min(255, colorList.length - 1)); // number of colors - 1
+  for (let i = 0; i < Math.min(463, colorList.length); i++) {
+    out[pecStart + 49 + i] = colorList[i];
+  }
+  // PEC stitch sub-header at pecStart + 512 (20 bytes)
+  const sh = pecStart + 512;
+  out[sh + 0] = 0x00; out[sh + 1] = 0x00;
+  const graphicOff = bytes.length + 18;
+  out[sh + 2] = graphicOff & 0xFF;
+  out[sh + 3] = (graphicOff >> 8) & 0xFF;
+  out[sh + 4] = (graphicOff >> 16) & 0xFF;
+  out[sh + 5] = 0x31; out[sh + 6] = 0xFF; out[sh + 7] = 0xF0;
+  dv.setUint16(sh + 8, Math.min(65535, width), true);
+  dv.setUint16(sh + 10, Math.min(65535, height), true);
+  dv.setUint16(sh + 12, 0x01E0, true);
+  dv.setUint16(sh + 14, 0x01B0, true);
+  dv.setUint16(sh + 16, 0x9000, true);
+  dv.setUint16(sh + 18, 0x9000, true);
+
+  out.set(bytes, pecStart + pecHeaderLen);
   return out;
 }

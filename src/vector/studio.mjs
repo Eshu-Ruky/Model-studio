@@ -2,7 +2,7 @@
 // Zero dependencies — mounts inside #vectorOverlay in src/editor.html.
 
 import {traceImageData, polygonToSvgPath, simplifyClosedPolygon} from './tracer.mjs';
-import {buildStitchPlan, renderStitchPlanToCanvas, exportDST} from './stitch.mjs';
+import {buildStitchPlan, renderStitchPlanToCanvas, exportDST, exportPES, matchThreadInfo} from './stitch.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CANVAS_W = 512;
@@ -17,7 +17,19 @@ function uid(prefix = 'layer') {
 }
 
 function defaultStitch(mode = 'tatami', angle = 45) {
-  return {mode, angle, density: 4.5, stitchLength: 4.0, satinWidth: 3.5, sheen: 'rayon'};
+  return {
+    mode,
+    angle,
+    density: 4.5,
+    stitchLength: 4.0,
+    satinWidth: 3.5,
+    sheen: 'rayon',
+    underlay: 'none',
+    pullComp: 0.2,
+    insetMm: 0,
+    splitSatin: true,
+    splitMaxMm: 7.0,
+  };
 }
 
 function cloneLayers(layers) {
@@ -289,9 +301,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     traceOpts: {colorCount: 6, smoothness: 0.65, simplify: 1.35, minArea: 18, removeBg: true, bgTolerance: 28},
     applySlot: 'front',
     hoopMm: initialHoop, // 70mm standard New Era front crown embroidery width (55mm side, 95mm oversized)
+    unit: 'mm', // mm | in
     simPlaying: false,
     simFrac: 1,
+    simSpeed: 1, // 1 | 4 | 10
     simRaf: 0,
+    showJumps: false,
+    showNeedlePoints: false,
     penPts: [],
     brushPts: [],
     stitchPlan: null,
@@ -328,6 +344,8 @@ export function mountVectorStudio(container, callbacks = {}) {
         <button type="button" class="btn vs-btn" id="vsDlJson" title="Save editable Vector & Stitch project (.json)">↓ .JSON</button>
         <button type="button" class="btn vs-btn" id="vsDlSvg" title="Download clean editable .SVG">↓ .SVG</button>
         <button type="button" class="btn vs-btn" id="vsDlDst" title="Download Tajima .DST embroidery file">↓ .DST</button>
+        <button type="button" class="btn vs-btn" id="vsDlPes" title="Download Brother / Babylock .PES embroidery file">↓ .PES</button>
+        <button type="button" class="btn vs-btn" id="vsWorksheet" title="Open printable Production Worksheet & Sewing Sequence">Worksheet</button>
         <button type="button" class="btn vs-btn" id="vsDlPng" title="Download high-res 2048px PNG">↓ .PNG</button>
         <select id="vsSlotSel" class="vs-select" aria-label="Cap patch slot">
           <option value="front">Front</option>
@@ -363,6 +381,7 @@ export function mountVectorStudio(container, callbacks = {}) {
           <button type="button" class="vs-bg-dot" data-bg="#1f5940" style="background:#1f5940" title="Kelly Green"></button>
           <button type="button" class="vs-bg-dot" data-bg="#9e1b32" style="background:#9e1b32" title="Crimson Wool"></button>
         </div>
+        <div class="vs-mode-hint" id="vsModeHint" hidden></div>
         <div class="vs-artboard" id="vsArtboard">
           <svg id="vsSvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
           <canvas id="vsStitchCanvas" width="${CANVAS_W}" height="${CANVAS_H}"></canvas>
@@ -422,7 +441,11 @@ export function mountVectorStudio(container, callbacks = {}) {
             </div>
             <div class="vs-row">
               <span>Size</span><input type="number" id="vsFontSize" min="12" max="180" value="40" class="vs-num">
-              <span>Arc</span><input type="range" id="vsTextCurve" min="-100" max="100" value="0" style="width:72px">
+              <span>Arc</span><input type="range" id="vsTextCurve" min="-100" max="100" value="0" style="width:58px">
+              <label class="btn vs-xs" title="Upload custom .TTF, .OTF, or .WOFF2 font">
+                <input type="file" id="vsFontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
+                +Font
+              </label>
             </div>
           </div>
           <div class="vs-row">
@@ -449,21 +472,31 @@ export function mountVectorStudio(container, callbacks = {}) {
         </div>
 
         <div class="vs-panel" id="vsStitchPanel">
-          <div class="vs-panel-hd">Embroidery Stitch Pattern</div>
+          <div class="vs-panel-hd" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Embroidery Stitch Engine</span>
+            <button type="button" class="btn vs-xs" id="vsUnitToggle" title="Toggle millimeters / inches">mm</button>
+          </div>
           <div class="vs-stats" id="vsStitchStats">
             <div><small>STITCHES</small><b id="vsStatCount">0</b></div>
-            <div><small>COLORS</small><b id="vsStatColors">0</b></div>
-            <div><small>RUN TIME</small><b id="vsStatTime">0.0m</b></div>
+            <div><small>SIZE</small><b id="vsStatSize">0×0</b></div>
+            <div><small>TIME · TRIMS</small><b id="vsStatTime">0m · 0</b></div>
           </div>
           <div class="vs-thread-list" id="vsThreadList"></div>
           <div class="vs-sim-bar" id="vsSimBar">
             <button type="button" class="btn vs-xs" id="vsSimPlay" title="Play live stitch-out simulator">▶</button>
+            <button type="button" class="btn vs-xs" id="vsSimSpeed" title="Cycle playback speed (1× / 4× / 10×)">1×</button>
             <input type="range" id="vsSimScrub" min="0" max="100" value="100" aria-label="Stitch playback progress">
             <b id="vsSimPct">100%</b>
           </div>
           <div class="vs-row">
+            <span>Inspect</span>
+            <button type="button" class="btn vs-xs" id="vsShowJumps" aria-pressed="false" title="Show travel jump threads">Jumps</button>
+            <button type="button" class="btn vs-xs" id="vsShowNeedles" aria-pressed="false" title="Show needle penetration points">Needles</button>
+            <button type="button" class="btn vs-xs" id="vsPuffPreset" title="Apply 3D Puff Foam cap embroidery preset">3D Puff</button>
+          </div>
+          <div class="vs-row">
             <span>Hoop</span>
-            <select id="vsHoopMm" class="vs-select" style="flex:1" title="Physical embroidery width for stitch density & .DST export">
+            <select id="vsHoopMm" class="vs-select" style="flex:1" title="Physical embroidery width for stitch density & .DST/.PES export">
               <option value="55">55mm · Side Patch</option>
               <option value="70" selected>70mm · Front Crown</option>
               <option value="95">95mm · Oversized Crown</option>
@@ -473,9 +506,14 @@ export function mountVectorStudio(container, callbacks = {}) {
             <span>Pattern</span>
             <select id="vsStMode" class="vs-select" style="flex:1">
               <option value="tatami">Tatami Fill</option>
-              <option value="satin">Satin Border</option>
+              <option value="satin">Satin Column</option>
               <option value="tatami_satin">Tatami + Satin Border</option>
-              <option value="running">Running Stitch</option>
+              <option value="faux_merrow">Faux Merrow Patch Edge</option>
+              <option value="running">Single Run</option>
+              <option value="triple">Triple / Bean Run</option>
+              <option value="zigzag">Zigzag Outline</option>
+              <option value="double_zigzag">Double Zigzag</option>
+              <option value="e_stitch">E-Stitch Appliqué</option>
               <option value="cross">Cross Stitch Fill</option>
               <option value="none">None (Flat Vector)</option>
             </select>
@@ -484,7 +522,9 @@ export function mountVectorStudio(container, callbacks = {}) {
             <span>Underlay</span>
             <select id="vsStUnderlay" class="vs-select" style="flex:1">
               <option value="none">None</option>
-              <option value="edge">Edge-Run Underlay</option>
+              <option value="center">Center Run</option>
+              <option value="contour">Contour / Edge Run</option>
+              <option value="zigzag">Zig Zag Underlay</option>
               <option value="tatami">Perpendicular Tatami</option>
             </select>
           </div>
@@ -492,6 +532,12 @@ export function mountVectorStudio(container, callbacks = {}) {
           <div class="vs-row"><span>Density</span><input type="range" id="vsStDens" min="20" max="80" value="45"><b id="vsStDensV">4.5</b></div>
           <div class="vs-row"><span>Length</span><input type="range" id="vsStLen" min="20" max="80" value="40"><b id="vsStLenV">4.0</b></div>
           <div class="vs-row"><span>Satin W</span><input type="range" id="vsStSatW" min="15" max="80" value="35"><b id="vsStSatWV">3.5</b></div>
+          <div class="vs-row"><span>Pull Cp</span><input type="range" id="vsStPull" min="0" max="15" value="2" title="Pull compensation (mm) to counter fabric draw-in"><b id="vsStPullV">0.2mm</b></div>
+          <div class="vs-row"><span>Inset</span><input type="range" id="vsStInset" min="-40" max="40" value="0" title="Path inset / outset (mm)"><b id="vsStInsetV">0.0mm</b></div>
+          <div class="vs-row">
+            <label class="vs-chk"><input type="checkbox" id="vsStSplit" checked> Split Satin (&gt;7.0mm)</label>
+            <button type="button" class="btn vs-xs" id="vsStAll" title="Apply stitch style to all layers">All</button>
+          </div>
           <div class="vs-row">
             <span>Thread</span>
             <select id="vsStSheen" class="vs-select" style="flex:1">
@@ -499,7 +545,6 @@ export function mountVectorStudio(container, callbacks = {}) {
               <option value="matte">Matte Cotton</option>
               <option value="metallic">Metallic Thread</option>
             </select>
-            <button type="button" class="btn vs-xs" id="vsStAll" title="Apply stitch style to all layers">All</button>
           </div>
         </div>
 
@@ -518,14 +563,15 @@ export function mountVectorStudio(container, callbacks = {}) {
   const overlaySvg = q('#vsOverlaySvg');
   const artboard = q('#vsArtboard');
 
-  // Populate thread swatches
+  // Populate thread swatches with commercial Madeira thread codes
   const swWrap = q('#vsSwatches');
   for (const hex of THREAD_SWATCHES) {
+    const info = matchThreadInfo(hex);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'vs-sw';
     b.style.background = hex;
-    b.title = hex;
+    b.title = `${info.brand} ${info.code} · ${info.name} (${hex})`;
     b.onclick = () => {
       const l = getSelected(); if (!l) return;
       pushHistory();
@@ -584,7 +630,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     const maxS = state.simFrac < 0.999
       ? Math.max(1, Math.round(state.stitchPlan.totalStitches * state.simFrac))
       : Infinity;
-    renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {clear: true, threadWidth: 1.75, maxStitches: maxS});
+    renderStitchPlanToCanvas(stitchCtx, state.stitchPlan, CANVAS_W, CANVAS_H, {
+      clear: true,
+      threadWidth: 1.75,
+      maxStitches: maxS,
+      showJumps: state.showJumps,
+      showNeedlePoints: state.showNeedlePoints,
+    });
     // Render embroidered text layers (straight or curved arc) above underlying fill stitches
     if (state.simFrac >= 0.999) {
       for (const l of state.layers) {
@@ -627,19 +679,27 @@ export function mountVectorStudio(container, callbacks = {}) {
     }
   }
 
+  function formatDims(boundsMm) {
+    const w = boundsMm?.width || 0;
+    const h = boundsMm?.height || 0;
+    if (state.unit === 'in') return `${(w / 25.4).toFixed(2)}×${(h / 25.4).toFixed(2)}″`;
+    return `${w.toFixed(0)}×${h.toFixed(0)}mm`;
+  }
+
   function renderStitches() {
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     state.stitchPlan = buildStitchPlan(state.layers, pxPerMm);
     q('#vsStatCount').textContent = state.stitchPlan.totalStitches.toLocaleString();
-    q('#vsStatColors').textContent = String(state.stitchPlan.blocks.length);
-    q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m`;
+    q('#vsStatSize').textContent = formatDims(state.stitchPlan.boundsMm);
+    q('#vsStatTime').textContent = `${state.stitchPlan.estMinutes}m · ${state.stitchPlan.trims || 0}T`;
 
-    // Render per-thread color stitch breakdown
+    // Render per-thread color stitch breakdown with commercial Madeira thread code
     const tl = q('#vsThreadList');
     if (tl) {
-      tl.innerHTML = state.stitchPlan.blocks.map(b =>
-        `<span class="vs-thread-chip"><i style="background:${escXml(b.color)}"></i>${b.stitchCount.toLocaleString()}</span>`
-      ).join('');
+      tl.innerHTML = state.stitchPlan.blocks.map(b => {
+        const ti = matchThreadInfo(b.color);
+        return `<span class="vs-thread-chip" title="${escXml(ti.brand)} ${escXml(ti.code)} · ${escXml(ti.name)}"><i style="background:${escXml(b.color)}"></i>${escXml(ti.code)} · ${b.stitchCount.toLocaleString()}</span>`;
+      }).join('');
     }
     drawStitchCanvasOnly();
   }
@@ -769,7 +829,7 @@ export function mountVectorStudio(container, callbacks = {}) {
 
     const st = l.stitch || defaultStitch();
     q('#vsStMode').value = st.mode || 'tatami';
-    q('#vsStUnderlay').value = st.underlay || 'none';
+    q('#vsStUnderlay').value = st.underlay === 'edge' ? 'contour' : (st.underlay || 'none');
     q('#vsStAngle').value = String(Math.round(st.angle ?? 45));
     q('#vsStAngleV').textContent = `${Math.round(st.angle ?? 45)}°`;
     q('#vsStDens').value = String(Math.round((st.density ?? 4.5) * 10));
@@ -778,6 +838,13 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsStLenV').textContent = (st.stitchLength ?? 4.0).toFixed(1);
     q('#vsStSatW').value = String(Math.round((st.satinWidth ?? 3.5) * 10));
     q('#vsStSatWV').textContent = (st.satinWidth ?? 3.5).toFixed(1);
+    const pull = Number(st.pullComp ?? 0.2);
+    q('#vsStPull').value = String(Math.round(pull * 10));
+    q('#vsStPullV').textContent = `${pull.toFixed(1)}mm`;
+    const inset = Number(st.insetMm ?? 0);
+    q('#vsStInset').value = String(Math.round(inset * 10));
+    q('#vsStInsetV').textContent = `${inset >= 0 ? '+' : ''}${inset.toFixed(1)}mm`;
+    q('#vsStSplit').checked = st.splitSatin !== false;
     q('#vsStSheen').value = st.sheen || 'rayon';
   }
 
@@ -921,6 +988,19 @@ export function mountVectorStudio(container, callbacks = {}) {
   }
 
   // ---- Tool Switching & Shape Creation ----
+  const TOOL_HINTS = {
+    pen: 'Pen Path — Click to place points, click first point or double-click to finish, Esc to cancel',
+    brush: 'Freehand Brush — Click & drag on the canvas to draw an embroidered vector shape',
+    node: 'Node Editor — Drag any lime anchor handle to reshape the selected vector path',
+  };
+  function updateModeHint() {
+    const el = q('#vsModeHint');
+    if (!el) return;
+    const msg = TOOL_HINTS[state.tool];
+    el.hidden = !msg;
+    if (msg) el.textContent = msg;
+  }
+
   function setTool(tool) {
     state.tool = tool;
     state.penPts = [];
@@ -947,9 +1027,11 @@ export function mountVectorStudio(container, callbacks = {}) {
       state.selectedId = layer.id;
       state.tool = 'select';
       for (const b of container.querySelectorAll('.vs-tool')) b.setAttribute('aria-pressed', String(b.dataset.tool === 'select'));
+      updateModeHint();
       renderAll();
       return;
     }
+    updateModeHint();
     renderOverlay();
   }
 
@@ -1176,6 +1258,27 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsItalicBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.italic = !l.italic; renderAll(); };
   q('#vsFontSize').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.fontSize = Math.max(10, +e.target.value || 40); renderAll(); };
   q('#vsTextCurve').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.curve = +e.target.value; renderAll(); };
+  q('#vsFontFile').onchange = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const fam = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9 _-]/g, '').trim() || `CustomFont_${Date.now()}`;
+      const buf = await file.arrayBuffer();
+      const face = new FontFace(fam, buf);
+      await face.load();
+      document.fonts.add(face);
+      const sel = q('#vsFontFamily');
+      const opt = document.createElement('option');
+      opt.value = `"${fam}", sans-serif`;
+      opt.textContent = `${fam} (Custom)`;
+      sel.appendChild(opt);
+      sel.value = opt.value;
+      const l = getSelected();
+      if (l && l.type === 'text') { pushHistory(); l.fontFamily = opt.value; renderAll(); }
+      toast(`Loaded custom font "${fam}"`);
+    } catch { toast('Could not load font file — use .TTF, .OTF, or .WOFF2'); }
+  };
   q('#vsScale').oninput = e => { const l = getSelected(); if (!l) return; const s = +e.target.value / 100; l.scaleX = (l.scaleX < 0 ? -1 : 1) * s; l.scaleY = (l.scaleY < 0 ? -1 : 1) * s; q('#vsScaleV').textContent = `${e.target.value}%`; renderAll(); };
   q('#vsRot').oninput = e => { const l = getSelected(); if (!l) return; l.rotation = +e.target.value; q('#vsRotV').textContent = `${e.target.value}°`; renderAll(); };
   q('#vsFlipH').onclick = () => { const l = getSelected(); if (!l) return; pushHistory(); l.scaleX = -(l.scaleX ?? 1); renderAll(); };
@@ -1221,12 +1324,46 @@ export function mountVectorStudio(container, callbacks = {}) {
     fn(l.stitch);
     renderAll();
   };
+  q('#vsUnitToggle').onclick = () => {
+    state.unit = state.unit === 'mm' ? 'in' : 'mm';
+    q('#vsUnitToggle').textContent = state.unit;
+    if (state.stitchPlan) q('#vsStatSize').textContent = formatDims(state.stitchPlan.boundsMm);
+  };
+  q('#vsShowJumps').onclick = () => {
+    state.showJumps = !state.showJumps;
+    q('#vsShowJumps').setAttribute('aria-pressed', String(state.showJumps));
+    drawStitchCanvasOnly();
+  };
+  q('#vsShowNeedles').onclick = () => {
+    state.showNeedlePoints = !state.showNeedlePoints;
+    q('#vsShowNeedles').setAttribute('aria-pressed', String(state.showNeedlePoints));
+    drawStitchCanvasOnly();
+  };
+  q('#vsPuffPreset').onclick = () => {
+    const l = getSelected(); if (!l) return;
+    pushHistory();
+    l.stitch = {
+      ...(l.stitch || defaultStitch()),
+      mode: 'satin',
+      density: 7.2,
+      satinWidth: 4.8,
+      pullComp: 0.4,
+      underlay: 'center',
+      splitSatin: false,
+      sheen: 'rayon',
+    };
+    renderAll();
+    toast('Applied 3D Puff Foam cap embroidery preset');
+  };
   q('#vsStMode').onchange = e => updateStitch(s => { s.mode = e.target.value; });
   q('#vsStUnderlay').onchange = e => updateStitch(s => { s.underlay = e.target.value; });
   q('#vsStAngle').oninput = e => updateStitch(s => { s.angle = +e.target.value; q('#vsStAngleV').textContent = `${e.target.value}°`; });
   q('#vsStDens').oninput = e => updateStitch(s => { s.density = +e.target.value / 10; q('#vsStDensV').textContent = s.density.toFixed(1); });
   q('#vsStLen').oninput = e => updateStitch(s => { s.stitchLength = +e.target.value / 10; q('#vsStLenV').textContent = s.stitchLength.toFixed(1); });
   q('#vsStSatW').oninput = e => updateStitch(s => { s.satinWidth = +e.target.value / 10; q('#vsStSatWV').textContent = s.satinWidth.toFixed(1); });
+  q('#vsStPull').oninput = e => updateStitch(s => { s.pullComp = +e.target.value / 10; q('#vsStPullV').textContent = `${s.pullComp.toFixed(1)}mm`; });
+  q('#vsStInset').oninput = e => updateStitch(s => { s.insetMm = +e.target.value / 10; q('#vsStInsetV').textContent = `${s.insetMm >= 0 ? '+' : ''}${s.insetMm.toFixed(1)}mm`; });
+  q('#vsStSplit').onchange = e => updateStitch(s => { s.splitSatin = e.target.checked; });
   q('#vsStSheen').onchange = e => updateStitch(s => { s.sheen = e.target.value; });
   q('#vsStAll').onclick = () => {
     const l = getSelected(); if (!l?.stitch) return;
@@ -1253,7 +1390,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   }
   function stepSim() {
     if (!state.simPlaying) return;
-    state.simFrac = Math.min(1, state.simFrac + 0.012);
+    state.simFrac = Math.min(1, state.simFrac + 0.008 * state.simSpeed);
     syncSimUI();
     drawStitchCanvasOnly();
     if (state.simFrac >= 1) { stopSim(); return; }
@@ -1270,6 +1407,10 @@ export function mountVectorStudio(container, callbacks = {}) {
     state.simPlaying = true;
     q('#vsSimPlay').textContent = '⏸';
     stepSim();
+  };
+  q('#vsSimSpeed').onclick = () => {
+    state.simSpeed = state.simSpeed === 1 ? 4 : state.simSpeed === 4 ? 10 : 1;
+    q('#vsSimSpeed').textContent = `${state.simSpeed}×`;
   };
   q('#vsSimScrub').oninput = e => {
     stopSim();
@@ -1296,6 +1437,53 @@ export function mountVectorStudio(container, callbacks = {}) {
     const dst = exportDST(plan, {label: 'CAP STUDIO', pxPerMm});
     triggerDownload(new Blob([dst], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.dst`);
     toast(`Downloaded ${state.hoopMm}mm Tajima .DST (${plan.totalStitches.toLocaleString()} stitches)`);
+  };
+  q('#vsDlPes').onclick = () => {
+    const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
+    const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
+    if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
+    const pes = exportPES(plan, {label: 'CAP STUDIO', pxPerMm});
+    triggerDownload(new Blob([pes], {type: 'application/octet-stream'}), `cap-studio-${state.hoopMm}mm.pes`);
+    toast(`Downloaded ${state.hoopMm}mm Brother .PES (${plan.totalStitches.toLocaleString()} stitches)`);
+  };
+  q('#vsWorksheet').onclick = async () => {
+    const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
+    const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
+    const previewUrl = await renderToPngDataUrl(768, true);
+    const wMm = plan.boundsMm?.width || 0, hMm = plan.boundsMm?.height || 0;
+    const rows = plan.blocks.map((b, idx) => {
+      const ti = matchThreadInfo(b.color);
+      return `<tr><td>${idx + 1}</td><td><span class="sw" style="background:${escXml(b.color)}"></span>${escXml(ti.brand)} ${escXml(ti.code)} · ${escXml(ti.name)}</td><td>${escXml(b.mode)}</td><td>${b.stitchCount.toLocaleString()}</td></tr>`;
+    }).join('');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Cap Studio — Production Worksheet</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;color:#111;max-width:820px;margin:28px auto;padding:0 20px}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:.04em} .sub{color:#555;margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.kpi{border:1px solid #ddd;border-radius:8px;padding:10px 12px}.kpi small{display:block;font-size:11px;color:#666;text-transform:uppercase}.kpi b{font-size:18px}
+.grid{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.prev{border:1px solid #ddd;border-radius:8px;padding:12px;background:#f7f7f8;text-align:center}.prev img{max-width:100%;height:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5e5e5;font-size:13px}
+th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #999;margin-right:7px;vertical-align:-2px}
+@media print{.noprint{display:none}}</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <div><h1>CAP STUDIO · PRODUCTION WORKSHEET</h1><p class="sub">Hoop Calibration: ${state.hoopMm} mm · Generated ${new Date().toLocaleDateString()}</p></div>
+  <button class="noprint" onclick="window.print()" style="padding:8px 14px;font-weight:600;cursor:pointer">Print / Save PDF</button>
+</div>
+<div class="kpis">
+  <div class="kpi"><small>Dimensions</small><b>${wMm.toFixed(1)} × ${hMm.toFixed(1)} mm</b><div style="font-size:11px;color:#666">${(wMm / 25.4).toFixed(2)} × ${(hMm / 25.4).toFixed(2)} in</div></div>
+  <div class="kpi"><small>Stitch Count</small><b>${plan.totalStitches.toLocaleString()}</b></div>
+  <div class="kpi"><small>Colors · Trims</small><b>${plan.blocks.length} · ${plan.trims || 0}</b></div>
+  <div class="kpi"><small>Est. Sew Time</small><b>${plan.estMinutes} min</b><div style="font-size:11px;color:#666">@ 750 SPM</div></div>
+</div>
+<div class="grid">
+  <div class="prev"><img src="${previewUrl}" alt="Stitch Preview"><div style="font-size:11px;color:#666;margin-top:6px">Stitch preview · not to scale</div></div>
+  <div><h3 style="margin:0 0 8px">Sewing Sequence</h3><table><thead><tr><th>#</th><th>Thread</th><th>Pattern</th><th>Stitches</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No stitches</td></tr>'}</tbody></table></div>
+</div></body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+    else triggerDownload(new Blob([html], {type: 'text/html'}), `cap-studio-worksheet-${state.hoopMm}mm.html`);
+    toast('Opened Production Worksheet');
   };
   q('#vsDlPng').onclick = async () => {
     const url = await renderToPngDataUrl(2048, state.viewMode !== 'vector');
