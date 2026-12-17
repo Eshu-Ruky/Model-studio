@@ -385,6 +385,17 @@ test('renderStitchPlanToCanvas renders distinct Flat and 3D Puff passes and UI e
   assert.ok(editorSrc.includes('data-emb-relief="flat"') && editorSrc.includes('data-emb-relief="puff"'), 'Cap logo slots should expose Flat / 3D Puff toggle');
 });
 
+test('Embroidery Studio receives quick-recoloured patch pixels and exposes Front/Side/Back cap patch switcher', () => {
+  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
+  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+
+  assert.ok(editorSrc.includes('function getRecoloredLogoUrl(') && editorSrc.includes('recolorPixels(entry.rgba, entry.alpha') && editorSrc.includes('putImageData(new ImageData(rgba, w, h)'), 'getRecoloredLogoUrl should bake recolorPixels onto an offscreen canvas');
+  assert.ok(editorSrc.includes('function getCapSlotPatch(') && editorSrc.includes('getCapSlotPatch:') && editorSrc.includes('getCapSlotsStatus:'), 'editor should wire getCapSlotPatch and getCapSlotsStatus callbacks');
+  assert.ok(studioSrc.includes('id="vsCapSlots"') && studioSrc.includes('data-cap-slot="front"') && studioSrc.includes('data-cap-slot="side"') && studioSrc.includes('data-cap-slot="back"'), 'Embroidery Studio should expose Front/Side/Back patch switcher');
+  assert.ok(studioSrc.includes('syncCapSlots'), 'Embroidery Studio should sync slot indicators and target slot');
+});
+
+
 
 
 

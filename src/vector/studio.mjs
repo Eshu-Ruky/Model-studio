@@ -353,11 +353,16 @@ export function mountVectorStudio(container, callbacks = {}) {
     <div class="vs-topbar">
       <div class="vs-top-left">
         <span class="vs-title">EMBROIDERY STUDIO</span>
+        <div class="vs-seg vs-cap-slots" id="vsCapSlots" role="group" aria-label="Switch cap patch slot">
+          <button type="button" data-cap-slot="front" aria-pressed="true" title="Load Front cap patch">Front<i class="vs-slot-dot" hidden></i></button>
+          <button type="button" data-cap-slot="side" aria-pressed="false" title="Load Side cap patch">Side<i class="vs-slot-dot" hidden></i></button>
+          <button type="button" data-cap-slot="back" aria-pressed="false" title="Load Back cap patch">Back<i class="vs-slot-dot" hidden></i></button>
+        </div>
         <label class="btn vs-btn" title="Upload PNG, JPG, WebP, SVG, .DST, .PES, or .JSON project">
           <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg,.json,.dst,.pes,application/json" hidden>
           Upload
         </label>
-        <button type="button" class="btn vs-btn" id="vsPullLogo" title="Import the active logo from Patch Studio">Cap Logo</button>
+        <button type="button" class="btn vs-btn" id="vsPullLogo" title="Reload the active slot logo from Cap Studio">Reload</button>
         <button type="button" class="btn vs-btn" id="vsNewBtn" title="Clear canvas to start a blank patch">New</button>
       </div>
       <div class="vs-top-mid">
@@ -1438,7 +1443,41 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsZoomIn').onclick = () => { state.zoom = Math.min(2.5, +(state.zoom + 0.15).toFixed(2)); renderAll(); };
   q('#vsZoomOut').onclick = () => { state.zoom = Math.max(0.4, +(state.zoom - 0.15).toFixed(2)); renderAll(); };
   q('#vsFileIn').onchange = e => { handleFile(e.target.files?.[0]); e.target.value = ''; };
+  const syncCapSlots = activeSlot => {
+    if (activeSlot && ['front', 'side', 'back'].includes(activeSlot)) {
+      state.applySlot = activeSlot;
+      const selEl = q('#vsSlotSel');
+      if (selEl) selEl.value = activeSlot;
+    }
+    const status = callbacks.getCapSlotsStatus?.() || {};
+    for (const b of container.querySelectorAll('[data-cap-slot]')) {
+      const s = b.dataset.capSlot;
+      b.setAttribute('aria-pressed', String(s === state.applySlot));
+      const dot = b.querySelector('.vs-slot-dot');
+      if (dot) dot.hidden = !status[s];
+    }
+  };
+  for (const b of container.querySelectorAll('[data-cap-slot]')) {
+    b.onclick = async () => {
+      const s = b.dataset.capSlot;
+      syncCapSlots(s);
+      const patch = callbacks.getCapSlotPatch?.(s);
+      if (!patch?.url) {
+        toast(`No patch placed on ${s} slot yet — pick one in Patch Studio or Upload an image`);
+        return;
+      }
+      setEmbroideryStyle(patch.embroideryStyle || 'flat');
+      await loadImageUrlForTrace(patch.url, patch.label || `${s} Patch`);
+      toast(`Switched to ${s} patch: ${patch.label || 'Cap Patch'}`);
+    };
+  }
   q('#vsPullLogo').onclick = async () => {
+    const patch = callbacks.getCapSlotPatch?.(state.applySlot);
+    if (patch?.url) {
+      setEmbroideryStyle(patch.embroideryStyle || 'flat');
+      await loadImageUrlForTrace(patch.url, patch.label || `${state.applySlot} Patch`);
+      return;
+    }
     const url = callbacks.getActiveCapLogoUrl?.();
     if (!url) { toast('Pick a logo in Patch Studio first, or upload any image'); return; }
     await loadImageUrlForTrace(url, 'Cap Logo');
@@ -1807,7 +1846,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     const a = document.createElement('a'); a.href = url; a.download = 'cap-studio-patch.png'; a.click();
     toast('Downloaded 2048px PNG');
   };
-  q('#vsSlotSel').onchange = e => { state.applySlot = e.target.value; };
+  q('#vsSlotSel').onchange = e => { syncCapSlots(e.target.value); };
   q('#vsApplyCap').onclick = async () => {
     const url = await renderToPngDataUrl(1024, state.viewMode !== 'vector');
     callbacks.onApplyToCap?.(
@@ -1861,9 +1900,15 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     state.zoom = Math.max(0.45, Number(((wrap.clientWidth - 36) / CANVAS_W).toFixed(2)));
   }
 
+  syncCapSlots(state.applySlot);
   renderAll();
   return {
-    openWithImageUrl: (url, name) => loadImageUrlForTrace(url, name),
+    openWithImageUrl: (url, name, opts = {}) => {
+      if (opts.slot) syncCapSlots(opts.slot);
+      if (opts.embroideryStyle) setEmbroideryStyle(opts.embroideryStyle);
+      return loadImageUrlForTrace(url, name);
+    },
+    syncCapSlots,
     refresh: renderAll,
   };
 }

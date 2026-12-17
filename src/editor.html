@@ -708,6 +708,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
 .vs-seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px;gap:2px}
 .vs-seg button{border:0;background:transparent;color:var(--mute);font-size:11.5px;min-height:26px;height:26px;padding:0 9px;border-radius:5px}
 .vs-seg button[aria-pressed=true]{background:var(--surface-3);color:var(--acc);font-weight:700}
+.vs-cap-slots button{display:inline-flex;align-items:center;gap:5px}
+.vs-slot-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:inline-block;flex:none}
+.vs-slot-dot[hidden]{display:none}
 .vs-mini-group{display:inline-flex;align-items:center;gap:4px}
 .vs-zoom-lbl{font:600 11px var(--font-mono);color:var(--mute);min-width:38px;text-align:center}
 .vs-select{width:auto;height:32px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:0 8px;font-size:12px}
@@ -2319,14 +2322,37 @@ function setWorkflowActive(stepKey){
 function getRecoloredLogoUrl(slot){
   const s = SLOTS.includes(slot) ? slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
   if (!s || !picks[s]) return null;
-  const t = loadedLogoTex.get(picks[s].src);
-  if (t && recolor[s] && recolor[s].mode !== 'none'){
-    const map = slotColorMap(s, t);
-    if (map && map.image && typeof map.image.toDataURL === 'function'){
-      try { return map.image.toDataURL('image/png'); } catch {}
+  const entry = loadedLogoTex.get(picks[s].src);
+  const rc = recolor[s];
+  if (entry && entry.rgba && rc && isRecolored(rc)){
+    const out = recolorPixels(entry.rgba, entry.alpha, {
+      mode: rc.mode,
+      color: rc.color,
+      palette: entry.palette.map(p => p.hex),
+      swaps: rc.swaps,
+    });
+    if (out){
+      const {w, h} = entry;
+      const rgba = new Uint8ClampedArray(out);
+      if (entry.alpha){
+        for (let i = 0; i < w * h; i++) rgba[i * 4 + 3] = Math.min(rgba[i * 4 + 3], entry.alpha[i]);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+      try { return c.toDataURL('image/png'); } catch {}
     }
   }
   return picks[s].src;
+}
+function getCapSlotPatch(slot){
+  if (!SLOTS.includes(slot) || !picks[slot]) return null;
+  return {
+    slot,
+    url: getRecoloredLogoUrl(slot),
+    label: describe(picks[slot]),
+    embroideryStyle: picks[slot].embroideryStyle === 'puff' ? 'puff' : 'flat',
+  };
 }
 function syncInspectorHeader(){
   const tEl = $('inspTitle'), sEl = $('inspSub');
@@ -2368,7 +2394,7 @@ function closeVector(){
   $('navVector').classList.remove('on');
   $('railEmbroid')?.classList.remove('on');
 }
-async function openVector(imageUrl, imageName){
+async function openVector(imageUrl, imageName, slot){
   closeProjects();
   const el = $('vectorOverlay');
   el.hidden = false;
@@ -2384,9 +2410,11 @@ async function openVector(imageUrl, imageName){
         toast,
         onClose: () => { closeVector(); setTab(activeTab || 'design'); },
         getActiveCapLogoUrl: () => getRecoloredLogoUrl(lb.slot) || getRecoloredLogoUrl(),
-        onApplyToCap: (dataUrl, slot, label, meta) => {
+        getCapSlotPatch: s => getCapSlotPatch(s),
+        getCapSlotsStatus: () => ({front: !!picks.front, side: !!picks.side, back: !!picks.back}),
+        onApplyToCap: (dataUrl, applySlot, label, meta) => {
           if (!cap){ toast('Load a cap first to apply the patch'); return; }
-          const s = SLOTS.includes(slot) ? slot : 'front';
+          const s = SLOTS.includes(applySlot) ? applySlot : 'front';
           const embroideryStyle = meta?.embroideryStyle === 'puff' ? 'puff' : 'flat';
           picks[s] = {id: -1, src: dataUrl, label: label || 'Embroidered Patch', embroideryStyle};
           loadedLogoTex.delete(dataUrl);
@@ -2405,14 +2433,17 @@ async function openVector(imageUrl, imageName){
       return;
     }
   }
-  const srcToLoad = imageUrl || getRecoloredLogoUrl(lb.slot) || getRecoloredLogoUrl();
-  if (srcToLoad) vectorApi.openWithImageUrl(srcToLoad, imageName || 'Active Patch');
+  const targetSlot = SLOTS.includes(slot) ? slot : (picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : 'front'));
+  vectorApi.syncCapSlots?.(targetSlot);
+  const srcToLoad = imageUrl || getRecoloredLogoUrl(targetSlot) || getRecoloredLogoUrl();
+  const style = picks[targetSlot]?.embroideryStyle === 'puff' ? 'puff' : 'flat';
+  if (srcToLoad) vectorApi.openWithImageUrl(srcToLoad, imageName || (picks[targetSlot] ? describe(picks[targetSlot]) : 'Active Patch'), {slot: targetSlot, embroideryStyle: style});
 }
 for (const b of document.querySelectorAll('.sheet-tab, .rail-btn[data-tab]')) b.addEventListener('click', () => { closeVector(); closeProjects(); setTab(b.dataset.tab); });
 $('railEmbroid')?.addEventListener('click', () => {
   const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
   const pick = s ? picks[s] : null;
-  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch');
+  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch', s);
 });
 $('railSaved')?.addEventListener('click', () => { closeVector(); openProjects(); });
 $('navStudio').onclick = () => { closeVector(); closeProjects(); setTab('design'); };
@@ -2420,7 +2451,7 @@ $('navPatches').onclick = () => { closeVector(); closeProjects(); setTab('logos'
 $('navVector').onclick = () => {
   const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
   const pick = s ? picks[s] : null;
-  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch');
+  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch', s);
 };
 $('navProjects').onclick = () => { closeVector(); openProjects(); };
 $('topExport').onclick = $('sheetExportBtn').onclick = () => { closeVector(); closeProjects(); setTab('export'); };
@@ -2669,14 +2700,47 @@ function backgroundMask(rgba, w, h){
   for (let y = k; y < h - k; y++) alpha.fill(255, y * w + k, y * w + w - k); // the frame outside the ring is cut
   const queue = new Int32Array(w * h);
   for (const c of refs){
+    const isWhite = c[0] > 235 && c[1] > 235 && c[2] > 235;
+    const hi = isWhite ? 128 : HI;
     seen.fill(0); let qn = 0;
     for (const i of ring) if (dist(i, c) < LO){ seen[i] = 1; queue[qn++] = i; }
     for (let q = 0; q < qn; q++){
       const i = queue[q], d = dist(i, c), x = i % w, y = (i - x) / w;
-      const a = d <= LO ? 0 : Math.round(255 * (d - LO) / (HI - LO)); if (a < alpha[i]) alpha[i] = a; // soft edge where the logo's antialiasing meets the card
+      const a = d <= LO ? 0 : Math.round(255 * (d - LO) / (hi - LO)); if (a < alpha[i]) alpha[i] = a; // soft edge where the logo's antialiasing meets the card
       if (d > LO) continue; // only grow through background, not through the soft edge
       for (const j of [x > k ? i - 1 : -1, x < w - 1 - k ? i + 1 : -1, y > k ? i - w : -1, y < h - 1 - k ? i + w : -1])
-        if (j >= 0 && !seen[j] && dist(j, c) < HI){ seen[j] = 1; queue[qn++] = j; }
+        if (j >= 0 && !seen[j] && dist(j, c) < hi){ seen[j] = 1; queue[qn++] = j; }
+    }
+  }
+  // Punch out small trapped white letter counters (e.g. inside O, D, R, A, P, B) when the card is white paper,
+  // while keeping large intentional white regions (masks, inner circles) intact.
+  const whiteBg = refs.find(c => c[0] > 235 && c[1] > 235 && c[2] > 235);
+  if (whiteBg){
+    const maxHole = Math.max(24, Math.floor(w * h * 0.015));
+    const hiW = 128;
+    seen.fill(0);
+    for (let s = 0; s < w * h; s++){
+      if (seen[s] || alpha[s] < 200 || dist(s, whiteBg) >= LO) continue;
+      let qn = 0, core = 0;
+      seen[s] = 1; queue[qn++] = s;
+      for (let q = 0; q < qn; q++){
+        const i = queue[q], x = i % w, y = (i - x) / w;
+        if (dist(i, whiteBg) <= LO) core++;
+        if (core > maxHole) break;
+        if (dist(i, whiteBg) > LO) continue;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]){
+          if (j >= 0 && !seen[j] && alpha[j] >= 200 && dist(j, whiteBg) < hiW){
+            seen[j] = 1; queue[qn++] = j;
+          }
+        }
+      }
+      if (core > 0 && core <= maxHole){
+        for (let q = 0; q < qn; q++){
+          const i = queue[q], d = dist(i, whiteBg);
+          const a = d <= LO ? 0 : Math.round(255 * (d - LO) / (hiW - LO));
+          if (a < alpha[i]) alpha[i] = a;
+        }
+      }
     }
   }
   return alpha;
@@ -3257,7 +3321,7 @@ $('logoBody').addEventListener('click', e => {
     const pick = picks[slot];
     if (!pick) return;
     lb.slot = slot;
-    openVector(getRecoloredLogoUrl(slot), describe(pick));
+    openVector(getRecoloredLogoUrl(slot), describe(pick), slot);
   }
 });
 $('logoBody').addEventListener('input', e => {

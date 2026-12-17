@@ -77,6 +77,20 @@ test('tightly-cropped logo and bottom lettering grazing the edge on white keep a
   assert.equal(a[(H - 3) * W + 60], 255, 'bottom red wordmark kept');
 });
 
+test('small enclosed white letter counters on a white card are punched out while large white regions stay opaque', () => {
+  const WHITE = [255, 255, 255, 255];
+  // Red letter 'O' with a small 6x6 white hole (0.37% of image) + big red box with a 30x30 white center (9.4% of image)
+  const logo = img(W, H, (x, y) => {
+    if (x >= 10 && x < 26 && y >= 20 && y < 36) return (x >= 15 && x < 21 && y >= 25 && y < 31) ? WHITE : RED;
+    if (x >= 50 && x < 100 && y >= 15 && y < 65) return (x >= 60 && x < 90 && y >= 25 && y < 55) ? WHITE : RED;
+    return WHITE;
+  });
+  const a = backgroundMask(logo, W, H);
+  assert.ok(a);
+  assert.equal(a[28 * W + 18], 0, 'small white letter counter inside O is punched out');
+  assert.equal(a[40 * W + 75], 255, 'large intentional white interior stays opaque');
+});
+
 // strayMask: a see-through logo with a thin stroke left along the bottom edge by the source page
 const {strayMask} = new Function(code + '\nreturn {strayMask};')();
 const DOT = [40, 40, 40, 255];
