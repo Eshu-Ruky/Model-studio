@@ -73,11 +73,16 @@ h2{font-size:13px;font-family:var(--font-ui);font-weight:600;letter-spacing:.06e
 #topExport{background:var(--surface-2);border:1px solid var(--line-strong);color:#fff;font:600 12px/1 var(--font-ui);letter-spacing:.05em;text-transform:uppercase}
 #topExport:hover{border-color:var(--acc);color:var(--acc)}
 
-/* ---- main studio workspace + spotlight 3D stage ---- */
-#workspace{position:relative;display:block;min-height:0;overflow:hidden;background:var(--bg)}
+/* ---- Unified 3-Pane Studio Workspace (Rail + Left Library + Center 3D Stage + Right Inspector) ---- */
+#workspace{
+  position:relative;display:grid;
+  grid-template-columns:64px 320px minmax(0,1fr) 304px;
+  grid-template-rows:minmax(0,1fr) var(--steps-h);
+  min-height:0;overflow:hidden;background:var(--bg);
+}
 #stage{
-  position:absolute;inset:0 0 var(--steps-h) 0;
-  background:radial-gradient(46% 66% at 64% 48%,var(--stage-top) 0%,#131519 52%,var(--stage-bot) 86%);
+  grid-column:3;grid-row:1;position:relative;inset:auto;min-width:0;min-height:0;
+  background:radial-gradient(56% 68% at 50% 46%,var(--stage-top) 0%,#131519 56%,var(--stage-bot) 90%);
   overflow:hidden;
 }
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:2}
@@ -85,11 +90,11 @@ h2{font-size:13px;font-family:var(--font-ui);font-weight:600;letter-spacing:.06e
 #drop{position:absolute;inset:var(--s4);border:2px dashed var(--acc);border-radius:var(--r-xl);display:none;place-items:center;font:700 22px var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--acc);background:rgba(15,16,19,.84);backdrop-filter:blur(12px);pointer-events:none;z-index:20}
 body.dragging #drop{display:grid}
 
-/* ---- architectural 360° protractor ring & turntable platter ---- */
+/* ---- architectural 360° protractor ring & turntable platter (centered in center stage) ---- */
 #turntableDial{
-  position:absolute;left:calc(50% + var(--sheet-w) / 2);top:50%;
+  position:absolute;left:50%;top:50%;
   transform:translate(-50%,-48%);
-  width:min(600px,54vw);aspect-ratio:640/460;pointer-events:none;z-index:1;
+  width:min(540px,82%);aspect-ratio:640/460;pointer-events:none;z-index:1;
   display:flex;align-items:center;justify-content:center;
 }
 #turntableDial svg{width:100%;height:100%;overflow:visible}
@@ -98,31 +103,46 @@ body.dragging #drop{display:grid}
   font:600 10.5px/1 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.42);
 }
 
-/* ---- floating concept callout pills around the 3D cap ---- */
+/* ---- floating studio callout pills around the 3D cap ---- */
 .stage-pill{
   position:absolute;z-index:3;
   display:inline-flex;align-items:center;gap:8px;
-  padding:7px 13px;border-radius:var(--r-sm);
-  background:rgba(20,22,27,.86);backdrop-filter:blur(14px);
+  padding:7px 12px;border-radius:var(--r-sm);
+  background:rgba(17,18,21,.86);backdrop-filter:blur(14px);
   border:1px solid rgba(255,255,255,.11);box-shadow:0 10px 26px rgba(0,0,0,.45);
   font:600 11px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:#d6dae2;
 }
 .stage-pill svg{width:14px;height:14px;color:var(--mute);flex:none}
-#pillPreview{top:13%;left:calc(var(--sheet-w) + 64px);pointer-events:none}
-#pillFabric{top:7%;right:44px;pointer-events:none}
-#pillFabric i{width:10px;height:10px;border-radius:50%;background:#1c2538;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
-#pillSpin{top:50%;right:28px;min-height:34px;height:34px;cursor:pointer}
+#pillPreview{top:14px;left:14px;pointer-events:none}
+#pillFabric{top:14px;right:14px;pointer-events:none;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pillFabric i{width:10px;height:10px;border-radius:50%;background:#1c2538;box-shadow:0 0 0 1px rgba(255,255,255,.28);flex:none}
+#pillSpin{top:50%;right:14px;transform:translateY(-50%);min-height:34px;height:34px;cursor:pointer}
 #pillSpin:hover{border-color:rgba(255,255,255,.26);color:#fff;background:rgba(28,31,38,.92)}
 #pillSpin[aria-pressed="true"] svg{color:var(--acc)}
 
-/* ---- hidden/compact rail (preserves DOM hooks while keeping stage uncluttered) ---- */
-#rail{display:none}
+/* ---- Far-Left Slim Icon Rail (Cap, Patches, Embroidery, Saved) ---- */
+#rail{
+  grid-column:1;grid-row:1;z-index:6;
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:10px 6px;gap:6px;
+}
+.rail-btn{
+  position:relative;width:52px;min-height:48px;height:48px;padding:4px 2px;border-radius:var(--r-md);
+  flex-direction:column;gap:3px;border:1px solid transparent;background:transparent;color:var(--mute);
+  transition:background .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);
+}
+.rail-btn svg{width:18px;height:18px;flex:none}
+.rail-btn span{font:600 11px/1 var(--font-ui);letter-spacing:.01em}
+.rail-btn:hover{color:var(--ink);background:var(--surface-2);border-color:transparent}
+.rail-btn.on{background:var(--acc-soft);border-color:rgba(200,255,0,.32);color:var(--acc)}
+.rail-btn .dot{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.rail-spacer{flex:1}
 
 /* ---- compact viewport HUD bar ---- */
 #hudWrap{
-  position:absolute;left:calc(50% + var(--sheet-w) / 2);bottom:12px;transform:translateX(-50%);
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
   z-index:3;display:flex;flex-direction:column;align-items:center;gap:5px;
-  max-width:calc(100% - var(--sheet-w) - 48px);pointer-events:none;
+  max-width:calc(100% - 28px);pointer-events:none;
 }
 #hint{
   padding:4px 12px;border:1px solid var(--line);border-radius:var(--r-pill);
@@ -144,7 +164,7 @@ body.dragging #drop{display:grid}
 
 /* ---- 4-step workflow bar docked across bottom of workspace ---- */
 #workflowBar{
-  position:absolute;left:0;right:0;bottom:0;height:var(--steps-h);z-index:5;
+  grid-column:1/-1;grid-row:2;position:relative;height:var(--steps-h);z-index:5;
   background:#0f1013;border-top:1px solid var(--line);
   padding:8px 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
 }
@@ -175,8 +195,8 @@ body.dragging #drop{display:grid}
 
 /* ---- 3D Viewer Settings popover ---- */
 #viewerSettingsPop{
-  position:absolute;top:12px;right:20px;z-index:15;
-  width:min(340px,calc(100% - 32px));max-height:calc(100% - 28px);overflow-y:auto;overscroll-behavior:contain;
+  position:absolute;top:12px;right:14px;z-index:15;
+  width:min(340px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain;
   background:rgba(19,20,23,.96);backdrop-filter:blur(22px) saturate(140%);
   border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--shadow);
   padding:var(--s4);
@@ -186,44 +206,65 @@ body.dragging #drop{display:grid}
 .pop-sec+.pop-sec{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line)}
 .pop-lbl{display:block;font:600 11px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:var(--s2)}
 
-/* ---- LEFT-DOCKED Custom Studio control card (matches IMG_9719) ---- */
+/* ---- Column 2: Left Visual Library Pane (Cap & Fabrics / Inline Patch Studio / Export) ---- */
 #sheet{
-  position:absolute;top:14px;left:20px;bottom:calc(var(--steps-h) + 14px);width:var(--sheet-w);z-index:6;
-  background:rgba(19,20,24,.92);backdrop-filter:blur(22px) saturate(135%);
-  border:1px solid rgba(255,255,255,.12);border-radius:var(--r-lg);box-shadow:var(--shadow);
+  grid-column:2;grid-row:1;position:relative;inset:auto;width:auto;z-index:6;
+  background:var(--surface);border-right:1px solid var(--line);
   display:flex;flex-direction:column;min-height:0;overflow:hidden;container-type:inline-size;
 }
 .sheet-head{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:13px 16px 10px;border-bottom:1px solid var(--line);background:rgba(15,16,19,.55);flex:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(15,16,19,.6);flex:none;
 }
 .sheet-head h2{
-  margin:0;font:800 22px/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;white-space:nowrap;
+  margin:0;font:700 12.5px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap;
 }
-.sheet-tabs{display:flex;gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);flex:none}
+.sheet-head small{font:500 11px/1 var(--font-mono);color:var(--dim)}
+.sheet-tabs{display:none}
 .sheet-tab{min-height:28px;height:28px;padding:0 9px;border-radius:6px;border:0;background:transparent;color:var(--mute);font:600 11px/1 var(--font-ui);letter-spacing:.03em;text-transform:uppercase;transition:all .16s var(--ease)}
 .sheet-tab:hover{color:#fff;background:var(--surface-2)}
 .sheet-tab[aria-selected=true]{background:var(--surface-3);color:var(--acc)}
-.sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain}
-.tab-pane{display:none}
-.tab-pane.on{display:block}
-section{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;min-height:0}
+.tab-pane{display:none;flex:1;min-height:0}
+.tab-pane.on{display:flex;flex-direction:column}
+section{padding:13px 14px;border-bottom:1px solid var(--line)}
 section:last-child{border-bottom:0}
 .sub{color:var(--mute);font-size:var(--text-xs);margin:var(--s1) 0 0;line-height:1.45}
 .mt{margin-top:var(--s3)}
 
-/* ---- sticky Custom Studio card footer (matches IMG_9719) ---- */
+/* ---- Column 4: Right Contextual Inspector Pane (Auto-follows Cap Part or Active Patch) ---- */
+#inspector{
+  grid-column:4;grid-row:1;z-index:6;
+  background:var(--surface);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.insp-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(15,16,19,.6);flex:none;
+}
+.insp-head h2{margin:0;font:700 12.5px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.insp-head small{font:500 11px/1 var(--font-mono);color:var(--acc)}
+.insp-body{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.insp-pane{display:none}
+.insp-pane.on{display:block}
+.send-emb-btn{
+  width:100%;margin-top:10px;min-height:36px;height:36px;
+  border-color:rgba(200,255,0,.38);background:rgba(200,255,0,.07);color:var(--acc);font-weight:600;
+}
+.send-emb-btn:hover{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+
+/* ---- sticky Inspector footer ---- */
 .sheet-cta{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:11px 16px;border-top:1px solid var(--line);background:#121317;flex:none;
+  padding:10px 14px;border-top:1px solid var(--line);background:#121317;flex:none;
 }
 .sheet-cta-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sheet-cta-meta b{font:600 13px/1.15 var(--font-ui);color:#fff}
-.sheet-cta-meta small{font:400 11px/1.2 var(--font-ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-cta-meta b{font:600 12px/1.15 var(--font-ui);color:#fff}
+.sheet-cta-meta small{font:400 10.5px/1.2 var(--font-ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-cta-btns{display:flex;align-items:center;gap:6px;flex:none}
-.sheet-cta-btns button{min-height:34px;height:34px;padding:0 10px;border-radius:var(--r-sm);font:600 11px/1 var(--font-ui);letter-spacing:.04em;text-transform:uppercase}
-#sheetExportBtn{border-color:var(--acc);color:var(--acc);background:rgba(200,255,0,.08)}
-#sheetExportBtn:hover{background:var(--acc);color:var(--acc-ink)}
+.sheet-cta-btns button{min-height:32px;height:32px;padding:0 10px;border-radius:var(--r-sm);font:600 11px/1 var(--font-ui);letter-spacing:.04em;text-transform:uppercase}
+#sheetExportBtn{border-color:var(--acc);color:var(--acc-ink);background:var(--acc)}
+#sheetExportBtn:hover{background:var(--acc-hover);border-color:var(--acc-hover)}
 
 /* ---- buttons & inputs ---- */
 button,.btn{font:500 var(--text-sm)/1 var(--font-ui);min-height:var(--tap);padding:0 var(--s3);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),transform .1s var(--ease)}
@@ -423,107 +464,99 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
 .rc-sw input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .rc-sw-reset{font-size:11.5px;color:var(--acc);min-height:26px;padding:0 var(--s2)}
 
-/* ---- FULL-WORKSPACE SPLIT-VIEW PATCH STUDIO (matches IMG_9718 & IMG_9720) ---- */
+/* ---- INLINE UNIFIED PATCH STUDIO (docked inside Left Library pane, keeping 3D cap live in center) ---- */
 #lb{
-  position:absolute;z-index:8;top:0;left:0;bottom:0;
-  width:min(680px,54vw);display:flex;flex-direction:column;
-  background:#0f1013;border-right:1px solid var(--line);
-  padding:20px 24px 16px;overflow:hidden;
+  position:relative;inset:auto;width:100%;flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  background:transparent;border:0;padding:10px 12px 12px;overflow:hidden;
 }
+#lb[hidden]{display:none}
 #lb>div:not(.lb-brand):not(.lb-head):not(.lb-foot):not(#psThreadBench){display:flex;flex-direction:column;min-height:0;flex:1}
-.lb-brand{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:6px}
-.lb-brand-copy h2{margin:0;font:800 36px/.95 var(--font-display);letter-spacing:.02em;text-transform:uppercase;color:#fff}
-.lb-brand-copy p{margin:4px 0 0;font-size:13.5px;color:var(--mute)}
-.lb-brand-acts{display:flex;align-items:center;gap:8px}
-.lb-head{display:none}
-.search-bar{display:flex;align-items:center;gap:8px;margin-top:12px}
+.lb-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px}
+.lb-brand-copy{display:none}
+.lb-brand-acts{display:flex;align-items:center;gap:6px;width:100%}
+.lb-brand-acts .ps-chip{flex:1;justify-content:center}
+#lbClose{display:none}
+.lb-head{display:block;margin-bottom:8px}
+.lb-head .seg{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm)}
+.lb-head .seg button{min-height:28px;height:28px;padding:0 6px;border:0;background:transparent;color:var(--mute);font:600 11.5px/1 var(--font-ui);border-radius:6px}
+.lb-head .seg button[aria-selected=true]{background:var(--surface-3);color:var(--acc)}
+.search-bar{display:flex;align-items:center;gap:6px;margin-top:0}
 .search{position:relative;flex:1;display:block}
-.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--dim);pointer-events:none}
-.search input{font:var(--text-sm) var(--font-ui);height:42px;width:100%;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:0 14px 0 38px;background:#17191e;color:var(--ink)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--dim);pointer-events:none}
+.search input{font:var(--text-xs) var(--font-ui);height:34px;width:100%;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:0 10px 0 32px;background:#17191e;color:var(--ink)}
 .search input::placeholder{color:var(--dim)}
-.ps-filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
-.ps-sel{width:auto;min-width:118px;max-width:210px;height:34px;font-size:12.5px;border-radius:var(--r-pill);background:#17191e;border-color:var(--line-strong)}
-.ps-chip{min-height:34px;height:34px;padding:0 13px;border-radius:var(--r-pill);font-size:12px;background:#17191e;border:1px solid var(--line-strong);color:var(--mute)}
+.ps-filter-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px}
+.ps-sel{width:auto;flex:1;min-width:100px;height:30px;font-size:11.5px;border-radius:var(--r-sm);background:#17191e;border-color:var(--line-strong)}
+.ps-chip{min-height:28px;height:28px;padding:0 9px;border-radius:var(--r-pill);font-size:11px;background:#17191e;border:1px solid var(--line-strong);color:var(--mute)}
 .ps-chip[aria-pressed="true"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
-.pills{display:flex;gap:6px;padding:10px 0 0;overflow-x:auto;scrollbar-width:none;flex:none}
-.pills button{flex:none;min-height:30px;height:30px;border-radius:var(--r-pill);font-size:11.5px;white-space:nowrap;padding:0 12px;background:#17191e;border:1px solid var(--line);color:var(--mute)}
+.pills{display:flex;gap:5px;padding:8px 0 0;overflow-x:auto;scrollbar-width:none;flex:none}
+.pills button{flex:none;min-height:26px;height:26px;border-radius:var(--r-pill);font-size:11px;white-space:nowrap;padding:0 10px;background:#17191e;border:1px solid var(--line);color:var(--mute)}
 .pills button:hover{color:var(--ink);border-color:var(--line-strong)}
 .pills button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .pills small{color:var(--dim);font-variant-numeric:tabular-nums}
 .pills button[aria-pressed=true] small{color:var(--acc)}
-.lb-count{margin:8px 0 0;font-size:11.5px;color:var(--dim)}
-.lb-scroll{overflow-y:auto;flex:1;padding:12px 2px 12px 0;overscroll-behavior:contain}
-.tgrid,.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.lb-count{margin:6px 0 0;font-size:11px;color:var(--dim)}
+.lb-scroll{overflow-y:auto;flex:1;padding:8px 2px 8px 0;overscroll-behavior:contain}
+.tgrid,.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tile{
   position:relative;flex-direction:column;align-items:stretch;justify-content:flex-start;
-  height:auto;padding:8px;gap:6px;text-align:center;font-size:11px;line-height:1.25;
-  background:#17191e;border:1px solid rgba(255,255,255,.08);border-radius:var(--r-md);
+  height:auto;padding:6px;gap:4px;text-align:center;font-size:11px;line-height:1.2;
+  background:#17191e;border:1px solid rgba(255,255,255,.08);border-radius:var(--r-sm);
 }
 .tile:hover{background:#1e2128;border-color:rgba(255,255,255,.22);transform:translateY(-1px)}
-.tile .pic{aspect-ratio:1;border-radius:8px;background:rgba(255,255,255,.02);display:grid;place-items:center;padding:8px}
-.tile img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.tile .pic{aspect-ratio:1;border-radius:6px;background:rgba(255,255,255,.02);display:grid;place-items:center;padding:5px}
+.tile img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .tile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6dae2;font-weight:500}
 .tile small{color:var(--dim);display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile[aria-pressed=true]{border-color:var(--acc);background:rgba(200,255,0,.07);box-shadow:0 0 0 1px var(--acc)}
 .tile[aria-pressed=true]::after{
-  content:"✓";position:absolute;top:7px;right:7px;width:19px;height:19px;border-radius:50%;
-  background:var(--acc);color:var(--acc-ink);font:800 11px/19px var(--font-ui);text-align:center;
-  box-shadow:0 2px 8px rgba(0,0,0,.45);
+  content:"✓";position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;
+  background:var(--acc);color:var(--acc-ink);font:800 10px/16px var(--font-ui);text-align:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.45);
 }
-.lb-crumb{display:flex;align-items:center;gap:var(--s2);padding:10px 0 0}
-.lb-crumb select{flex:1;font-size:var(--text-xs)}
-.lb-team{font:800 24px/1 var(--font-display);margin:0 0 10px;color:#fff}
-.lb-group+.lb-group{margin-top:18px}
-.lb-group h3{font:600 11px var(--font-mono);color:var(--mute);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.lb-crumb{display:flex;align-items:center;gap:6px;padding:6px 0 0}
+.lb-crumb select{flex:1;font-size:11.5px;height:30px}
+.lb-team{font:700 16px/1.1 var(--font-ui);margin:0 0 8px;color:#fff}
+.lb-group+.lb-group{margin-top:14px}
+.lb-group h3{font:600 10.5px var(--font-mono);color:var(--mute);margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
 .lb-state{margin:var(--s4);text-align:center;color:var(--mute)}
 .lb-foot{display:none}
-.lb-year-row{display:flex;align-items:center;gap:6px;padding:8px 0 0;flex:none}
-.lb-year-lbl{font:600 11px var(--font-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-.lb-year-in{width:76px;height:32px;border:1px solid var(--line);border-radius:var(--r-sm);padding:0 8px;background:#17191e;color:var(--ink);font:500 var(--text-xs) var(--font-mono);font-variant-numeric:tabular-nums}
+.lb-year-row{display:flex;align-items:center;gap:5px;padding:6px 0 0;flex:none}
+.lb-year-lbl{font:600 10.5px var(--font-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.lb-year-in{width:66px;height:28px;border:1px solid var(--line);border-radius:var(--r-sm);padding:0 6px;background:#17191e;color:var(--ink);font:500 11px var(--font-mono);font-variant-numeric:tabular-nums}
 .lb-year-in::placeholder{color:var(--dim)}
 .lb-year-dash{color:var(--dim);font-size:var(--text-xs)}
-.lb-year-clear{min-height:28px;padding:0 9px;font-size:var(--text-xs);border-radius:var(--r-pill);background:transparent;border:1px solid var(--line);color:var(--mute);margin-left:auto}
-.lb-decades{display:flex;gap:5px;padding:6px 0 0;overflow-x:auto;scrollbar-width:none;flex:none}
-.lb-decades button{flex:none;min-height:26px;border-radius:var(--r-pill);font:500 11px var(--font-mono);padding:0 9px;background:#17191e;border:1px solid var(--line);color:var(--mute)}
+.lb-year-clear{min-height:24px;padding:0 7px;font-size:11px;border-radius:var(--r-pill);background:transparent;border:1px solid var(--line);color:var(--mute);margin-left:auto}
+.lb-decades{display:flex;gap:4px;padding:6px 0 0;overflow-x:auto;scrollbar-width:none;flex:none}
+.lb-decades button{flex:none;min-height:24px;border-radius:var(--r-pill);font:500 10.5px var(--font-mono);padding:0 8px;background:#17191e;border:1px solid var(--line);color:var(--mute)}
 .lb-decades button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
-.lb-filter-btn{display:none;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:var(--r-sm);background:#17191e;border:1px solid var(--line-strong);color:var(--ink);font-size:var(--text-xs);font-weight:500}
+.lb-filter-btn{display:none;align-items:center;gap:6px;min-height:34px;padding:0 10px;border-radius:var(--r-sm);background:#17191e;border:1px solid var(--line-strong);color:var(--ink);font-size:11.5px;font-weight:500}
 .lb-filter-btn[data-active=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .lb-filter-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--acc);color:#0b0c0e;font:700 11px var(--font-mono)}
 
-/* ---- Thread & Color Workbench Drawer inside Patch Studio (matches IMG_9720 / IMG_9721) ---- */
+/* ---- Thread & Color Workbench Drawer inside Patch Studio ---- */
 #psThreadBench{
-  flex:none;margin-top:8px;padding:12px 14px;border-radius:var(--r-md);
+  flex:none;margin-top:8px;padding:9px 10px;border-radius:var(--r-sm);
   background:#15171c;border:1px solid var(--line-strong);
 }
-.tb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.tb-title{display:flex;align-items:center;gap:8px;font:700 12px/1 var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:#fff}
-.tb-spec{font:500 11px/1 var(--font-mono);color:var(--acc)}
-.tb-spools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tb-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.tb-title{display:flex;align-items:center;gap:6px;font:700 11px/1 var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.tb-spec{font:500 10px/1 var(--font-mono);color:var(--acc)}
+.tb-spools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
 .tb-spool{
-  min-height:28px;height:28px;padding:0 8px 0 5px;border-radius:6px;
-  background:#1d2027;border:1px solid var(--line);font-size:11px;color:var(--mute);gap:5px;
+  min-height:26px;height:26px;padding:0 7px 0 4px;border-radius:6px;
+  background:#1d2027;border:1px solid var(--line);font-size:10.5px;color:var(--mute);gap:4px;
 }
 .tb-spool:hover{color:#fff;border-color:var(--line-strong)}
 .tb-spool i{
-  width:11px;height:17px;border-radius:2px;flex:none;
+  width:10px;height:15px;border-radius:2px;flex:none;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
   background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 3px);
 }
 
-/* ---- Split-View Patch Studio state & Right Framed 3D Preview Card (matches IMG_9718) ---- */
-body.lb-open #sheet,body.lb-open #workflowBar,body.lb-open #pillPreview,body.lb-open #pillFabric,body.lb-open #pillSpin{opacity:0;pointer-events:none;visibility:hidden}
-body.lb-open #stage{bottom:0;background:radial-gradient(38% 58% at 77% 44%,var(--stage-top) 0%,#121418 52%,var(--stage-bot) 86%)}
-body.lb-open #turntableDial{
-  left:calc(min(680px,54vw) + (100% - min(680px,54vw)) / 2);
-  top:42%;width:min(460px,38vw);
-}
-body.lb-open #hudWrap{display:none}
-#patchPreviewBar{
-  position:absolute;top:16px;right:20px;bottom:16px;
-  left:calc(min(680px,54vw) + 20px);z-index:4;pointer-events:none;
-  border:1px solid rgba(255,255,255,.12);border-radius:var(--r-lg);
-  display:flex;flex-direction:column;justify-content:space-between;padding:14px 18px;
-}
+/* ---- Legacy patchPreviewBar stays hidden in unified 3-pane workspace (3D cap is always live!) ---- */
+#patchPreviewBar{display:none!important}
 .ps-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ps-badge{
   display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--r-sm);
@@ -632,24 +665,26 @@ body.lb-open #hudWrap{display:none}
 
 @media(prefers-reduced-motion:no-preference){#lb{animation:lbIn .2s var(--ease)}@keyframes lbIn{from{opacity:0;transform:translateX(-8px)}}#lbFilterSheet{animation:lbSheetIn .22s var(--ease)}@keyframes lbSheetIn{from{opacity:0;transform:translateY(24px)}}}
 @media(prefers-reduced-motion:reduce){#toast,button,.btn,.tile{transition:none}}
-@media(max-width:1080px){
+@media(max-width:1180px){
+  #workspace{grid-template-columns:52px 268px minmax(0,1fr) 268px}
   .proj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
   body{display:block;overflow:auto;height:auto}
   #topbar{position:sticky;top:0;z-index:12;padding:0 var(--s3);gap:var(--s2)}
   .top-nav{display:none}
-  #workspace{display:block;overflow:visible}
-  #stage{position:sticky;top:var(--topbar-h);height:50vh;min-height:320px;z-index:2;inset:auto}
-  #turntableDial{left:50%;top:50%;width:min(340px,82vw)}
+  #workspace{display:flex;flex-direction:column;overflow:visible}
+  #rail{order:1;flex-direction:row;justify-content:space-around;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
+  .rail-spacer{display:none}
+  .rail-btn{flex:1;height:40px;min-height:40px;flex-direction:row;gap:6px}
+  #stage{order:2;position:sticky;top:var(--topbar-h);height:46vh;min-height:280px;z-index:2;inset:auto}
+  #turntableDial{left:50%;top:50%;width:min(320px,80vw)}
   #pillPreview,#pillFabric,#pillSpin,#workflowBar{display:none}
-  #hudWrap{left:50%;transform:translateX(-50%);max-width:calc(100% - 24px)}
-  #sheet{position:relative;top:auto;left:auto;bottom:auto;width:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0;box-shadow:none}
+  #hudWrap{left:50%;transform:translateX(-50%);max-width:calc(100% - 20px)}
+  #sheet{order:3;border-right:0;border-top:1px solid var(--line);max-height:none;overflow:visible}
+  #inspector{order:4;border-left:0;border-top:1px solid var(--line);max-height:none;overflow:visible}
+  #lb{max-height:62vh}
   #viewerSettingsPop{position:fixed;top:calc(var(--topbar-h) + 8px);right:12px;left:12px;width:auto;max-height:72vh}
-  #lb,body.lb-open #lb{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:min(60vh,560px);border-radius:var(--r-xl) var(--r-xl) 0 0;border-right:0;border-top:1px solid var(--line-strong);z-index:14;padding:14px 16px}
-  #patchPreviewBar{position:fixed;top:calc(var(--topbar-h) + 8px);left:10px;right:10px;bottom:auto;height:auto;padding:8px;border:0}
-  .ps-card-top{display:none}
-  body.lb-open #stage{z-index:8}
   .lb-filters-desktop,#lbEra{display:none}
   .lb-filter-btn{display:inline-flex}
   #projectsOverlay{position:fixed;top:var(--topbar-h);left:0;right:0;bottom:0;z-index:15}
@@ -770,7 +805,7 @@ body.lb-open #hudWrap{display:none}
     <a href="./">Home</a>
     <button type="button" id="navStudio" class="on" aria-current="page">Custom Studio</button>
     <button type="button" id="navPatches">Patch Studio</button>
-    <button type="button" id="navVector">Vector Studio</button>
+    <button type="button" id="navVector">Embroidery Studio</button>
     <button type="button" id="navProjects">My Projects</button>
   </nav>
   <div class="top-actions">
@@ -785,7 +820,7 @@ body.lb-open #hudWrap{display:none}
       <span>Save</span>
     </button>
     <button class="btn-settings" id="btnViewerSettings" type="button" aria-expanded="false" aria-controls="viewerSettingsPop" title="3D Viewer Settings">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       <span>3D Viewer Settings</span>
     </button>
     <button class="pri" id="topExport" type="button">Export</button>
@@ -793,6 +828,27 @@ body.lb-open #hudWrap{display:none}
 </header>
 
 <main id="workspace">
+  <nav id="rail" aria-label="Studio tools">
+    <button class="rail-btn on" data-tab="design" title="Cap, Parts &amp; Fabrics" aria-label="Cap, Parts and Fabrics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c0-4.8 3.6-8.5 8-8.5s8 3.7 8 8.5"/><path d="M2.5 15.5c4.5 1.8 11.5 2 18.5.5"/></svg>
+      <span>Cap</span>
+    </button>
+    <button class="rail-btn" data-tab="logos" title="Inline Patch Studio &amp; Quick Recolour" aria-label="Patches">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Patches</span>
+      <i class="dot" id="railLogoDot" hidden></i>
+    </button>
+    <button class="rail-btn" id="railEmbroid" type="button" title="Open Embroidery Studio with active patch" aria-label="Embroidery Studio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+      <span>Embroid</span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" id="railSaved" type="button" title="My Projects" aria-label="My Projects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Saved</span>
+    </button>
+  </nav>
+
   <div id="stage">
     <canvas id="c" aria-label="3D cap preview. Click a part to select it, drag to rotate, scroll to zoom"></canvas>
     <div id="drop">Drop a .glb, .gltf, image texture, or exported 360° preview .html</div>
@@ -838,22 +894,6 @@ body.lb-open #hudWrap{display:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
       <span>360° Spin</span>
     </button>
-
-    <nav id="rail" aria-label="Studio tools">
-      <button class="rail-btn on" data-tab="design" title="Cap Design &amp; Patterns" aria-label="Cap Design and Patterns">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c0-4.8 3.6-8.5 8-8.5s8 3.7 8 8.5"/><path d="M2.5 15.5c4.5 1.8 11.5 2 18.5.5"/></svg>
-        <span>Design</span>
-      </button>
-      <button class="rail-btn" data-tab="logos" title="Logos &amp; Patches" aria-label="Logos and Patches">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span>Logos</span>
-        <i class="dot" id="railLogoDot" hidden></i>
-      </button>
-      <button class="rail-btn" data-tab="export" title="Export Cap" aria-label="Export Cap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Export</span>
-      </button>
-    </nav>
 
     <div id="hudWrap">
       <div id="hint" role="status">Loading Cap Studio…</div>
@@ -955,106 +995,10 @@ body.lb-open #hudWrap{display:none}
             <b>Apply to Cap</b>
             <small>Add to Design</small>
           </button>
-          <button class="ps-next" id="psVectorBtn" type="button" title="Trace and edit stitch pattern in Vector Studio">Vectorize &amp; Stitch</button>
+          <button class="ps-next" id="psVectorBtn" type="button" title="Trace and edit stitch pattern in Embroidery Studio">Send to Embroidery Studio →</button>
           <button class="ps-next" id="psThreadsBtn" type="button" title="Adjust thread colours and placement">Position &amp; Size →</button>
         </div>
       </div>
-    </div>
-
-    <div id="lb" role="dialog" aria-modal="false" aria-labelledby="lbTitle" hidden>
-      <div class="lb-brand">
-        <div class="lb-brand-copy">
-          <h2>Patch Studio</h2>
-          <p>Select or upload a custom patch to apply instantly in 3D thread relief</p>
-        </div>
-        <div class="lb-brand-acts">
-          <label class="btn ps-chip" title="Upload your own full-resolution PNG, SVG, or JPEG patch">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>Upload Patch</span>
-            <input type="file" id="psUploadPatch" accept="image/*">
-          </label>
-          <button class="icon" id="lbClose" aria-label="Close Patch Studio">✕</button>
-        </div>
-      </div>
-      <div class="lb-head">
-        <h2 id="lbTitle" class="vh">Choose a logo</h2>
-        <div class="seg" role="tablist" aria-label="Where on the cap">
-          <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front</button>
-          <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side</button>
-          <button role="tab" id="lbTabBack" data-slot="back" aria-selected="false">Rear</button>
-        </div>
-      </div>
-
-      <header class="ps-top">
-        <div class="search-bar">
-          <label class="search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span class="vh">Search patches and teams</span>
-            <input type="search" id="lbQ" placeholder="Search teams, patches, cities, or past names…" autocomplete="off">
-          </label>
-          <button class="lb-filter-btn" id="lbFilterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="lbFilterSheet">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-            <span>Filters</span>
-            <span class="lb-filter-badge" id="lbFilterBadge" hidden>0</span>
-          </button>
-        </div>
-        <div class="ps-filter-row">
-          <select class="ps-sel" id="psLeagueSel" aria-label="Filter by league">
-            <option value="all">League: All</option>
-          </select>
-          <select class="ps-sel" id="psTeamSel" aria-label="Select team">
-            <option value="">Team: All Franchises</option>
-          </select>
-          <button class="ps-chip" id="psCommemChip" type="button" aria-pressed="false">Commemorative Patches</button>
-          <button class="ps-chip" id="psBrowseTeamsChip" type="button" aria-pressed="false">Browse by Team</button>
-        </div>
-      </header>
-
-      <div id="lbTeams">
-        <div class="pills" id="lbLeagues" role="group" aria-label="League"></div>
-        <p class="sub lb-count" id="lbCount" aria-live="polite"></p>
-        <div class="lb-scroll">
-          <div class="lgrid" id="psDirectGrid"></div>
-          <div class="tgrid" id="lbTeamGrid" hidden></div>
-        </div>
-      </div>
-
-      <div id="lbTeam" hidden>
-        <div class="lb-crumb">
-          <button class="ghost" id="lbBack">← All patches</button>
-          <select id="lbEra" aria-label="Team name and years"></select>
-        </div>
-        <div class="lb-filters-desktop" id="lbFiltersDesktop">
-          <div class="lb-year-row" id="lbYearRow">
-            <span class="lb-year-lbl">Years</span>
-            <input class="lb-year-in" id="lbYearFrom" type="number" inputmode="numeric" placeholder="From" aria-label="From season year">
-            <span class="lb-year-dash">–</span>
-            <input class="lb-year-in" id="lbYearTo" type="number" inputmode="numeric" placeholder="To" aria-label="To season year">
-            <button class="lb-year-clear" id="lbYearClear" type="button" hidden>Clear</button>
-          </div>
-          <div class="lb-decades" id="lbDecades" role="group" aria-label="Year presets"></div>
-          <div class="pills" id="lbKinds" role="group" aria-label="Logo type"></div>
-        </div>
-        <div class="lb-scroll" id="lbLogoScroll"><div id="lbLogos"></div></div>
-      </div>
-
-      <div id="psThreadBench" hidden>
-        <div class="tb-head">
-          <span class="tb-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M7 5h10"/><path d="M7 19h10"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>
-            <span>Thread &amp; Stitch Workbench</span>
-          </span>
-          <span class="tb-spec" id="tbStitchSpec">3D Satin · ~14,200 stitches · 0.4mm relief</span>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <div class="rc-swatches" id="tbRegions" style="margin:0"></div>
-          <button class="ghost rc-sw-reset" id="tbResetBtn" type="button" hidden>Original threads</button>
-        </div>
-        <div class="tb-spools" id="tbSpools" role="group" aria-label="Embroidery thread spools"></div>
-      </div>
-
-      <p class="lb-state" id="lbState" hidden></p>
-      <div class="lb-foot"><span class="sub" id="lbPicked"></span><button class="pri" id="lbDone">Done</button></div>
     </div>
 
     <div id="lbFilterBackdrop" hidden></div>
@@ -1090,9 +1034,11 @@ body.lb-open #hudWrap{display:none}
     </div>
   </div>
 
-  <aside id="sheet" aria-label="Custom Studio controls">
+  <!-- Column 2: Left Visual Library (Cap & Parts / Inline Patch Studio / Export) -->
+  <aside id="sheet" aria-label="Studio library">
     <div class="sheet-head">
-      <h2>Custom Studio</h2>
+      <h2 id="sheetTitle">Cap &amp; Fabrics</h2>
+      <small id="sheetSub">59FIFTY</small>
       <div class="sheet-tabs" role="tablist" aria-label="Studio sections">
         <button class="sheet-tab" role="tab" data-tab="design" aria-selected="true">Design</button>
         <button class="sheet-tab" role="tab" data-tab="logos" aria-selected="false">Patches</button>
@@ -1132,6 +1078,161 @@ body.lb-open #hudWrap{display:none}
           <div class="parts" id="parts"></div>
         </section>
 
+        <section id="capPresets" hidden>
+          <h2>Quick Colourways</h2>
+          <div class="cw-row" id="cwRow" role="group" aria-label="Cap colourway presets">
+            <button class="cw-btn" data-cw="varsity"><i style="background:linear-gradient(135deg,#1c2538 50%,#1f5940 50%)"></i>Varsity Navy/Green</button>
+            <button class="cw-btn" data-cw="offwhite_burgundy"><i style="background:linear-gradient(135deg,#f0ece1 50%,#6b1d2f 50%)"></i>Offwhite &amp; Burgundy</button>
+            <button class="cw-btn" data-cw="olive_orange"><i style="background:linear-gradient(135deg,#4a5335 50%,#d95b26 50%)"></i>Olive Drab &amp; Orange</button>
+            <button class="cw-btn" data-cw="vintage_navy"><i style="background:linear-gradient(135deg,#1b2a47 50%,#dfd6c3 50%)"></i>Vintage Navy &amp; Cream</button>
+            <button class="cw-btn" data-cw="desert_teal"><i style="background:linear-gradient(135deg,#c8b496 50%,#0f6b6e 50%)"></i>Desert Sand &amp; Teal</button>
+            <button class="cw-btn" data-cw="black_on_black"><i style="background:linear-gradient(135deg,#141518 50%,#2b2e36 50%)"></i>Black on Black</button>
+            <button class="cw-btn" data-cw="bred"><i style="background:linear-gradient(135deg,#141518 50%,#9e1b32 50%)"></i>Bred</button>
+            <button class="cw-btn" data-cw="twotone"><i style="background:linear-gradient(135deg,#ebe6dc 50%,#193829 50%)"></i>Two-Tone</button>
+            <button class="cw-btn" data-cw="white"><i style="background:linear-gradient(135deg,#f4f5f7 50%,#9ca3af 50%)"></i>All-White</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="logos">
+        <div id="lb" role="region" aria-labelledby="lbTitle">
+          <div class="lb-brand">
+            <div class="lb-brand-copy">
+              <h2>Patch Studio</h2>
+              <p>Select or upload a custom patch to apply instantly in 3D thread relief</p>
+            </div>
+            <div class="lb-brand-acts">
+              <label class="btn ps-chip" title="Upload your own full-resolution PNG, SVG, or JPEG patch">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Patch</span>
+                <input type="file" id="psUploadPatch" accept="image/*">
+              </label>
+              <button class="icon" id="lbClose" aria-label="Close Patch Studio">✕</button>
+            </div>
+          </div>
+          <div class="lb-head">
+            <h2 id="lbTitle" class="vh">Choose a logo</h2>
+            <div class="seg" role="tablist" aria-label="Where on the cap">
+              <button role="tab" id="lbTabFront" data-slot="front" aria-selected="true">Front</button>
+              <button role="tab" id="lbTabSide" data-slot="side" aria-selected="false">Side</button>
+              <button role="tab" id="lbTabBack" data-slot="back" aria-selected="false">Rear</button>
+            </div>
+          </div>
+
+          <header class="ps-top">
+            <div class="search-bar">
+              <label class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="vh">Search patches and teams</span>
+                <input type="search" id="lbQ" placeholder="Search teams, patches, eras…" autocomplete="off">
+              </label>
+              <button class="lb-filter-btn" id="lbFilterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="lbFilterSheet">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span>Filters</span>
+                <span class="lb-filter-badge" id="lbFilterBadge" hidden>0</span>
+              </button>
+            </div>
+            <div class="ps-filter-row">
+              <select class="ps-sel" id="psLeagueSel" aria-label="Filter by league">
+                <option value="all">League: All</option>
+              </select>
+              <select class="ps-sel" id="psTeamSel" aria-label="Select team">
+                <option value="">Team: All Franchises</option>
+              </select>
+              <button class="ps-chip" id="psCommemChip" type="button" aria-pressed="false">Commemorative</button>
+              <button class="ps-chip" id="psBrowseTeamsChip" type="button" aria-pressed="false">By Team</button>
+            </div>
+          </header>
+
+          <div id="lbTeams">
+            <div class="pills" id="lbLeagues" role="group" aria-label="League"></div>
+            <p class="sub lb-count" id="lbCount" aria-live="polite"></p>
+            <div class="lb-scroll">
+              <div class="lgrid" id="psDirectGrid"></div>
+              <div class="tgrid" id="lbTeamGrid" hidden></div>
+            </div>
+          </div>
+
+          <div id="lbTeam" hidden>
+            <div class="lb-crumb">
+              <button class="ghost" id="lbBack">← All patches</button>
+              <select id="lbEra" aria-label="Team name and years"></select>
+            </div>
+            <div class="lb-filters-desktop" id="lbFiltersDesktop">
+              <div class="lb-year-row" id="lbYearRow">
+                <span class="lb-year-lbl">Years</span>
+                <input class="lb-year-in" id="lbYearFrom" type="number" inputmode="numeric" placeholder="From" aria-label="From season year">
+                <span class="lb-year-dash">–</span>
+                <input class="lb-year-in" id="lbYearTo" type="number" inputmode="numeric" placeholder="To" aria-label="To season year">
+                <button class="lb-year-clear" id="lbYearClear" type="button" hidden>Clear</button>
+              </div>
+              <div class="lb-decades" id="lbDecades" role="group" aria-label="Year presets"></div>
+              <div class="pills" id="lbKinds" role="group" aria-label="Logo type"></div>
+            </div>
+            <div class="lb-scroll" id="lbLogoScroll"><div id="lbLogos"></div></div>
+          </div>
+
+          <div id="psThreadBench" hidden>
+            <div class="tb-head">
+              <span class="tb-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M7 5h10"/><path d="M7 19h10"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>
+                <span>Quick Thread Spools</span>
+              </span>
+              <span class="tb-spec" id="tbStitchSpec">3D Satin · ~14,200 stitches</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div class="rc-swatches" id="tbRegions" style="margin:0"></div>
+              <button class="ghost rc-sw-reset" id="tbResetBtn" type="button" hidden>Original</button>
+            </div>
+            <div class="tb-spools" id="tbSpools" role="group" aria-label="Embroidery thread spools"></div>
+          </div>
+
+          <p class="lb-state" id="lbState" hidden></p>
+          <div class="lb-foot"><span class="sub" id="lbPicked"></span><button class="pri" id="lbDone">Done</button></div>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="export">
+        <section>
+          <h2>Export Your Cap</h2>
+          <p class="sub" style="margin-bottom:14px">Every export keeps your full-resolution cap mesh and logo artwork lossless.</p>
+          <div class="export-stack">
+            <button class="pri ex-action" id="exPng" type="button">
+              <span class="ex-action-txt"><b>Save High-Res PNG Screenshot</b><small>Current studio angle &amp; lighting</small></span>
+              <span class="ex-tag">.PNG</span>
+            </button>
+            <button class="ex-action" id="exGlb" type="button">
+              <span class="ex-action-txt"><b>Export 3D Model (.glb)</b><small>Lossless binary-patched 3D cap</small></span>
+              <span class="ex-tag">.GLB</span>
+            </button>
+            <button class="ex-action" id="exHtml" type="button">
+              <span class="ex-action-txt"><b>Export 360° Interactive Preview</b><small>Single standalone HTML file</small></span>
+              <span class="ex-tag">.HTML</span>
+            </button>
+            <button class="ex-action" id="exShowcase" type="button">
+              <span class="ex-action-txt"><b>Copy Landing Showcase Entry</b><small>Ready-to-paste JSON for data/showcase.json</small></span>
+              <span class="ex-tag">.JSON</span>
+            </button>
+          </div>
+          <details class="embed-det">
+            <summary>Embed iframe snippet</summary>
+            <pre id="embed"></pre>
+            <button id="copyEmbed" style="width:100%">Copy embed code</button>
+          </details>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Column 4: Right Contextual Inspector (auto-follows Cap Part or Active Patch, no redundant tabs) -->
+  <aside id="inspector" aria-label="Properties inspector">
+    <div class="insp-head">
+      <h2 id="inspTitle">Crown Colour</h2>
+      <small id="inspSub">Wool Twill</small>
+    </div>
+
+    <div class="insp-body">
+      <div class="insp-pane on" data-insp="design">
         <section id="edit">
           <h2><span>Fabric &amp; Thread Colors</span><span id="editTitle" style="color:#fff;font-weight:700">Crown</span></h2>
           <div class="sw-row" id="pSwatches" role="group" aria-label="Stock wool-twill fabric swatches">
@@ -1185,30 +1286,13 @@ body.lb-open #hudWrap{display:none}
 
           <div class="mt"><button id="reset" style="width:100%">Reset part</button></div>
         </section>
-
-        <section id="capPresets" hidden>
-          <h2>Quick Colourways</h2>
-          <div class="cw-row" id="cwRow" role="group" aria-label="Cap colourway presets">
-            <button class="cw-btn" data-cw="varsity"><i style="background:linear-gradient(135deg,#1c2538 50%,#1f5940 50%)"></i>Varsity Navy/Green</button>
-            <button class="cw-btn" data-cw="offwhite_burgundy"><i style="background:linear-gradient(135deg,#f0ece1 50%,#6b1d2f 50%)"></i>Offwhite &amp; Burgundy</button>
-            <button class="cw-btn" data-cw="olive_orange"><i style="background:linear-gradient(135deg,#4a5335 50%,#d95b26 50%)"></i>Olive Drab &amp; Orange</button>
-            <button class="cw-btn" data-cw="vintage_navy"><i style="background:linear-gradient(135deg,#1b2a47 50%,#dfd6c3 50%)"></i>Vintage Navy &amp; Cream</button>
-            <button class="cw-btn" data-cw="desert_teal"><i style="background:linear-gradient(135deg,#c8b496 50%,#0f6b6e 50%)"></i>Desert Sand &amp; Teal</button>
-            <button class="cw-btn" data-cw="black_on_black"><i style="background:linear-gradient(135deg,#141518 50%,#2b2e36 50%)"></i>Black on Black</button>
-            <button class="cw-btn" data-cw="bred"><i style="background:linear-gradient(135deg,#141518 50%,#9e1b32 50%)"></i>Bred</button>
-            <button class="cw-btn" data-cw="twotone"><i style="background:linear-gradient(135deg,#ebe6dc 50%,#193829 50%)"></i>Two-Tone</button>
-            <button class="cw-btn" data-cw="white"><i style="background:linear-gradient(135deg,#f4f5f7 50%,#9ca3af 50%)"></i>All-White</button>
-          </div>
-        </section>
       </div>
 
-      <div class="tab-pane" data-pane="logos">
+      <div class="insp-pane" data-insp="logos">
         <section id="logoSec">
-          <h2>3D Patches &amp; Embroidery</h2>
-          <p class="sub" id="logoHint">Place full-quality team logos and side patches with raised 3D satin stitch relief.</p>
-          <div class="mt">
-            <button class="pri" id="openPatchStudioBtn" type="button" style="width:100%">Open Full Patch Studio</button>
-          </div>
+          <h2>Active Patches &amp; Quick Recolour</h2>
+          <p class="sub" id="logoHint">Pick a patch on the left, quick-recolour threads &amp; choose Flat or 3D Puff here, then send to Embroidery Studio.</p>
+          <button class="vh" id="openPatchStudioBtn" type="button">Open Patch Studio</button>
           <div class="cap-cta" id="capCta" hidden>
             <button class="pri" id="tryFittedBtn">Load 59FIFTY</button>
             <button id="tryCapBtn">Load Snapback</button>
@@ -1221,44 +1305,24 @@ body.lb-open #hudWrap{display:none}
         </section>
       </div>
 
-      <div class="tab-pane" data-pane="export">
+      <div class="insp-pane" data-insp="export">
         <section>
-          <h2>Export Your Cap</h2>
-          <p class="sub" style="margin-bottom:14px">Every export keeps your full-resolution cap mesh and logo artwork lossless.</p>
-          <div class="export-stack">
-            <button class="pri ex-action" id="exPng" type="button">
-              <span class="ex-action-txt"><b>Save High-Res PNG Screenshot</b><small>Current studio angle &amp; lighting</small></span>
-              <span class="ex-tag">.PNG</span>
-            </button>
-            <button class="ex-action" id="exGlb" type="button">
-              <span class="ex-action-txt"><b>Export 3D Model (.glb)</b><small>Lossless binary-patched 3D cap</small></span>
-              <span class="ex-tag">.GLB</span>
-            </button>
-            <button class="ex-action" id="exHtml" type="button">
-              <span class="ex-action-txt"><b>Export 360° Interactive Preview</b><small>Single standalone HTML file</small></span>
-              <span class="ex-tag">.HTML</span>
-            </button>
-            <button class="ex-action" id="exShowcase" type="button">
-              <span class="ex-action-txt"><b>Copy Landing Showcase Entry</b><small>Ready-to-paste JSON for data/showcase.json</small></span>
-              <span class="ex-tag">.JSON</span>
-            </button>
+          <h2>Export Ready</h2>
+          <p class="sub">All exports preserve full-resolution cap geometry and lossless logo pixels.</p>
+          <div class="mt">
+            <button type="button" style="width:100%" onclick="document.getElementById('btnViewerSettings').click()">Open 3D Viewer Settings</button>
           </div>
-          <details class="embed-det">
-            <summary>Embed iframe snippet</summary>
-            <pre id="embed"></pre>
-            <button id="copyEmbed" style="width:100%">Copy embed code</button>
-          </details>
         </section>
       </div>
     </div>
 
     <div class="sheet-cta">
       <div class="sheet-cta-meta">
-        <b>Custom Studio</b>
+        <b>Cap Studio</b>
         <small id="sheetSummary">59FIFTY Fitted • Varsity Navy</small>
       </div>
       <div class="sheet-cta-btns">
-        <button type="button" id="sheetSaveBtn">Save Design</button>
+        <button type="button" id="sheetSaveBtn">Save</button>
         <button type="button" id="sheetExportBtn">Export</button>
       </div>
     </div>
@@ -2252,16 +2316,49 @@ function setWorkflowActive(stepKey){
     else b.removeAttribute('aria-current');
   }
 }
+function getRecoloredLogoUrl(slot){
+  const s = SLOTS.includes(slot) ? slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
+  if (!s || !picks[s]) return null;
+  const t = loadedLogoTex.get(picks[s].src);
+  if (t && recolor[s] && recolor[s].mode !== 'none'){
+    const map = slotColorMap(s, t);
+    if (map && map.image && typeof map.image.toDataURL === 'function'){
+      try { return map.image.toDataURL('image/png'); } catch {}
+    }
+  }
+  return picks[s].src;
+}
+function syncInspectorHeader(){
+  const tEl = $('inspTitle'), sEl = $('inspSub');
+  if (!tEl || !sEl) return;
+  if (activeTab === 'logos'){
+    const cur = picks[lb.slot] || picks.front || picks.side || picks.back;
+    tEl.textContent = cur ? `${SLOT_TEXT[lb.slot]?.name || 'Patch'} · Quick Recolour` : 'Active Patches';
+    sEl.textContent = cur ? (cur.embroideryStyle === 'puff' ? '3D Puff' : 'Flat') : 'Select a patch';
+  } else if (activeTab === 'export'){
+    tEl.textContent = 'Export Ready';
+    sEl.textContent = 'Lossless';
+  } else {
+    const partLabel = $('editTitle')?.textContent || 'Crown';
+    tEl.textContent = `${partLabel} Colour`;
+    sEl.textContent = 'Wool Twill';
+  }
+}
 function setTab(name){
   if (name === 'scene'){ setViewerSettings(true); return; }
   activeTab = name;
   for (const b of document.querySelectorAll('.sheet-tab')) b.setAttribute('aria-selected', b.dataset.tab === name);
-  for (const b of document.querySelectorAll('.rail-btn')) b.classList.toggle('on', b.dataset.tab === name);
+  for (const b of document.querySelectorAll('.rail-btn[data-tab]')) b.classList.toggle('on', b.dataset.tab === name);
   for (const p of document.querySelectorAll('.tab-pane')) p.classList.toggle('on', p.dataset.pane === name);
+  for (const p of document.querySelectorAll('.insp-pane')) p.classList.toggle('on', p.dataset.insp === name);
+  if ($('sheetTitle')) $('sheetTitle').textContent = name === 'logos' ? 'Patch Studio' : name === 'export' ? 'Export Cap' : 'Cap & Fabrics';
+  if ($('sheetSub')) $('sheetSub').textContent = name === 'logos' ? '4,252 logos' : name === 'export' ? 'Lossless' : ($('example')?.value === 'cap' ? 'Snapback' : '59FIFTY');
   $('navStudio').classList.toggle('on', name !== 'logos');
   $('navPatches').classList.toggle('on', name === 'logos');
   $('navVector').classList.remove('on');
   $('navProjects').classList.remove('on');
+  syncInspectorHeader();
+  if (name === 'logos' && cap) openBrowser(lb.slot || 'front');
 }
 let vectorApi = null;
 function closeVector(){
@@ -2269,53 +2366,66 @@ function closeVector(){
   if (!el || el.hidden) return;
   el.hidden = true;
   $('navVector').classList.remove('on');
+  $('railEmbroid')?.classList.remove('on');
 }
 async function openVector(imageUrl, imageName){
   closeProjects();
-  if (!$('lb').hidden) closeBrowser(false);
   const el = $('vectorOverlay');
   el.hidden = false;
   $('navStudio').classList.remove('on');
   $('navPatches').classList.remove('on');
   $('navProjects').classList.remove('on');
   $('navVector').classList.add('on');
+  for (const b of document.querySelectorAll('.rail-btn')) b.classList.toggle('on', b.id === 'railEmbroid');
   if (!vectorApi){
     try {
       const mod = await import('./vector/studio.mjs');
       vectorApi = mod.mountVectorStudio(el, {
         toast,
-        onClose: () => { closeVector(); setTab('design'); },
-        getActiveCapLogoUrl: () => picks.front?.src || picks.side?.src || picks.back?.src || null,
+        onClose: () => { closeVector(); setTab(activeTab || 'design'); },
+        getActiveCapLogoUrl: () => getRecoloredLogoUrl(lb.slot) || getRecoloredLogoUrl(),
         onApplyToCap: (dataUrl, slot, label, meta) => {
           if (!cap){ toast('Load a cap first to apply the patch'); return; }
           const s = SLOTS.includes(slot) ? slot : 'front';
           const embroideryStyle = meta?.embroideryStyle === 'puff' ? 'puff' : 'flat';
-          picks[s] = {id: -1, src: dataUrl, label: label || 'Vector Patch', embroideryStyle};
+          picks[s] = {id: -1, src: dataUrl, label: label || 'Embroidered Patch', embroideryStyle};
           loadedLogoTex.delete(dataUrl);
           recolor[s] = defaultRecolor();
           closeVector();
           setTab('logos');
           renderSlots();
           drawSlot(s);
+          syncInspectorHeader();
           toast(`Applied ${embroideryStyle === 'puff' ? '3D Puff' : 'Flat'} patch to ${s} slot`);
         },
       });
     } catch (e){
-      toast('Could not load Vector Studio: ' + e.message);
+      toast('Could not load Embroidery Studio: ' + e.message);
       closeVector();
       return;
     }
   }
-  if (imageUrl) vectorApi.openWithImageUrl(imageUrl, imageName);
+  const srcToLoad = imageUrl || getRecoloredLogoUrl(lb.slot) || getRecoloredLogoUrl();
+  if (srcToLoad) vectorApi.openWithImageUrl(srcToLoad, imageName || 'Active Patch');
 }
-for (const b of document.querySelectorAll('.sheet-tab, .rail-btn')) b.addEventListener('click', () => { closeVector(); setTab(b.dataset.tab); });
-$('navStudio').onclick = () => { closeVector(); closeProjects(); if (!$('lb').hidden) closeBrowser(false); setTab('design'); };
-$('navPatches').onclick = () => { closeVector(); closeProjects(); setTab('logos'); setWorkflowActive('patch'); if (cap && $('lb').hidden) openBrowser('front', $('navPatches')); };
-$('navVector').onclick = () => openVector();
+for (const b of document.querySelectorAll('.sheet-tab, .rail-btn[data-tab]')) b.addEventListener('click', () => { closeVector(); closeProjects(); setTab(b.dataset.tab); });
+$('railEmbroid')?.addEventListener('click', () => {
+  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
+  const pick = s ? picks[s] : null;
+  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch');
+});
+$('railSaved')?.addEventListener('click', () => { closeVector(); openProjects(); });
+$('navStudio').onclick = () => { closeVector(); closeProjects(); setTab('design'); };
+$('navPatches').onclick = () => { closeVector(); closeProjects(); setTab('logos'); setWorkflowActive('patch'); };
+$('navVector').onclick = () => {
+  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
+  const pick = s ? picks[s] : null;
+  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch');
+};
 $('navProjects').onclick = () => { closeVector(); openProjects(); };
-$('topExport').onclick = $('sheetExportBtn').onclick = () => { closeVector(); closeProjects(); if (!$('lb').hidden) closeBrowser(false); setTab('export'); };
+$('topExport').onclick = $('sheetExportBtn').onclick = () => { closeVector(); closeProjects(); setTab('export'); };
 $('sheetSaveBtn').onclick = () => saveCurrentProject($('title').value);
-$('openPatchStudioBtn').onclick = () => { if (cap) openBrowser('front', $('openPatchStudioBtn')); };
+$('openPatchStudioBtn').onclick = () => { if (cap) setTab('logos'); };
 $('workflowBar').onclick = e => {
   const b = e.target.closest('.wf-step'); if (!b) return;
   const wf = b.dataset.wf;
@@ -2424,6 +2534,7 @@ function refreshUI(){
   if (!sel) return;
   const L = look(sel.mat);
   $('editTitle').textContent = sel.group ? sel.label : pretty(sel.mat.name);
+  syncInspectorHeader();
   $('pColor').value = L.color; if (document.activeElement !== $('pHex')) $('pHex').value = L.color;
   for (const b of document.querySelectorAll('#pSwatches .sw-dot')) b.setAttribute('aria-pressed', String(b.dataset.hex === L.color.toLowerCase()));
   $('pRep').value = L.repeat; $('oRep').textContent = L.repeat + '×';
@@ -3097,8 +3208,10 @@ function renderSlots(){
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
       <div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle !== 'puff'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle === 'puff'}">3D Puff</button></div></div>
       ${renderRecolorHTML(slot, l)}
+      <button type="button" class="send-emb-btn" data-send-embroid>Send to Embroidery Studio →</button>
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
+  syncInspectorHeader();
 }
 function syncSlotControls(slot){
   const el = document.querySelector(`.slot[data-slot="${slot}"]`); if (!el || !picks[slot]) return;
@@ -3134,6 +3247,11 @@ $('logoBody').addEventListener('click', e => {
       scheduleSlot(slot);
       toast(`${SLOT_TEXT[slot].name}: ${style === 'puff' ? '3D Puff' : 'Flat'} embroidery`);
     }
+  } else if (e.target.closest('[data-send-embroid]')){
+    const pick = picks[slot];
+    if (!pick) return;
+    lb.slot = slot;
+    openVector(getRecoloredLogoUrl(slot), describe(pick));
   }
 });
 $('logoBody').addEventListener('input', e => {
@@ -3371,40 +3489,37 @@ function closeFilterSheet(refocus = true){
 }
 function openBrowser(slot, opener){
   closeProjects();
-  lb.slot = slot; lb.opener = opener || null; resetLogoFilters();
-  const wasOpen = !$('lb').hidden;
-  $('lb').hidden = false; $('patchPreviewBar').hidden = false;
-  document.body.classList.add('lb-open');
+  lb.slot = slot || 'front'; lb.opener = opener || null;
+  if (activeTab !== 'logos'){
+    activeTab = 'logos';
+    for (const b of document.querySelectorAll('.sheet-tab')) b.setAttribute('aria-selected', b.dataset.tab === 'logos');
+    for (const b of document.querySelectorAll('.rail-btn[data-tab]')) b.classList.toggle('on', b.dataset.tab === 'logos');
+    for (const p of document.querySelectorAll('.tab-pane')) p.classList.toggle('on', p.dataset.pane === 'logos');
+    for (const p of document.querySelectorAll('.insp-pane')) p.classList.toggle('on', p.dataset.insp === 'logos');
+    if ($('sheetTitle')) $('sheetTitle').textContent = 'Patch Studio';
+    if ($('sheetSub')) $('sheetSub').textContent = '4,252 logos';
+  }
+  $('lb').hidden = false;
   $('navStudio').classList.remove('on'); $('navPatches').classList.add('on'); $('navProjects').classList.remove('on');
   setWorkflowActive('patch');
-  resize();
-  if (!wasOpen){ lb.rotate = controls.autoRotate; controls.autoRotate = false; if ($('psSpinBtn')) $('psSpinBtn').setAttribute('aria-pressed', 'false'); } // hold the cap still while choosing
-  if (matchMedia('(max-width:900px)').matches){ document.body.scrollTo({top:0}); scrollTo({top:0}); resize(); } // phones: the cap sits above the sheet
-  faceSlot(slot);
+  syncInspectorHeader();
+  faceSlot(lb.slot);
   if (!idx){
     showState('Loading logos…');
     getCatalog().then(() => { idx || indexCatalog(); startBrowser(); }).catch(() => showState('The logo catalog could not be loaded. Check your connection and try again.', true));
   } else startBrowser();
 }
 function startBrowser(){
-  // If a specific team logo is already placed on this slot and user opened from the slot card, open that team; otherwise show the direct Patch Studio grid
   const cur = picks[lb.slot];
   const fromSlotCard = lb.opener && lb.opener.closest && lb.opener.closest('.slot');
   lb.fr = (fromSlotCard && cur?.team != null && idx.teams.get(cur.team)?.franchise) || null;
-  showState(null); renderBrowser(true);
+  showState(null); renderBrowser(false);
 }
 function closeBrowser(refocus = true){
   closeFilterSheet(false);
-  if ($('lb').hidden) return;
-  $('lb').hidden = true; $('patchPreviewBar').hidden = true;
   document.body.classList.remove('lb-open');
-  $('navStudio').classList.toggle('on', activeTab !== 'logos');
-  $('navPatches').classList.toggle('on', activeTab === 'logos');
-  resize();
-  controls.autoRotate = lb.rotate ?? $('auto').checked;
-  if ($('pillSpin')) $('pillSpin').setAttribute('aria-pressed', String(controls.autoRotate));
+  if (activeTab === 'logos') setTab('design');
   requestRender();
-  if (refocus) (document.querySelector(`.slot[data-slot="${lb.slot}"] [data-open]`) || lb.opener)?.focus();
 }
 function showState(text, retry){
   $('lbState').hidden = !text; $('lbTeams').hidden = $('lbTeam').hidden = !!text;
@@ -3595,9 +3710,9 @@ $('psApply').onclick = () => {
   toast(picks[lb.slot] ? '3D embroidered patch applied to cap' : 'Returned to Custom Studio');
 };
 $('psVectorBtn').onclick = () => {
-  const pick = picks[lb.slot] || picks.front || picks.side || picks.back;
-  closeBrowser(false);
-  openVector(pick?.src || null, pick ? describe(pick) : 'Patch');
+  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
+  const pick = s ? picks[s] : null;
+  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Patch');
 };
 $('psThreadsBtn').onclick = () => {
   closeBrowser(false);

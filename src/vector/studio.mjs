@@ -352,7 +352,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   <div class="vs-shell">
     <div class="vs-topbar">
       <div class="vs-top-left">
-        <span class="vs-title">VECTOR &amp; STITCH STUDIO</span>
+        <span class="vs-title">EMBROIDERY STUDIO</span>
         <label class="btn vs-btn" title="Upload PNG, JPG, WebP, SVG, .DST, .PES, or .JSON project">
           <input type="file" id="vsFileIn" accept="image/png,image/jpeg,image/webp,image/bmp,image/svg+xml,.svg,.json,.dst,.pes,application/json" hidden>
           Upload
