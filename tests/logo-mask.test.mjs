@@ -61,6 +61,22 @@ test('a two-colour card (side panels) loses both colours; a logo touching the ed
   assert.equal(a[6 * W + 60], 255, 'small mark touching the edge is not a background colour');
 });
 
+test('tightly-cropped logo and bottom lettering grazing the edge on white keep all red pixels opaque', () => {
+  const WHITE = [255, 255, 255, 255];
+  // Mimics Atlanta Hawks 1972-1994: red circle + bottom wordmark touching within 1px of top/right/bottom edges
+  const tight = img(W, H, (x, y) => {
+    const r = Math.hypot(x - 60, y - 34);
+    if (r >= 26 && r <= 34) return RED;          // outer red ring grazing top edge
+    if (y >= H - 8 && x >= 18 && x < W - 18) return RED; // bottom wordmark grazing bottom edge (~15% of ring)
+    return WHITE;
+  });
+  const a = backgroundMask(tight, W, H);
+  assert.ok(a);
+  assert.equal(a[0], 0, 'white corner cut away');
+  assert.equal(a[2 * W + 60], 255, 'top of red outer ring kept');
+  assert.equal(a[(H - 3) * W + 60], 255, 'bottom red wordmark kept');
+});
+
 // strayMask: a see-through logo with a thin stroke left along the bottom edge by the source page
 const {strayMask} = new Function(code + '\nreturn {strayMask};')();
 const DOT = [40, 40, 40, 255];

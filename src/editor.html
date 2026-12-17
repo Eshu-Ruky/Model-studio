@@ -1355,13 +1355,13 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);
         <small>Patch Studio &amp; 3D Thread</small>
       </span>
     </button>
-    <button class="wf-step" type="button" data-wf="undervisor">
+    <button class="wf-step" type="button" data-wf="export">
       <span class="wf-thumb" aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none"><path d="M6 22c3-8 21-8 24 0-6-3-18-3-24 0Z" fill="#1f5940" stroke="#3ba376" stroke-width="1.4"/><path d="M8 22c5 4 15 4 20 0" stroke="rgba(255,255,255,.28)" stroke-width="1.2"/></svg>
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M27 21v4a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-4"/><polyline points="13 15 18 20 23 15"/><line x1="18" y1="20" x2="18" y2="9"/></svg>
       </span>
       <span class="wf-txt">
-        <b>4. Under-Visor Color</b>
-        <small>Kelly Green, Classic Grey &amp; More</small>
+        <b>4. Save &amp; Export</b>
+        <small>High-Res PNG, .GLB &amp; 360° HTML</small>
       </span>
     </button>
   </nav>
@@ -2431,29 +2431,22 @@ $('workflowBar').onclick = e => {
   const wf = b.dataset.wf;
   setWorkflowActive(wf);
   closeProjects();
+  if (wf === 'export'){
+    closeVector();
+    setTab('export');
+    return;
+  }
   if (wf === 'patch'){
     setTab('logos');
     if (cap) openBrowser('front', b);
     return;
   }
-  if (!$('lb').hidden) closeBrowser(false);
   setTab('design');
   if (wf === 'shape'){
     $('secShape')?.scrollIntoView({behavior:'smooth', block:'nearest'});
   } else if (wf === 'fabric'){
     const crownP = shown().find(p => /crown/i.test(p.key || p.label || p.mat?.name || ''));
     if (crownP) select(crownP);
-    $('edit')?.scrollIntoView({behavior:'smooth', block:'nearest'});
-  } else if (wf === 'undervisor'){
-    const underP = shown().find(p => /underbrim/i.test(p.key || p.label || p.mat?.name || ''));
-    if (underP){
-      select(underP);
-      faceRun++;
-      controls.target.set(0, modelH * 0.44, 0);
-      camera.position.set(1.15, modelH * 0.14, 4.15);
-      controls.update();
-      requestRender();
-    }
     $('edit')?.scrollIntoView({behavior:'smooth', block:'nearest'});
   }
 };
@@ -2558,7 +2551,7 @@ $('parts').onclick = e => {
   const b = e.target.closest('.part'); if (!b) return;
   const p = shown()[b.dataset.i];
   select(p);
-  setWorkflowActive(/underbrim/i.test(p?.key || p?.label || p?.mat?.name || '') ? 'undervisor' : 'fabric');
+  setWorkflowActive('fabric');
 };
 $('split').onchange = () => {
   const list = shown();
@@ -2569,7 +2562,7 @@ $('pColor').oninput = e => edit(L => L.color = e.target.value, 'pColor');
 $('pHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) edit(L => L.color = e.target.value, 'pColor'); };
 $('pSwatches').onclick = e => {
   const b = e.target.closest('.sw-dot'); if (!b) return;
-  setWorkflowActive(/underbrim/i.test(sel?.key || sel?.label || sel?.mat?.name || '') ? 'undervisor' : 'fabric');
+  setWorkflowActive('fabric');
   edit(L => L.color = b.dataset.hex);
 };
 $('pRep').oninput = e => edit(L => L.repeat = +e.target.value, 'pRep');
@@ -2648,15 +2641,28 @@ $('bgHex').oninput = e => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)){ $('bg')
 // (0-255, one byte per pixel, rows top to bottom) or null when the image has no solid background (a transparent PNG).
 // The image itself is never changed: the mask is a separate alpha map.
 function backgroundMask(rgba, w, h){
-  const k = Math.max(4, Math.round(Math.min(w, h) * 0.012)), LO = 40, HI = 90; // ring inset (px); colour distance: cut below LO, keep above HI
+  const LO = 40, HI = 90; // colour distance: cut below LO, keep above HI
+  if (w <= 10 || h <= 10) return null;
+  // Detect whether the image has a transparent/framed card border (e.g. cap-logo cards) vs a clean opaque-background PNG
+  const edgeIdx = [];
+  for (let x = 0; x < w; x++) edgeIdx.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) edgeIdx.push(y * w, y * w + w - 1);
+  const outerOpaque = edgeIdx.filter(i => rgba[i * 4 + 3] > 200).length >= edgeIdx.length * 0.9;
+  const k = outerOpaque ? 0 : Math.max(4, Math.round(Math.min(w, h) * 0.012));
   if (w <= 2 * k + 2 || h <= 2 * k + 2) return null;
   const ring = [];
   for (let x = k; x < w - k; x++) ring.push(k * w + x, (h - 1 - k) * w + x);
   for (let y = k + 1; y < h - 1 - k; y++) ring.push(y * w + k, y * w + w - 1 - k);
   if (ring.filter(i => rgba[i * 4 + 3] > 200).length < ring.length * 0.9) return null; // the edge is mostly see-through already
+  const corners = [k * w + k, k * w + (w - 1 - k), (h - 1 - k) * w + k, (h - 1 - k) * w + (w - 1 - k)];
+  const cornerKeys = new Set(corners.map(i => (rgba[i*4] >> 4) << 8 | (rgba[i*4+1] >> 4) << 4 | rgba[i*4+2] >> 4));
   const buckets = new Map(); // colours along the ring, 4 bits per channel
-  for (const i of ring){ const key = (rgba[i*4] >> 4) << 8 | (rgba[i*4+1] >> 4) << 4 | rgba[i*4+2] >> 4; const b = buckets.get(key) || {n:0, r:0, g:0, b:0}; b.n++; b.r += rgba[i*4]; b.g += rgba[i*4+1]; b.b += rgba[i*4+2]; buckets.set(key, b); }
-  const refs = [...buckets.values()].filter(b => b.n >= ring.length * 0.08).map(b => [b.r / b.n, b.g / b.n, b.b / b.n]);
+  for (const i of ring){ const key = (rgba[i*4] >> 4) << 8 | (rgba[i*4+1] >> 4) << 4 | rgba[i*4+2] >> 4; const b = buckets.get(key) || {key, n:0, r:0, g:0, b:0}; b.n++; b.r += rgba[i*4]; b.g += rgba[i*4+1]; b.b += rgba[i*4+2]; buckets.set(key, b); }
+  // Only treat a ring colour as background if it dominates (>=25% of ring) OR occupies a corner (>=8% of ring);
+  // prevents tightly-cropped logo edges & bottom wordmarks from being flood-filled away as background.
+  const refs = [...buckets.values()]
+    .filter(b => b.n >= ring.length * 0.25 || (b.n >= ring.length * 0.08 && cornerKeys.has(b.key)))
+    .map(b => [b.r / b.n, b.g / b.n, b.b / b.n]);
   if (!refs.length) return null;
   const dist = (i, c) => Math.hypot(rgba[i*4] - c[0], rgba[i*4+1] - c[1], rgba[i*4+2] - c[2]);
   const alpha = new Uint8Array(w * h), seen = new Uint8Array(w * h);

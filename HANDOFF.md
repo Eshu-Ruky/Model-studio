@@ -37,6 +37,8 @@ Cap Studio is a custom hat maker web app with 3D models (GLB/Draco), deployed on
 - Brim, button and stitching have no UV set 0, so they can't show uploaded textures.
 - cap-repair log overstates the count of "normalised" normals (cosmetic).
 - Team delete = RESTRICT (Jerry's call; Ruky can overrule).
+- Quick Recolour → Embroidery Studio: recoloured patches (`Solid` / `Swap`) currently open with original colours in Embroidery Studio because `slotColorMap` returns a `THREE.DataTexture` instead of a `<canvas>` (tracked in `ROADMAP.md`).
+- Embroidery Studio patch switching: add a Front / Side / Back placed-patch switcher inside Embroidery Studio so users can switch between cap patches without closing Embroidery Studio (tracked in `ROADMAP.md`).
 
 ## Team (bots in the "Team" group chat)
 - Jerry (CEO): Ruky's single point of contact; does merges with Ruky's OK.

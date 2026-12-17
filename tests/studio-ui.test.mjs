@@ -85,7 +85,7 @@ test('ICM routing catalog, condensed display voice, 3D soft shadows, and 3D embr
   }
   assert.ok(landing.includes('Barlow+Condensed') && editor.includes('Barlow+Condensed'), 'condensed display font loaded');
   assert.ok(editor.includes('function buildEmbroideryNormal('), 'editor computes 3D raised embroidery normal map');
-  assert.ok(editor.includes('id="workflowBar"') && editor.includes('data-wf="undervisor"'), 'editor has 4-step bottom workflow bar');
+  assert.ok(editor.includes('id="workflowBar"') && editor.includes('data-wf="export"'), 'editor has 4-step bottom workflow bar');
   assert.ok(editor.includes('data-code="1006"') && editor.includes('data-code="1800"'), 'editor has numeric mill fabric swatches');
 });
 
