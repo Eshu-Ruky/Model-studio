@@ -11,8 +11,13 @@ const editor = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf
 const viewer = readFileSync(new URL('../src/viewer.html', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../design/tokens.css', import.meta.url), 'utf8');
 
-test('landing, editor, viewer, and design tokens lock always-on dark mode and Cap Studio brand', () => {
-  for (const [name, src] of [['landing', landing], ['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
+test('landing uses DORFic x Asiimov light theme while editor, viewer, and design tokens lock dark studio mode', () => {
+  assert.match(landing, /color-scheme:\s*light;/, 'landing uses DORFic light studio theme');
+  assert.ok(!landing.includes('color-scheme:light dark'), 'landing does not fall back to light-dark');
+  assert.ok(landing.includes('Plus+Jakarta+Sans') && landing.includes('JetBrains+Mono'), 'landing loads Plus Jakarta Sans and JetBrains Mono');
+  assert.ok(landing.includes('#FF5500') && landing.includes('#06B6D4'), 'landing uses Asiimov orange and telemetry cyan palette');
+  assert.ok(landing.includes('startViewTransition') && landing.includes('zstack-transition') && landing.includes('id="exports"'), 'landing wires Z-stack View Transition to #exports');
+  for (const [name, src] of [['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
     assert.match(src, /color-scheme:\s*dark;/, `${name} locks color-scheme: dark`);
     assert.ok(!src.includes('color-scheme:light dark'), `${name} does not fall back to light-dark`);
   }
