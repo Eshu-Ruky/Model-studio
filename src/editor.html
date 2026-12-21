@@ -168,18 +168,23 @@ body.dragging #drop{display:grid}
 #rail{
   grid-column:1;grid-row:1;z-index:6;
   background:var(--surface);border-right:1.5px solid var(--line);
-  display:flex;flex-direction:column;align-items:center;padding:10px 6px;gap:6px;
+  display:flex;flex-direction:column;align-items:center;padding:10px 5px;gap:6px;
 }
 .rail-btn{
-  position:relative;width:52px;min-height:48px;height:48px;padding:4px 2px;border-radius:var(--r-sm);
-  flex-direction:column;gap:3px;border:1px solid transparent;background:transparent;color:var(--mute);
-  transition:background .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);
+  position:relative;width:54px;min-height:54px;height:54px;padding:5px 2px;border-radius:var(--r-sm);
+  flex-direction:column;gap:3px;border:1.5px solid transparent;background:transparent;color:var(--mute);
+  --cad-ink:#262C35;--cad-fill:#FFFFFF;--cad-tint:#E9EEF5;--cad-cyan:#06B6D4;--cad-acc:#FF5500;
+  transition:background .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease);
 }
-.rail-btn svg{width:18px;height:18px;flex:none}
-.rail-btn span{font:600 10.5px/1 var(--font-mono);letter-spacing:.02em;text-transform:uppercase}
-.rail-btn:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line)}
-.rail-btn.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
-.rail-btn .dot{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:2px;background:var(--acc)}
+.rail-btn svg{width:25px;height:25px;flex:none}
+.rail-btn span{font:700 9.5px/1 var(--font-mono);letter-spacing:.03em;text-transform:uppercase}
+.rail-btn:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line);--cad-ink:#111315}
+.rail-btn.on{
+  background:#FFF3EC;border-color:var(--acc);color:var(--acc);
+  box-shadow:0 2px 8px rgba(255,85,0,.10);
+  --cad-ink:#D9480F;--cad-fill:#FFF9F5;--cad-tint:rgba(255,85,0,.15);--cad-cyan:#06B6D4;--cad-acc:#FF5500;
+}
+.rail-btn .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .rail-spacer{flex:1}
 
 /* ---- compact viewport HUD bar ---- */
@@ -330,41 +335,58 @@ button.icon:hover{color:var(--ink);background:var(--surface-2);border-color:var(
 button.ghost{border-color:transparent;background:transparent;padding:0 var(--s2);color:var(--mute)}
 button.ghost:hover{color:var(--ink);background:var(--surface-2);border-color:transparent}
 
-/* ---- Cap Style silhouette cards ---- */
+/* ---- Cap Style silhouette cards (Concept 01 CAD Blueprint Active/Inactive Tiles) ---- */
 .style-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .style-card{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  padding:10px 8px;min-height:72px;border-radius:var(--r-sm);
-  background:var(--surface-2);border:1.5px solid var(--line);color:var(--mute);text-align:center;
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:10px 8px 9px;min-height:102px;border-radius:8px;
+  background:#FFFFFF;border:1.5px solid var(--line);color:var(--mute);text-align:center;
+  box-shadow:0 1px 3px rgba(17,19,21,.04);
+  --cad-ink:#111315;--cad-fill:#FFFFFF;--cad-tint:#E9EEF5;--cad-cyan:#06B6D4;--cad-acc:#FF5500;
+  transition:background .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),transform .12s var(--ease);
 }
-.style-card svg{width:42px;height:24px;color:var(--mute);transition:color .16s var(--ease)}
+.style-card::after{
+  content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;
+  background:var(--acc);opacity:0;transform:scale(.4);
+  transition:opacity .16s var(--ease),transform .16s var(--ease);
+}
+.style-card svg{width:84px;height:54px;flex:none;overflow:visible}
 .style-card b{font:800 12.5px/1.1 var(--font-display);letter-spacing:-.01em;text-transform:uppercase;color:var(--ink)}
-.style-card small{font-size:10.5px;color:var(--dim);line-height:1.1}
-.style-card:hover{background:var(--surface);border-color:var(--ink)}
-.style-card[aria-pressed=true]{background:var(--surface);border-color:var(--acc);box-shadow:inset 0 0 0 1px rgba(255,85,0,.22),0 4px 12px rgba(255,85,0,.09)}
-.style-card[aria-pressed=true] svg{color:var(--ink)}
+.style-card small{font:500 10px/1.15 var(--font-ui);color:var(--dim)}
+.style-card:hover{background:#FAFBFD;border-color:var(--ink);box-shadow:0 3px 10px rgba(17,19,21,.07)}
+.style-card[aria-pressed=true]{
+  background:#FFF3EC;border-color:var(--acc);
+  box-shadow:0 4px 12px rgba(255,85,0,.12);
+  --cad-ink:#D9480F;--cad-fill:#FFF9F5;--cad-tint:rgba(255,85,0,.14);--cad-cyan:rgba(255,85,0,.58);--cad-acc:#FF5500;
+}
+.style-card[aria-pressed=true]::after{opacity:1;transform:scale(1)}
 .style-card[aria-pressed=true] b{color:var(--acc)}
+.style-card[aria-pressed=true] small{color:#7C3A1D}
 
-/* ---- Part Selector tiles ---- */
+/* ---- Part Selector tiles (Concept 01 CAD Blueprint Schematics) ---- */
 .parts-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .parts-head h2{margin:0}
 .sep-mini{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);cursor:pointer;user-select:none}
 .sep-mini input{width:14px;height:14px;accent-color:var(--acc);margin:0}
 .parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .part{
-  position:relative;justify-content:space-between;gap:7px;
-  border-color:var(--line);background:var(--surface-2);width:100%;text-align:left;
-  padding:7px 10px;min-height:36px;border-radius:var(--r-sm);color:var(--ink);
+  position:relative;justify-content:space-between;gap:5px;
+  border-color:var(--line);background:#FFFFFF;width:100%;text-align:left;
+  padding:6px 6px;min-height:40px;border-radius:6px;color:var(--ink);
+  --cad-ink:#1D222A;--cad-fill:#FFFFFF;--cad-tint:#E9EEF5;--cad-cyan:#06B6D4;--cad-acc:#FF5500;
 }
-.part:hover{border-color:var(--ink);background:var(--surface)}
-.part.on{background:var(--surface);border-color:var(--ink);border-left:3px solid var(--acc);color:var(--ink);font-weight:700;box-shadow:var(--shadow-sm)}
-.part-ico{width:16px;height:16px;flex:none;color:var(--mute);display:grid;place-items:center}
-.part-ico svg{width:15px;height:15px}
-.part.on .part-ico{color:var(--acc)}
+.part:hover{border-color:var(--ink);background:#FAFBFD;--cad-ink:#111315}
+.part.on{
+  background:#FFF5EF;border-color:var(--acc);border-left:3px solid var(--acc);color:var(--ink);font-weight:700;
+  box-shadow:0 2px 8px rgba(255,85,0,.10);
+  --cad-ink:#D9480F;--cad-fill:#FFF9F5;--cad-tint:rgba(255,85,0,.14);--cad-cyan:#06B6D4;--cad-acc:#FF5500;
+}
+.part-ico{width:22px;height:22px;flex:none;display:grid;place-items:center}
+.part-ico svg{width:22px;height:22px;overflow:visible}
 .part-meta{flex:1;min-width:0;display:flex;flex-direction:column}
-.part-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:1.2}
+.part-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
 .part-meta small{display:none}
-.part i{width:14px;height:14px;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(17,19,21,.22);background-size:cover;background-position:center}
+.part i{width:11px;height:11px;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(17,19,21,.22);background-size:cover;background-position:center}
 
 /* ---- Woven Fabric & Thread Swatch Grid ---- */
 .sw-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 12px}
@@ -917,21 +939,62 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
 <main id="workspace">
   <nav id="rail" aria-label="Studio tools">
     <button class="rail-btn on" data-tab="design" title="Cap, Parts &amp; Fabrics" aria-label="Cap, Parts and Fabrics">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15c0-4.8 3.6-8.5 8-8.5s8 3.7 8 8.5"/><path d="M2.5 15.5c4.5 1.8 11.5 2 18.5.5"/></svg>
+      <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.5 19C9.5 11.4 13.8 7.5 19.6 7.5C25.2 7.5 28.5 11.4 28.5 18.8C23.5 20 15.5 20.2 9.5 19Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.45"/>
+        <path d="M23.5 8.8C26.4 10.6 28.3 13.8 28.5 18.8C26.7 19.3 25 19.6 23.2 19.7C23.6 15.5 23.7 11.8 23.5 8.8Z" fill="var(--cad-tint)" stroke="none"/>
+        <path d="M18.4 7.7C16.2 10.6 15.2 14.6 15.1 19.4" stroke="var(--cad-ink)" stroke-width="1"/>
+        <path d="M22.2 8.1C24.2 11 25 14.8 25 19.3" stroke="var(--cad-ink)" stroke-width="1"/>
+        <ellipse cx="19.6" cy="6.9" rx="1.4" ry=".9" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.2"/>
+        <circle cx="13.5" cy="12.5" r=".75" stroke="var(--cad-ink)" stroke-width=".9"/>
+        <circle cx="19.8" cy="11.8" r=".75" stroke="var(--cad-ink)" stroke-width=".9"/>
+        <path d="M10.2 18.8L4.2 21.8C3.5 22.2 3.7 23.4 4.8 23.8C9.2 25.3 15.2 25.6 19.8 23.8C22.2 22.8 23.8 21.3 24.4 19.7C19.6 20.3 14.4 20 10.2 18.8Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.45"/>
+        <path d="M4.6 22.8C9.4 24.5 15.3 24.6 20.4 22.5" stroke="var(--cad-acc)" stroke-width="1" opacity=".85"/>
+        <path d="M6.4 21.8C10.5 23.1 15.2 23.1 19.6 21.5" stroke="var(--cad-ink)" stroke-width=".75" stroke-dasharray="1.6 1.4" opacity=".65"/>
+        <line x1="9.5" y1="4.4" x2="28.5" y2="4.4" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="9.5" y1="3.4" x2="9.5" y2="5.5" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="28.5" y1="3.4" x2="28.5" y2="5.5" stroke="var(--cad-cyan)" stroke-width=".85"/>
+      </svg>
       <span>Cap</span>
     </button>
     <button class="rail-btn" data-tab="logos" title="Inline Patch Studio &amp; Quick Recolour" aria-label="Patches">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="9" y1="3.5" x2="23" y2="3.5" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="9" y1="2.6" x2="9" y2="7.5" stroke="var(--cad-cyan)" stroke-width=".75" opacity=".7"/>
+        <line x1="23" y1="2.6" x2="23" y2="7.5" stroke="var(--cad-cyan)" stroke-width=".75" opacity=".7"/>
+        <line x1="4.8" y1="7" x2="4.8" y2="27" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="3.8" y1="7" x2="6.2" y2="7" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="3.8" y1="27" x2="6.2" y2="27" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <path d="M23.5 14H27.2M23.5 18.5H27.2M26.2 14V18.5" stroke="var(--cad-cyan)" stroke-width=".8"/>
+        <path d="M16 6.2L23.8 9.2V16.2C23.8 21.6 20.5 25.4 16 27.4C11.5 25.4 8.2 21.6 8.2 16.2V9.2L16 6.2Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.5"/>
+        <path d="M16 8.3L21.9 10.6V16.1C21.9 20.3 19.4 23.3 16 25C12.6 23.3 10.1 20.3 10.1 16.1V10.6L16 8.3Z" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width=".85" stroke-dasharray="2 1.5"/>
+        <path d="M12.2 16.4L14.7 19L20.1 13.4" stroke="var(--cad-acc)" stroke-width="2.4"/>
+      </svg>
       <span>Patches</span>
       <i class="dot" id="railLogoDot" hidden></i>
     </button>
     <button class="rail-btn" id="railEmbroid" type="button" title="Open Embroidery Studio with active patch" aria-label="Embroidery Studio">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+      <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3.5" y1="16" x2="28.5" y2="16" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="2 2"/>
+        <line x1="16" y1="3.5" x2="16" y2="28.5" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="2 2"/>
+        <polygon points="16,5.2 25.4,10.6 25.4,21.4 16,26.8 6.6,21.4 6.6,10.6" fill="var(--cad-fill)" fill-opacity=".65" stroke="var(--cad-cyan)" stroke-width="1.25"/>
+        <polygon points="16,7.6 23.3,11.8 23.3,20.2 16,24.4 8.7,20.2 8.7,11.8" stroke="var(--cad-ink)" stroke-width=".8" opacity=".5"/>
+        <path d="M22.8 9.2C25.8 11.4 25.5 16.4 22.2 19C19.8 21 20.5 24.4 24.4 24.2" stroke="var(--cad-ink)" stroke-width="1.25"/>
+        <path d="M7.2 25L21.6 7.8C22.4 6.8 24 7.2 24.2 8.2C24.4 9 24.1 9.8 23.4 10.5L7.2 25Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.45"/>
+        <ellipse cx="22.1" cy="9.2" rx=".7" ry="1.4" transform="rotate(42 22.1 9.2)" fill="var(--cad-acc)"/>
+      </svg>
       <span>Embroid</span>
     </button>
     <div class="rail-spacer"></div>
     <button class="rail-btn" id="railSaved" type="button" title="My Projects" aria-label="My Projects">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4.5" y1="5.2" x2="27.5" y2="5.2" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="4.5" y1="4.2" x2="4.5" y2="6.4" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <line x1="27.5" y1="4.2" x2="27.5" y2="6.4" stroke="var(--cad-cyan)" stroke-width=".85"/>
+        <path d="M4.8 9.5C4.8 8.4 5.7 7.5 6.8 7.5H13.4L15.8 10H25.2C26.3 10 27.2 10.9 27.2 12V23.8C27.2 24.9 26.3 25.8 25.2 25.8H6.8C5.7 25.8 4.8 24.9 4.8 23.8V9.5Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.45"/>
+        <path d="M5.4 13.4H26.6" stroke="var(--cad-ink)" stroke-width="1"/>
+        <rect x="8.5" y="16.4" width="15" height="6.2" rx="1" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width=".85" stroke-dasharray="2 1.4"/>
+        <line x1="7.8" y1="10.4" x2="12.2" y2="10.4" stroke="var(--cad-acc)" stroke-width="1.6"/>
+      </svg>
       <span>Saved</span>
     </button>
   </nav>
@@ -1144,12 +1207,78 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
           <span id="modelName" class="vh">Loading 59FIFTY Fitted…</span>
           <div class="style-cards" id="capStyleCards" role="group" aria-label="Cap style silhouettes">
             <button class="style-card" type="button" data-style="fitted" aria-pressed="true">
-              <svg viewBox="0 0 48 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22c0-8.2 5.4-13.5 12.2-13.5S32 13.8 32 22"/><path d="M6.5 22h35c.8 0 1.2 1.2.4 1.6-4.2 1-9.2 1.1-15.4 1.1H6.5"/><circle cx="20" cy="7.2" r="1.3" fill="currentColor" stroke="none"/></svg>
+              <svg viewBox="0 0 96 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <!-- Cyan CAD dimension guides -->
+                <g stroke="var(--cad-cyan)" stroke-width=".85">
+                  <line x1="25" y1="7" x2="82" y2="7"/>
+                  <line x1="25" y1="4.8" x2="25" y2="28" opacity=".55"/>
+                  <line x1="82" y1="4.8" x2="82" y2="28" opacity=".55"/>
+                  <path d="M28 5.5L25 7L28 8.5M79 5.5L82 7L79 8.5"/>
+                  <line x1="88" y1="13.5" x2="88" y2="42"/>
+                  <line x1="84" y1="13.5" x2="90" y2="13.5"/>
+                  <line x1="84" y1="42" x2="90" y2="42"/>
+                  <line x1="7" y1="36" x2="7" y2="47.5"/>
+                  <line x1="5" y1="36" x2="10" y2="36"/>
+                  <line x1="5" y1="47.5" x2="10" y2="47.5"/>
+                  <line x1="12" y1="57.5" x2="58" y2="57.5"/>
+                  <path d="M15 56L12 57.5L15 59M55 56L58 57.5L55 59"/>
+                  <line x1="59.5" y1="56.5" x2="75" y2="48"/>
+                </g>
+                <!-- 59FIFTY Flat 8-Row Stitched Visor -->
+                <path d="M25.5 39.2L12.2 44.8C10 45.8 10.6 49.4 14.5 51.1C24.2 55 43.2 55.6 56.2 52.8C64.5 51 71.2 47.4 73.5 43.2L69 40.8C54.5 43.6 37 42.6 25.5 39.2Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.6"/>
+                <path d="M11.6 47.6C16.2 52.4 39.5 54.4 55.5 51.4C63.6 49.8 69.8 46.8 72.8 43.2" stroke="var(--cad-ink)" stroke-width="1.1"/>
+                <path d="M15.4 45.2C24.8 48.6 43 49.2 55.4 47.1C61.5 46 66.2 44.3 68.8 42.4" stroke="var(--cad-ink)" stroke-width=".7" stroke-dasharray="1.7 1.4" opacity=".68"/>
+                <path d="M18.6 43.8C27.2 46.7 42.8 47.2 53.8 45.4C59.4 44.5 63.6 43.2 66.2 41.7" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.7 1.4" opacity=".52"/>
+                <path d="M22.2 42.3C29.8 44.6 42.6 45.1 52.2 43.7C57 43 60.8 42 63.2 41" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.7 1.4" opacity=".42"/>
+                <!-- 59FIFTY Structured Boxy 6-Panel High Crown -->
+                <path d="M25.2 39.4C24.8 23.2 33.4 14 52.2 14C71.2 14 82 22.8 82.2 40.2C82.2 41.6 80.5 42.6 77.2 43.3C64.2 45.8 39.2 45.2 26.8 41.3C25.6 40.9 25.2 40.2 25.2 39.4Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.65"/>
+                <!-- Subtle right side-panel CAD shading -->
+                <path d="M62.5 16.4C73.8 19.2 81.8 26.8 82.1 40.2C82.1 41.5 80.2 42.4 76.8 43.1L69.4 44.2C69.2 31.6 67.2 21.8 62.5 16.4Z" fill="var(--cad-tint)" stroke="none"/>
+                <!-- Vertical Center Front Seam + Side Seams (True 6-Panel) -->
+                <path d="M51 14.2C42.2 19.4 39.6 29.8 39.4 43.4" stroke="var(--cad-ink)" stroke-width="1.15"/>
+                <path d="M53.2 14.3C63.6 19.2 68.8 29.6 69.2 44.2" stroke="var(--cad-ink)" stroke-width="1.15"/>
+                <path d="M49.2 15.6C41.2 20.6 38.2 30.2 38 43.1" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.6 1.5" opacity=".5"/>
+                <path d="M55 15.6C64.8 20.4 70.2 30 70.6 43.9" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.6 1.5" opacity=".5"/>
+                <!-- Top Squatchee Button & Front/Side Eyelets -->
+                <ellipse cx="52.2" cy="13.5" rx="3.4" ry="1.8" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.35"/>
+                <circle cx="34.2" cy="23.4" r="1.4" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1"/>
+                <circle cx="54.2" cy="23.2" r="1.4" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1"/>
+                <circle cx="72.5" cy="24.2" r="1.3" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1"/>
+              </svg>
               <b>59FIFTY</b>
               <small>High Crown · Flat Brim</small>
             </button>
             <button class="style-card" type="button" data-style="cap" aria-pressed="false">
-              <svg viewBox="0 0 48 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22c0-7.5 5.2-12.8 12-12.8S31.5 14.5 31.5 22"/><path d="M7 22c7.5 2.4 19 2.8 33 .5 1.3-.2 1.7 1.5.4 2.1-8.5 2.4-21.5 2.2-33.4-.6"/><path d="M8 18.5h4.5V22H8"/></svg>
+              <svg viewBox="0 0 96 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <!-- Cyan CAD curved dimension arcs -->
+                <g stroke="var(--cad-cyan)" stroke-width=".85">
+                  <path d="M27 19C32.5 11.8 41.2 7.8 50.5 7.4"/>
+                  <path d="M29.4 18.8L27 19L27.6 16.6M48.4 6.2L50.5 7.4L48.6 8.8"/>
+                  <path d="M74 13.8C81.8 18.6 86.2 26.8 86.6 36.2"/>
+                  <path d="M74.8 16L74 13.8L76.3 13.9M85.2 34.2L86.6 36.2L87.8 34"/>
+                  <line x1="10.2" y1="45.8" x2="23.5" y2="35.6"/>
+                  <path d="M12.4 45.6L10.2 45.8L11.2 43.8M21.4 35.8L23.5 35.6L22.7 37.6"/>
+                  <path d="M15.8 53.8C26.5 50.2 37.4 52.8 46.8 58.2"/>
+                  <path d="M18 54.4L15.8 53.8L17.4 52.1M44.5 58.4L46.8 58.2L45.8 56.2"/>
+                </g>
+                <!-- Snapback Deeply Arched Curved Visor -->
+                <path d="M27.4 39.6C21.2 42.6 14.8 46.8 11.8 50.8C11.2 51.6 12.1 52.8 13.4 52.3C19.6 49.4 27.6 49.4 36.8 53.2C43.2 55.8 48.8 56.4 54.5 54.8C62.2 52.6 69.2 48.2 72.4 43.2L68.2 40.8C54.6 43.8 38.8 42.8 27.4 39.6Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.6"/>
+                <!-- Under-arch dark shadow curve visible on curved visor -->
+                <path d="M13 51.5C19.8 47.6 28.4 47.8 38.2 52.2C43.6 54.6 49.2 55.3 54.6 53.8C61.8 51.8 68.4 47.8 71.8 43.5" stroke="var(--cad-ink)" stroke-width="1.2"/>
+                <path d="M18.6 46.6C25.8 44.4 34.4 45.2 43.4 48.8C49.6 51.2 57.6 50.4 66.2 44.6" stroke="var(--cad-ink)" stroke-width=".7" stroke-dasharray="1.7 1.4" opacity=".68"/>
+                <path d="M22.8 44C29.4 42.6 36.8 43.5 44.8 46.6C50.4 48.7 57.4 48 64.4 43.3" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.7 1.4" opacity=".5"/>
+                <!-- Snapback Smooth Wide 5-Panel Pinch-Front Crown (NO center front seam) -->
+                <path d="M27.2 39.8C27.2 22.8 36.2 13.6 53.8 13.6C71.4 13.6 82.4 23 82.6 40C82.6 41.5 81 42.6 77.6 43.4C64.4 46.2 40.2 44.8 28.4 41.2C27.5 40.9 27.2 40.4 27.2 39.8Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.65"/>
+                <!-- Shaded right rear/side panel -->
+                <path d="M62.8 15.8C73.8 18.8 82.2 26.8 82.5 40C82.5 41.4 80.8 42.4 77.4 43.2L69.2 44.4C69.2 31.8 67.2 21.4 62.8 15.8Z" fill="var(--cad-tint)" stroke="none"/>
+                <!-- Subtle top pinch dart ONLY (seamless wide front) + side panel seam -->
+                <path d="M51.8 14.2C49.6 15.8 48.4 17.6 47.6 19.6" stroke="var(--cad-ink)" stroke-width=".95" opacity=".7"/>
+                <path d="M56.2 14.2C64.8 19.6 69.2 29.8 69.2 44.2" stroke="var(--cad-ink)" stroke-width="1.15"/>
+                <path d="M58 15.6C66.2 20.8 70.6 30.2 70.6 43.8" stroke="var(--cad-ink)" stroke-width=".65" stroke-dasharray="1.6 1.5" opacity=".48"/>
+                <!-- Top Squatchee Button & Side Eyelet -->
+                <ellipse cx="53.8" cy="13.1" rx="3.4" ry="1.8" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.35"/>
+                <circle cx="72.8" cy="24.2" r="1.35" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1"/>
+              </svg>
               <b>Snapback</b>
               <small>Curved Brim · Strap</small>
             </button>
@@ -1419,7 +1548,14 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
   <nav id="workflowBar" aria-label="4-step cap customization workflow">
     <button class="wf-step" type="button" data-wf="shape" aria-current="step">
       <span class="wf-thumb" aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 23c0-6.8 4.6-11.2 10.5-11.2S28.5 16.2 28.5 23"/><path d="M5 23.5c6 1.8 15 1.8 25 .2"/><circle cx="18.5" cy="11" r="1.1" fill="currentColor"/></svg>
+        <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9.5 19.5C9.5 11.8 13.8 7.8 19.6 7.8C25.2 7.8 28.5 11.8 28.5 19.2C23.5 20.4 15.5 20.6 9.5 19.5Z" fill="#FFFFFF" stroke="#111315" stroke-width="1.5"/>
+          <path d="M18.4 8C16.2 11 15.2 15 15.1 19.8" stroke="#111315" stroke-width="1"/>
+          <path d="M22.2 8.4C24.2 11.4 25 15.2 25 19.7" stroke="#111315" stroke-width="1"/>
+          <ellipse cx="19.6" cy="7.2" rx="1.4" ry=".9" fill="#FF5500"/>
+          <path d="M10.2 19.2L4.2 22.2C3.5 22.6 3.7 23.8 4.8 24.2C9.2 25.6 15.2 25.8 19.8 24.1C22.2 23.1 23.8 21.6 24.4 20C19.6 20.6 14.4 20.4 10.2 19.2Z" fill="#F4F6F9" stroke="#111315" stroke-width="1.5"/>
+          <line x1="9.5" y1="4.6" x2="28.5" y2="4.6" stroke="#06B6D4" stroke-width=".9"/>
+        </svg>
       </span>
       <span class="wf-txt">
         <b>1. Select Shape</b>
@@ -1435,7 +1571,12 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
     </button>
     <button class="wf-step" type="button" data-wf="patch">
       <span class="wf-thumb" aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none"><path d="M18 5 28 9v8.5c0 6.4-4.2 11.2-10 13.5C12.2 28.7 8 23.9 8 17.5V9l10-4Z" stroke="#FF5500" stroke-width="1.8" fill="rgba(255,85,0,.10)"/><text x="18" y="21" text-anchor="middle" fill="#111315" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="10.5">CS</text></svg>
+        <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8.5" y1="3.8" x2="23.5" y2="3.8" stroke="#06B6D4" stroke-width=".9"/>
+          <path d="M16 6.2L23.8 9.2V16.2C23.8 21.6 20.5 25.4 16 27.4C11.5 25.4 8.2 21.6 8.2 16.2V9.2L16 6.2Z" fill="#FFFFFF" stroke="#111315" stroke-width="1.5"/>
+          <path d="M16 8.3L21.9 10.6V16.1C21.9 20.3 19.4 23.3 16 25C12.6 23.3 10.1 20.3 10.1 16.1V10.6L16 8.3Z" fill="#EEF2F6" stroke="#111315" stroke-width=".85" stroke-dasharray="2 1.5"/>
+          <path d="M12.2 16.4L14.7 19L20.1 13.4" stroke="#FF5500" stroke-width="2.4"/>
+        </svg>
       </span>
       <span class="wf-txt">
         <b>3. Embroider Artwork</b>
@@ -1444,7 +1585,12 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
     </button>
     <button class="wf-step" type="button" data-wf="export">
       <span class="wf-thumb" aria-hidden="true">
-        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M27 21v4a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-4"/><polyline points="13 15 18 20 23 15"/><line x1="18" y1="20" x2="18" y2="9"/></svg>
+        <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 19.5V24C6.5 25 7.3 25.8 8.3 25.8H23.7C24.7 25.8 25.5 25 25.5 24V19.5" stroke="#111315" stroke-width="1.5"/>
+          <line x1="16" y1="6.5" x2="16" y2="19.5" stroke="#FF5500" stroke-width="1.8"/>
+          <polyline points="11.5 15.2 16 19.8 20.5 15.2" stroke="#FF5500" stroke-width="1.8"/>
+          <line x1="5" y1="28.2" x2="27" y2="28.2" stroke="#06B6D4" stroke-width=".9" stroke-dasharray="2 2"/>
+        </svg>
       </span>
       <span class="wf-txt">
         <b>4. Save &amp; Export</b>
@@ -2593,27 +2739,108 @@ for (const b of document.querySelectorAll('.bg-pre')) b.addEventListener('click'
 for (const b of document.querySelectorAll('.rig-btn')) b.addEventListener('click', () => applyRig(b.dataset.rig));
 $('pExp').oninput = e => { renderer.toneMappingExposure = +e.target.value; $('oExp').textContent = (+e.target.value).toFixed(2); requestRender(); };
 
-// ---------- icon-based Part Selector & UI ----------
+// ---------- icon-based Part Selector & UI (Concept 01 Precision CAD Blueprint Schematics) ----------
 function partIconSvg(p){
   const nm = (p.key || p.mat?.name || p.label || '').toLowerCase();
   if (/stitch/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h3m3.5 0h3M17 12h3"/><path d="M6 8h2.5m3.5 0h2.5m3.5 0H20" opacity=".5"/><path d="M6 16h2.5m3.5 0h2.5m3.5 0H20" opacity=".5"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="4" y1="7" x2="28" y2="7" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<line x1="4" y1="5.4" x2="4" y2="8.6" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<line x1="28" y1="5.4" x2="28" y2="8.6" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<rect x="3.5" y="10.5" width="25" height="12" rx="2.2" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.35"/>'
+      + '<path d="M6.5 14.5H10.5M13.5 14.5H18.5M21.5 14.5H25.5" stroke="var(--cad-ink)" stroke-width="1.5"/>'
+      + '<path d="M6.5 18.8H10.5M13.5 18.8H18.5M21.5 18.8H25.5" stroke="var(--cad-acc)" stroke-width="1.5"/>'
+      + '</svg>';
   if (/underbrim/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13c3.5 3.6 14.5 3.6 18 0"/><path d="M5 10c3.5 2.4 10.5 2.4 14 0" opacity=".45"/><path d="M12 16v4"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="16" y1="2.5" x2="16" y2="29.5" stroke="var(--cad-cyan)" stroke-width=".85" stroke-dasharray="2.2 1.8"/>'
+      + '<path d="M4.8 25.8V16.8C4.8 9.2 9.4 5.2 16 5.2C22.6 5.2 27.2 9.2 27.2 16.8V25.8C24.2 21.8 20.6 19.6 16 19.6C11.4 19.6 7.8 21.8 4.8 25.8Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.55"/>'
+      + '<path d="M6.5 25.5C9.2 21.6 12.2 19.6 16 19.6C19.8 19.6 22.8 21.6 25.5 25.5C22.6 20.4 19.4 17.5 16 17.5C12.6 17.5 9.4 20.4 6.5 25.5Z" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.15"/>'
+      + '<path d="M7.8 20.5V16.4C7.8 11.4 11.2 8.2 16 8.2C20.8 8.2 24.2 11.4 24.2 16.4V20.5" stroke="var(--cad-ink)" stroke-width=".8" stroke-dasharray="1.8 1.5" opacity=".7"/>'
+      + '<path d="M10.4 18.6V16.4C10.4 13 12.7 10.8 16 10.8C19.3 10.8 21.6 13 21.6 16.4V18.6" stroke="var(--cad-ink)" stroke-width=".75" stroke-dasharray="1.8 1.5" opacity=".52"/>'
+      + '</svg>';
   if (/brim/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c4.5-2.8 13.5-2.8 18 0-4.5 2.8-13.5 2.8-18 0Z"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="4" y1="22.8" x2="17" y2="29" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<path d="M5.4 21.8L4 22.8L5.2 24.1M15.6 29.4L17 29L16.3 27.6" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="28.2" y1="12.5" x2="28.2" y2="19.5" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<line x1="26.8" y1="14.5" x2="29.6" y2="14.5" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="26.8" y1="17.6" x2="29.6" y2="17.6" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<path d="M10.4 7.6C7.4 10.4 5.2 13.6 5.4 16.4C5.8 21.2 13.4 25.4 20.6 25.4C24.2 25.4 26.8 22.2 27.8 17.4L27.4 15.8C22.4 17.4 14.6 14.8 11.4 8.2L10.4 7.6Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.55"/>'
+      + '<path d="M5.8 17.8C7.6 22 14.4 25.2 20.6 24.8C23.8 24.6 26.2 22 27.4 17.6" stroke="var(--cad-ink)" stroke-width="1.05"/>'
+      + '<path d="M7.6 15.4C10 19.6 15.8 22.6 21.2 22.2C23.6 22 25.5 20.2 26.4 17.4" stroke="var(--cad-ink)" stroke-width=".8" stroke-dasharray="1.8 1.4" opacity=".68"/>'
+      + '<path d="M9.4 12.6C11.8 16.8 16.8 19.8 21.6 19.6C23.4 19.5 24.8 18.4 25.6 16.8" stroke="var(--cad-ink)" stroke-width=".75" stroke-dasharray="1.8 1.4" opacity=".5"/>'
+      + '</svg>';
   if (/button/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="3.5" y1="16" x2="28.5" y2="16" stroke="var(--cad-cyan)" stroke-width=".85" stroke-dasharray="2.4 1.8"/>'
+      + '<line x1="16" y1="3.5" x2="16" y2="28.5" stroke="var(--cad-cyan)" stroke-width=".85" stroke-dasharray="2.4 1.8"/>'
+      + '<path d="M22.2 9.8L26.2 5.8H29.4" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<circle cx="16" cy="16" r="8.6" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.55"/>'
+      + '<circle cx="16" cy="16" r="5.3" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.2"/>'
+      + '<line x1="14.2" y1="16" x2="17.8" y2="16" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '<line x1="16" y1="14.2" x2="16" y2="17.8" stroke="var(--cad-cyan)" stroke-width=".9"/>'
+      + '</svg>';
   if (/eyelet/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="2.2" y1="16" x2="29.8" y2="16" stroke="var(--cad-cyan)" stroke-width=".85" stroke-dasharray="2 1.6"/>'
+      + '<line x1="9.8" y1="8.2" x2="9.8" y2="23.8" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="1.8 1.6"/>'
+      + '<line x1="22.2" y1="8.2" x2="22.2" y2="23.8" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="1.8 1.6"/>'
+      + '<circle cx="9.8" cy="16" r="5.3" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.4"/>'
+      + '<circle cx="9.8" cy="16" r="3.9" stroke="var(--cad-ink)" stroke-width="1.5" stroke-dasharray="1.1 1.35"/>'
+      + '<circle cx="9.8" cy="16" r="2.2" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.1"/>'
+      + '<circle cx="22.2" cy="16" r="5.3" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.4"/>'
+      + '<circle cx="22.2" cy="16" r="3.9" stroke="var(--cad-ink)" stroke-width="1.5" stroke-dasharray="1.1 1.35"/>'
+      + '<circle cx="22.2" cy="16" r="2.2" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.1"/>'
+      + '</svg>';
   if (/sweatband/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="12" rx="8.5" ry="4.5"/><path d="M4.5 13.5v2.5c0 2 3.4 3.5 7.5 3.5s7.5-1.5 7.5-3.5v-2.5"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="4" y1="6.4" x2="28" y2="6.4" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="4" y1="5" x2="4" y2="8" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="28" y1="5" x2="28" y2="8" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<path d="M5.2 14.5V20.5C5.2 23.6 10 26 16 26C22 26 26.8 23.6 26.8 20.5V14.5" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.5"/>'
+      + '<ellipse cx="16" cy="14.5" rx="10.8" ry="4.5" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.5"/>'
+      + '<path d="M6.4 18.2C8.8 20.2 12.2 21.2 16 21.2C19.8 21.2 23.2 20.2 25.6 18.2" stroke="var(--cad-ink)" stroke-width=".85" stroke-dasharray="1.8 1.4" opacity=".7"/>'
+      + '<path d="M6.4 21.4C8.8 23.3 12.2 24.3 16 24.3C19.8 24.3 23.2 23.3 25.6 21.4" stroke="var(--cad-ink)" stroke-width=".85" stroke-dasharray="1.8 1.4" opacity=".7"/>'
+      + '</svg>';
   if (/strap|adjust|snap|buckle/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="8.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="12" r="1" fill="currentColor" stroke="none"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="3.5" y1="7.5" x2="28.5" y2="7.5" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="3.5" y1="6.2" x2="3.5" y2="9" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<line x1="28.5" y1="6.2" x2="28.5" y2="9" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+      + '<rect x="3.5" y="12" width="25" height="9" rx="4.5" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.5"/>'
+      + '<line x1="15.5" y1="12.2" x2="15.5" y2="20.8" stroke="var(--cad-ink)" stroke-width="1.2"/>'
+      + '<circle cx="8.5" cy="16.5" r="1.4" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1"/>'
+      + '<circle cx="12.4" cy="16.5" r="1.4" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1"/>'
+      + '<circle cx="19.2" cy="16.5" r="1.3" fill="var(--cad-acc)"/>'
+      + '<circle cx="23.4" cy="16.5" r="1.3" fill="var(--cad-ink)"/>'
+      + '</svg>';
   if (/lining|arch/.test(nm))
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 17a7 7 0 0 1 14 0"/><path d="M8 17a4 4 0 0 1 8 0" opacity=".55"/></svg>';
-  // Default / Crown icon
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17c0-5 3.6-9 8-9s8 4 8 9Z"/><path d="M12 8v9"/></svg>';
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<line x1="2.5" y1="16" x2="29.5" y2="16" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="2 1.8"/>'
+      + '<line x1="16" y1="2.5" x2="16" y2="29.5" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="2 1.8"/>'
+      + '<circle cx="16" cy="16" r="10.8" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width="1.55"/>'
+      + '<circle cx="16" cy="16" r="8.6" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.15"/>'
+      + '<path d="M14.7 7.6H17.3V24.4H14.7Z" fill="var(--cad-tint)" stroke="var(--cad-ink)" stroke-width=".95"/>'
+      + '<path d="M8.6 11.4L23.4 20.6M23.4 11.4L8.6 20.6" stroke="var(--cad-ink)" stroke-width="2.6"/>'
+      + '<path d="M8.6 11.4L23.4 20.6M23.4 11.4L8.6 20.6" stroke="var(--cad-fill)" stroke-width="1.2"/>'
+      + '<circle cx="16" cy="16" r="1.6" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1"/>'
+      + '</svg>';
+  // Default / 06 CROWN icon
+  return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<line x1="15.2" y1="4.4" x2="28.6" y2="4.4" stroke="var(--cad-cyan)" stroke-width=".8"/>'
+    + '<line x1="27.4" y1="4.4" x2="27.4" y2="24.2" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+    + '<line x1="25.8" y1="24.2" x2="28.8" y2="24.2" stroke="var(--cad-cyan)" stroke-width=".85"/>'
+    + '<path d="M5.2 22.8C5.2 12.6 9.4 7.4 15.2 7.4C21 7.4 25.2 12.6 25.2 22.8C22 24.4 18.8 25 15.2 25C11.6 25 8.4 24.4 5.2 22.8Z" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.55"/>'
+    + '<path d="M19.8 8.8C23.2 11.2 25.1 15.8 25.1 22.8C23.6 23.6 22 24.1 20.4 24.4C20.6 17.8 20.4 12.4 19.8 8.8Z" fill="var(--cad-tint)" stroke="none"/>'
+    + '<line x1="15.2" y1="5.2" x2="15.2" y2="27.2" stroke="var(--cad-cyan)" stroke-width=".8" stroke-dasharray="2 1.6"/>'
+    + '<path d="M15.2 7.6V24.8" stroke="var(--cad-ink)" stroke-width="1.1"/>'
+    + '<path d="M13.6 7.8C10.8 11.2 9.4 16.4 9.2 24.1" stroke="var(--cad-ink)" stroke-width=".95"/>'
+    + '<path d="M16.8 7.8C19.6 11.2 21 16.4 21.2 24.1" stroke="var(--cad-ink)" stroke-width=".95"/>'
+    + '<ellipse cx="15.2" cy="6.8" rx="1.7" ry="1" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width="1.2"/>'
+    + '<circle cx="12.2" cy="13.2" r=".95" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width=".95"/>'
+    + '<circle cx="18.2" cy="13.2" r=".95" fill="var(--cad-fill)" stroke="var(--cad-ink)" stroke-width=".95"/>'
+    + '</svg>';
 }
 const swatchCss = L => esc(L.tex ? `background:${L.color} url('${L.tex}') center/cover;background-blend-mode:multiply` : `background:${L.color}`);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
