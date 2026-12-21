@@ -20,8 +20,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const CANVAS_W = 512;
 const CANVAS_H = 512;
 const THREAD_SWATCHES = [
-  '#ffffff', '#141518', '#c81d25', '#1c2538', '#1f5940',
-  '#e5b82e', '#d95b26', '#c8ff00', '#0ea5e9', '#a855f7',
+  '#ffffff', '#111315', '#c81d25', '#1c2538', '#1f5940',
+  '#e5b82e', '#ff5500', '#06b6d4', '#0ea5e9', '#a855f7',
 ];
 
 function uid(prefix = 'layer') {
@@ -425,7 +425,8 @@ export function mountVectorStudio(container, callbacks = {}) {
       <section class="vs-canvas-wrap" id="vsCanvasWrap">
         <div class="vs-backing-bar" id="vsBackingBar" role="group" aria-label="Preview fabric backing">
           <span>Backing</span>
-          <button type="button" class="vs-bg-dot" data-bg="#15171c" style="background:#15171c" title="Dark Grid (Default)" aria-pressed="true"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#ffffff" style="background:#ffffff" title="Studio White (Default)" aria-pressed="true"></button>
+          <button type="button" class="vs-bg-dot" data-bg="#15171c" style="background:#15171c" title="Dark Grid"></button>
           <button type="button" class="vs-bg-dot" data-bg="#1c2538" style="background:#1c2538" title="Navy Wool"></button>
           <button type="button" class="vs-bg-dot" data-bg="#121316" style="background:#121316" title="Black Wool"></button>
           <button type="button" class="vs-bg-dot" data-bg="#ece7db" style="background:#ece7db" title="Offwhite Wool"></button>
@@ -471,7 +472,7 @@ export function mountVectorStudio(container, callbacks = {}) {
           </div>
           <div class="vs-row">
             <span>Stroke</span>
-            <input type="color" id="vsStroke" value="#c8ff00">
+            <input type="color" id="vsStroke" value="#ff5500">
             <button type="button" class="btn vs-xs" id="vsNoStroke">None</button>
             <span>W</span>
             <input type="number" id="vsStrokeW" min="0" max="40" step="1" value="0" class="vs-num">
@@ -810,37 +811,37 @@ export function mountVectorStudio(container, callbacks = {}) {
       const distMm = Math.hypot(x1 - x0, y1 - y0) / pxPerMm;
       const lbl = `${distMm.toFixed(1)}mm · ${(distMm / 25.4).toFixed(2)}″`;
       const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
-      html += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#c8ff00" stroke-width="2" stroke-dasharray="6 3"/>`;
-      html += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="#c8ff00"/><circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4" fill="#c8ff00"/>`;
-      html += `<rect x="${(mx - 58).toFixed(1)}" y="${(my - 24).toFixed(1)}" width="116" height="20" rx="10" fill="#0c0d0f" stroke="#c8ff00" stroke-width="1.2"/>`;
-      html += `<text x="${mx.toFixed(1)}" y="${(my - 10.5).toFixed(1)}" fill="#c8ff00" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">${lbl}</text>`;
+      html += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#ff5500" stroke-width="2" stroke-dasharray="6 3"/>`;
+      html += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="#ff5500"/><circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4" fill="#ff5500"/>`;
+      html += `<rect x="${(mx - 58).toFixed(1)}" y="${(my - 24).toFixed(1)}" width="116" height="20" rx="4" fill="#111315" stroke="#ff5500" stroke-width="1.2"/>`;
+      html += `<text x="${mx.toFixed(1)}" y="${(my - 10.5).toFixed(1)}" fill="#ffffff" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">${lbl}</text>`;
     }
     // Satin Block (point, counterpoint) preview
     if (state.tool === 'satin_block' && state.satinBlockPts.length) {
       const left = state.satinBlockPts.filter((_, idx) => idx % 2 === 0);
       const right = state.satinBlockPts.filter((_, idx) => idx % 2 === 1);
-      if (left.length > 1) html += `<polyline points="${left.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#c8ff00" stroke-width="2"/>`;
-      if (right.length > 1) html += `<polyline points="${right.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2"/>`;
+      if (left.length > 1) html += `<polyline points="${left.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#ff5500" stroke-width="2"/>`;
+      if (right.length > 1) html += `<polyline points="${right.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="#06b6d4" stroke-width="2"/>`;
       const pairs = Math.min(left.length, right.length);
       for (let i = 0; i < pairs; i++) {
-        html += `<line x1="${left[i][0].toFixed(1)}" y1="${left[i][1].toFixed(1)}" x2="${right[i][0].toFixed(1)}" y2="${right[i][1].toFixed(1)}" stroke="rgba(255,255,255,0.65)" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+        html += `<line x1="${left[i][0].toFixed(1)}" y1="${left[i][1].toFixed(1)}" x2="${right[i][0].toFixed(1)}" y2="${right[i][1].toFixed(1)}" stroke="rgba(17,19,21,0.55)" stroke-width="1.2" stroke-dasharray="3 2"/>`;
       }
       for (let i = 0; i < state.satinBlockPts.length; i++) {
         const [x, y] = state.satinBlockPts[i];
-        const col = i % 2 === 0 ? '#c8ff00' : '#38bdf8';
-        html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#0c0d0f" stroke="${col}" stroke-width="2"/>`;
+        const col = i % 2 === 0 ? '#ff5500' : '#06b6d4';
+        html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#111315" stroke="${col}" stroke-width="2"/>`;
       }
     }
     // Pen preview
     if (state.tool === 'pen' && state.penPts.length) {
       const pts = state.penPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-      html += `<polyline points="${pts}" fill="none" stroke="#c8ff00" stroke-width="2" stroke-dasharray="5 3"/>`;
-      for (const [x, y] of state.penPts) html += `<circle cx="${x}" cy="${y}" r="4.5" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2"/>`;
+      html += `<polyline points="${pts}" fill="none" stroke="#ff5500" stroke-width="2" stroke-dasharray="5 3"/>`;
+      for (const [x, y] of state.penPts) html += `<circle cx="${x}" cy="${y}" r="4.5" fill="#111315" stroke="#ff5500" stroke-width="2"/>`;
     }
     // Brush preview
     if (state.tool === 'brush' && state.brushPts.length > 1) {
       const pts = state.brushPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-      html += `<polyline points="${pts}" fill="none" stroke="#c8ff00" stroke-width="3" stroke-linecap="round"/>`;
+      html += `<polyline points="${pts}" fill="none" stroke="#ff5500" stroke-width="3" stroke-linecap="round"/>`;
     }
 
     const sel = getSelected();
@@ -850,26 +851,26 @@ export function mountVectorStudio(container, callbacks = {}) {
         const tx = sel.tx || 0, ty = sel.ty || 0;
         const loop = sel.loops[0];
         const pts = loop.map(([x, y]) => `${(x + tx).toFixed(1)},${(y + ty).toFixed(1)}`).join(' ');
-        html += `<polygon points="${pts}" fill="none" stroke="#c8ff00" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+        html += `<polygon points="${pts}" fill="none" stroke="#ff5500" stroke-width="1.2" stroke-dasharray="4 3"/>`;
         for (let i = 0; i < loop.length; i++) {
           const [x, y] = loop[i];
-          html += `<circle class="vs-node-pt" data-nidx="${i}" cx="${(x + tx).toFixed(1)}" cy="${(y + ty).toFixed(1)}" r="5" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2" style="cursor:move;pointer-events:all"/>`;
+          html += `<circle class="vs-node-pt" data-nidx="${i}" cx="${(x + tx).toFixed(1)}" cy="${(y + ty).toFixed(1)}" r="5" fill="#ffffff" stroke="#ff5500" stroke-width="2" style="cursor:move;pointer-events:all"/>`;
         }
       } else if (state.tool === 'select') {
         const b = layerBounds(sel);
-        html += `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" fill="none" stroke="#c8ff00" stroke-width="1.5" stroke-dasharray="5 3"/>`;
+        html += `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" fill="none" stroke="#ff5500" stroke-width="1.5" stroke-dasharray="5 3"/>`;
         // 4 corner resize handles
         const corners = [
           ['nw', b.x, b.y], ['ne', b.x + b.w, b.y],
           ['sw', b.x, b.y + b.h], ['se', b.x + b.w, b.y + b.h],
         ];
         for (const [dir, hx, hy] of corners) {
-          html += `<rect data-handle="${dir}" x="${(hx - 5).toFixed(1)}" y="${(hy - 5).toFixed(1)}" width="10" height="10" rx="2" fill="#c8ff00" stroke="#0c0d0f" stroke-width="1.5" style="cursor:${dir}-resize;pointer-events:all"/>`;
+          html += `<rect data-handle="${dir}" x="${(hx - 5).toFixed(1)}" y="${(hy - 5).toFixed(1)}" width="10" height="10" rx="1.5" fill="#ff5500" stroke="#111315" stroke-width="1.5" style="cursor:${dir}-resize;pointer-events:all"/>`;
         }
         // Rotate handle
         const rx = b.cx, ry = b.y - 22;
-        html += `<line x1="${b.cx.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="#c8ff00" stroke-width="1.5"/>`;
-        html += `<circle data-handle="rot" cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="6" fill="#0c0d0f" stroke="#c8ff00" stroke-width="2" style="cursor:grab;pointer-events:all"/>`;
+        html += `<line x1="${b.cx.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="#06b6d4" stroke-width="1.5"/>`;
+        html += `<circle data-handle="rot" cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="6" fill="#ffffff" stroke="#06b6d4" stroke-width="2" style="cursor:grab;pointer-events:all"/>`;
       }
     }
     overlaySvg.innerHTML = html;

@@ -11,19 +11,18 @@ const editor = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf
 const viewer = readFileSync(new URL('../src/viewer.html', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../design/tokens.css', import.meta.url), 'utf8');
 
-test('landing uses DORFic x Asiimov light theme while editor, viewer, and design tokens lock dark studio mode', () => {
-  assert.match(landing, /color-scheme:\s*light;/, 'landing uses DORFic light studio theme');
-  assert.ok(!landing.includes('color-scheme:light dark'), 'landing does not fall back to light-dark');
-  assert.ok(landing.includes('Plus+Jakarta+Sans') && landing.includes('JetBrains+Mono'), 'landing loads Plus Jakarta Sans and JetBrains Mono');
-  assert.ok(landing.includes('#FF5500') && landing.includes('#06B6D4'), 'landing uses Asiimov orange and telemetry cyan palette');
-  assert.ok(landing.includes('startViewTransition') && landing.includes('zstack-transition') && landing.includes('id="exports"'), 'landing wires Z-stack View Transition to #exports');
-  for (const [name, src] of [['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
-    assert.match(src, /color-scheme:\s*dark;/, `${name} locks color-scheme: dark`);
+test('landing, editor, viewer, and design tokens lock DORFic x AWP Asiimov light studio theme and Cap Studio brand', () => {
+  for (const [name, src] of [['landing', landing], ['editor', editor], ['viewer', viewer], ['tokens', tokens]]) {
+    assert.match(src, /color-scheme:\s*light;/, `${name} locks color-scheme: light`);
     assert.ok(!src.includes('color-scheme:light dark'), `${name} does not fall back to light-dark`);
+    assert.match(src, /#ff5500/i, `${name} uses Asiimov orange accent`);
   }
+  assert.ok(landing.includes('Plus+Jakarta+Sans') && landing.includes('JetBrains+Mono'), 'landing loads Plus Jakarta Sans and JetBrains Mono');
+  assert.ok(editor.includes('Plus+Jakarta+Sans') && editor.includes('JetBrains+Mono'), 'editor loads Plus Jakarta Sans and JetBrains Mono');
+  assert.ok(landing.includes('startViewTransition') && landing.includes('zstack-transition') && landing.includes('id="exports"'), 'landing wires Z-stack View Transition to #exports');
   assert.ok(landing.includes('Cap Studio') && landing.includes('Engineer Your Crown'), 'landing has Cap Studio headline');
   assert.ok(landing.includes('orbital-ring') && landing.includes('orbitalDot'), 'landing has 360° orbital dial ring');
-  assert.ok(editor.includes('value="#0d0f14"'), 'default stage background is obsidian dark');
+  assert.ok(editor.includes('value="#f4f6f9"'), 'default stage background is DORFic studio off-white');
   assert.ok(!editor.includes('Table lamp') && !landing.includes('Table lamp'), 'Table Lamp removed completely');
   assert.ok(!editor.includes('Strapback') && !landing.includes('Strapback'), 'Strapback renamed to Snapback everywhere');
 });
