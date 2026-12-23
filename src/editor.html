@@ -3492,9 +3492,9 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
         const i = y * nw + x, a = A[i];
         if (a <= 0.02){ H[i] = 0; continue; }
         const dome = Math.pow(Math.min(1, B[i] * 1.2), domePow) * a;
-        // Directional parallel rayon satin/fill stitch ridges + subtle colour-region contour
-        const stitch = Math.sin((x * 0.85 + y * 0.52) * 2.5) * stitchAmp + Math.sin((x * 0.52 - y * 0.85) * 0.95) * (stitchAmp * 0.28);
-        H[i] = dome * domeWeight + L[i] * 0.16 * a + stitch * a;
+        // Directional parallel rayon satin/fill stitch ridges (anti-aliased wavelength) + subtle colour-region contour
+        const stitch = Math.sin((x * 0.85 + y * 0.52) * 1.1) * stitchAmp + Math.sin((x * 0.52 - y * 0.85) * 0.55) * (stitchAmp * 0.25);
+        H[i] = dome * domeWeight + L[i] * 0.12 * a + stitch * a;
       }
     }
     const px = new Uint8Array(nw * nh * 4);
@@ -3521,20 +3521,25 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
     return norm;
   };
 
-  const normalFlat = makeNormalTex(BFlat, 0.45, 0.42, 0.16, 1.85);
-  const normalPuff = makeNormalTex(BPuff, 0.78, 1.45, 0.21, 3.65);
+  const normalFlat = makeNormalTex(BFlat, 0.45, 0.40, 0.08, 1.45);
+  const normalPuff = makeNormalTex(BPuff, 0.78, 1.35, 0.10, 2.25);
   const cov = opaque / Math.max(1, nw * nh);
   const stitches = Math.round((7800 + cov * 16500) / 50) * 50;
   return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffBevel, stitches};
 }
 function liftDecalGeo(baseGeo, lift, shiftY = 0){
-  const g = baseGeo.clone();
+  // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
+  const g = new THREE.BufferGeometry().copy(baseGeo);
   const P = g.attributes.position, N = g.attributes.normal;
   if (P && N){
     for (let i = 0; i < P.count; i++){
-      P.setXYZ(i, P.getX(i) + N.getX(i) * lift, P.getY(i) + N.getY(i) * lift + shiftY, P.getZ(i) + N.getZ(i) * lift);
+      const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
+      const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+      P.setXYZ(i, P.getX(i) + nx * inv * lift, P.getY(i) + ny * inv * lift + shiftY, P.getZ(i) + nz * inv * lift);
     }
     P.needsUpdate = true;
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
   }
   return g;
 }
@@ -3651,17 +3656,17 @@ function placeSlotDecal(slot, t){
   const topMat = new THREE.MeshPhysicalMaterial({
     map, alphaMap:t.mask, alphaTest:0.05, transparent:true, depthWrite:true,
     normalMap:t.embNormalPuff || t.embNormal || null,
-    normalScale:new THREE.Vector2(2.85, 2.85),
-    roughness:0.34, metalness:0.03,
+    normalScale:new THREE.Vector2(1.65, 1.65),
+    roughness:0.36, metalness:0.02,
     sheen:0.65, sheenRoughness:0.38, sheenColor:new THREE.Color(0xffffff),
   });
   // Pillowy central puff-dome crest layer (raises bold satin columns into a rounded foam crown)
   const domeMat = t.puffBevel ? new THREE.MeshStandardMaterial({
     map, alphaMap:t.puffBevel, alphaTest:0.56, transparent:false, depthWrite:true,
-    color:new THREE.Color(1.04, 1.04, 1.04),
+    color:new THREE.Color(1.03, 1.03, 1.03),
     normalMap:t.embNormalPuff || t.embNormal || null,
-    normalScale:new THREE.Vector2(2.6, 2.6),
-    roughness:0.30, metalness:0.02,
+    normalScale:new THREE.Vector2(1.50, 1.50),
+    roughness:0.32, metalness:0.02,
   }) : null;
 
   for (const g of baseGeos){

@@ -1775,13 +1775,18 @@ let autoCycle = true, autoTimer = null;
 let dynamicDecals = [];
 
 function liftHeroDecal(baseGeo, lift, shiftY = 0){
-  const g = baseGeo.clone();
+  // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
+  const g = new THREE.BufferGeometry().copy(baseGeo);
   const P = g.attributes.position, N = g.attributes.normal;
   if (P && N){
     for (let i = 0; i < P.count; i++){
-      P.setXYZ(i, P.getX(i) + N.getX(i) * lift, P.getY(i) + N.getY(i) * lift + shiftY, P.getZ(i) + N.getZ(i) * lift);
+      const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
+      const inv = 1 / (Math.hypot(nx, ny, nz) || 1);
+      P.setXYZ(i, P.getX(i) + nx * inv * lift, P.getY(i) + ny * inv * lift + shiftY, P.getZ(i) + nz * inv * lift);
     }
     P.needsUpdate = true;
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
   }
   return g;
 }
@@ -1804,9 +1809,9 @@ function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patch
     alphaTest:0.16, transparent:false, depthWrite:true,
   }));
   const topMat = new THREE.MeshPhysicalMaterial({
-    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(2.6, 2.6),
+    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(1.55, 1.55),
     alphaTest:0.04, transparent:true, depthWrite:true,
-    roughness:0.34, metalness:0.03,
+    roughness:0.36, metalness:0.02,
     sheen:0.65, sheenRoughness:0.38, sheenColor:new THREE.Color(0xffffff),
   });
   const dummy = new THREE.Object3D();

@@ -402,10 +402,10 @@ test('3D caps default to physical raised 3D Puff shells, support Custom Name var
   const apiMain = readFileSync(new URL('../services/inkstitch-api/app/main.py', import.meta.url), 'utf8');
   const apiEngine = readFileSync(new URL('../services/inkstitch-api/app/engine.py', import.meta.url), 'utf8');
 
-  // Physical 3D Puff default & multi-shell extrusion
+  // Physical 3D Puff default & multi-shell extrusion (never call baseGeo.clone() on DecalGeometry!)
   assert.ok(editorSrc.includes("const isPuff = picks[slot]?.embroideryStyle !== 'flat'"), 'Custom Studio patches default to 3D Puff');
-  assert.ok(editorSrc.includes('function liftDecalGeo(') && editorSrc.includes('dm.userData.exportBase = true'), 'Custom Studio builds physical raised 3D Puff shells while preserving single exportBase for lossless GLB');
-  assert.ok(landingSrc.includes('function liftHeroDecal(') && landingSrc.includes('wallSteps'), 'Homepage hero 3D cap renders physical raised 3D Puff shells');
+  assert.ok(editorSrc.includes('function liftDecalGeo(') && editorSrc.includes('new THREE.BufferGeometry().copy(baseGeo)') && !/=\s*baseGeo\.clone\s*\(/.test(editorSrc) && editorSrc.includes('dm.userData.exportBase = true'), 'Custom Studio lifts DecalGeometry via BufferGeometry.copy (never baseGeo.clone) while preserving single exportBase');
+  assert.ok(landingSrc.includes('function liftHeroDecal(') && landingSrc.includes('new THREE.BufferGeometry().copy(baseGeo)') && !/=\s*baseGeo\.clone\s*\(/.test(landingSrc) && landingSrc.includes('wallSteps'), 'Homepage hero 3D cap lifts DecalGeometry via BufferGeometry.copy (never baseGeo.clone)');
   assert.ok(studioSrc.includes("embroideryStyle: 'puff'"), 'Embroidery Studio defaults to 3D Puff');
 
   // Custom Name / Monogram builder + variable-thickness fonts
