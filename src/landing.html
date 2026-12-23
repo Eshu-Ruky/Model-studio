@@ -1774,11 +1774,40 @@ let activeIdx = 0, activeRun = 0;
 let autoCycle = true, autoTimer = null;
 let dynamicDecals = [];
 
+function liftHeroDecal(baseGeo, lift, shiftY = 0){
+  const g = baseGeo.clone();
+  const P = g.attributes.position, N = g.attributes.normal;
+  if (P && N){
+    for (let i = 0; i < P.count; i++){
+      P.setXYZ(i, P.getX(i) + N.getX(i) * lift, P.getY(i) + N.getY(i) * lift + shiftY, P.getZ(i) + N.getZ(i) * lift);
+    }
+    P.needsUpdate = true;
+  }
+  return g;
+}
+
 function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patchW, patchH, colorTex, normalTex){
-  const mat = new THREE.MeshStandardMaterial({
-    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(1.4, 1.4),
-    alphaTest:0.03, transparent:true, depthWrite:false,
-    polygonOffset:true, polygonOffsetFactor:-4, roughness:0.58, metalness:0.04,
+  const capDim = Math.max(wSize.x, wSize.y, wSize.z);
+  const maxLift = capDim * 0.0155;
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color:0x05070a, map:colorTex, alphaTest:0.06, transparent:true, opacity:0.42,
+    depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4,
+  });
+  const wallSteps = [
+    {t:0.18, shade:0.66},
+    {t:0.38, shade:0.74},
+    {t:0.58, shade:0.83},
+    {t:0.78, shade:0.92},
+  ];
+  const wallMats = wallSteps.map(st => new THREE.MeshLambertMaterial({
+    map:colorTex, color:new THREE.Color(st.shade, st.shade, st.shade),
+    alphaTest:0.16, transparent:false, depthWrite:true,
+  }));
+  const topMat = new THREE.MeshPhysicalMaterial({
+    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(2.6, 2.6),
+    alphaTest:0.04, transparent:true, depthWrite:true,
+    roughness:0.34, metalness:0.03,
+    sheen:0.65, sheenRoughness:0.38, sheenColor:new THREE.Color(0xffffff),
   });
   const dummy = new THREE.Object3D();
   dummy.position.copy(posVec);
@@ -1810,9 +1839,15 @@ function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patch
     const dg = new DecalGeometry(tmp, posVec, dummy.rotation, sz);
     sg.dispose();
     if (dg.attributes.position.count){
-      const dm = new THREE.Mesh(dg, mat);
-      dm.renderOrder = 2;
-      created.push(dm);
+      const sm = new THREE.Mesh(liftHeroDecal(dg, maxLift * 0.04, -maxLift * 0.22), shadowMat);
+      sm.renderOrder = 2; created.push(sm);
+      for (let si = 0; si < wallSteps.length; si++){
+        const wm = new THREE.Mesh(liftHeroDecal(dg, maxLift * wallSteps[si].t), wallMats[si]);
+        wm.renderOrder = 3 + si; created.push(wm);
+      }
+      const dm = new THREE.Mesh(liftHeroDecal(dg, maxLift), topMat);
+      dm.renderOrder = 3 + wallSteps.length; created.push(dm);
+      dg.dispose();
     } else dg.dispose();
   }
   return created;

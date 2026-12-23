@@ -133,24 +133,26 @@ function layerToSvgElementString(layer) {
   }
   if (layer.type === 'text') {
     const fs = layer.fontSize || 52;
-    const ff = escXml(layer.fontFamily || 'Barlow Condensed, Impact, sans-serif');
-    const fw = layer.bold ? '800' : '600';
+    const ff = escXml(layer.fontFamily || 'Oswald, sans-serif');
+    const fw = String(layer.fontWeight || (layer.bold ? 800 : 600));
     const fst = layer.italic ? 'italic' : 'normal';
     const ls = layer.letterSpacing || 2;
     const txt = escXml(layer.text || 'CAP STUDIO');
+    const boostPx = Math.max(0, Number(layer.thicknessBoostMm || 0) * 3.2);
+    const extraStroke = (boostPx > 0.2 && (!layer.stroke || layer.stroke === 'none'))
+      ? ` stroke="${escXml(layer.fill && layer.fill !== 'none' ? layer.fill : '#ffffff')}" stroke-width="${boostPx.toFixed(2)}" paint-order="stroke fill"`
+      : '';
     const curve = layer.curve || 0;
+    const cx = layer.cx ?? layer.x ?? 256, cy = layer.cy ?? layer.y ?? 256;
     if (Math.abs(curve) >= 5) {
       const pid = `arc_${layer.id}`;
       const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
-      const cx = layer.cx ?? 256, cy = layer.cy ?? 256;
       const sweep = curve > 0 ? 1 : 0;
       const yOff = curve > 0 ? r * 0.35 : -r * 0.35;
-      const d = curve > 0
-        ? `M ${(cx - r).toFixed(1)} ${(cy + yOff).toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${(cx + r).toFixed(1)} ${(cy + yOff).toFixed(1)}`
-        : `M ${(cx - r).toFixed(1)} ${(cy + yOff).toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${(cx + r).toFixed(1)} ${(cy + yOff).toFixed(1)}`;
-      return `<g${tfAttr}><defs><path id="${pid}" d="${d}"/></defs><text font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common.replace(tfAttr, '')}><textPath href="#${pid}" startOffset="50%">${txt}</textPath></text></g>`;
+      const d = `M ${(cx - r).toFixed(1)} ${(cy + yOff).toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${(cx + r).toFixed(1)} ${(cy + yOff).toFixed(1)}`;
+      return `<g${tfAttr}><defs><path id="${pid}" d="${d}"/></defs><text font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common.replace(tfAttr, '')}${extraStroke}><textPath href="#${pid}" startOffset="50%">${txt}</textPath></text></g>`;
     }
-    return `<text x="${layer.cx ?? 256}" y="${(layer.cy ?? 256) + fs * 0.34}" font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common}>${txt}</text>`;
+    return `<text x="${cx}" y="${cy + fs * 0.34}" font-family="${ff}" font-size="${fs}" font-weight="${fw}" font-style="${fst}" letter-spacing="${ls}" text-anchor="middle" ${common}${extraStroke}>${txt}</text>`;
   }
   if (layer.type === 'satin_block' && Array.isArray(layer.leftRail) && Array.isArray(layer.rightRail)) {
     const poly = [...layer.leftRail, ...[...layer.rightRail].reverse()];
@@ -315,12 +317,34 @@ export function mountVectorStudio(container, callbacks = {}) {
     }
   } catch {}
 
+  const INKSTITCH_API_KEY = 'cap-studio-inkstitch-api-v1';
+  const DEFAULT_INKSTITCH_API = '';
+  const STUDIO_FONTS = [
+    {id: 'archivo-black', family: 'Archivo Black, sans-serif', label: 'Archivo Black — Bold Block ★', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'alfa-slab-one', family: 'Alfa Slab One, serif', label: 'Alfa Slab One — Bold Slab ★', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'bungee', family: 'Bungee, sans-serif', label: 'Bungee — Bold Block ★', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'anton', family: 'Anton, sans-serif', label: 'Anton — Condensed Block ★', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'oswald', family: 'Oswald, sans-serif', label: 'Oswald — Condensed (Variable) ★', variable: true, weights: [300, 400, 500, 600, 700], defaultWeight: 700},
+    {id: 'playfair-display', family: 'Playfair Display, serif', label: 'Playfair Display — Serif (Variable)', variable: true, weights: [400, 500, 600, 700, 800, 900], defaultWeight: 700},
+    {id: 'dancing-script', family: 'Dancing Script, cursive', label: 'Dancing Script — Brush (Variable)', variable: true, weights: [400, 500, 600, 700], defaultWeight: 700},
+    {id: 'plus-jakarta-sans', family: 'Plus Jakarta Sans, sans-serif', label: 'Plus Jakarta Sans — Modern (Variable) ★', variable: true, weights: [400, 500, 600, 700, 800], defaultWeight: 800},
+    {id: 'graduate', family: 'Graduate, serif', label: 'Graduate — Collegiate', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'lobster', family: 'Lobster, cursive', label: 'Lobster — Retro Script', variable: false, weights: [400], defaultWeight: 400},
+    {id: 'pacifico', family: 'Pacifico, cursive', label: 'Pacifico — Script', variable: false, weights: [400], defaultWeight: 400},
+  ];
+  const findStudioFont = familyOrId => {
+    const low = String(familyOrId || '').toLowerCase();
+    return STUDIO_FONTS.find(f => f.id === low || f.family.toLowerCase() === low || low.includes(f.family.split(',')[0].toLowerCase())) || STUDIO_FONTS[0];
+  };
+  let savedInkApi = DEFAULT_INKSTITCH_API;
+  try { savedInkApi = localStorage.getItem(INKSTITCH_API_KEY) || DEFAULT_INKSTITCH_API; } catch {}
+
   const state = {
     layers: initialLayers,
     selectedId: initialLayers[0]?.id || null,
     tool: 'select', // select | node | pen | brush | rect | ellipse | star | shield | text
     viewMode: 'split', // vector | stitch | split
-    embroideryStyle: 'flat', // flat | puff
+    embroideryStyle: 'puff', // puff | flat (caps almost always use 3D Puff by default)
     zoom: 1,
     showGrid: true,
     history: [],
@@ -346,6 +370,9 @@ export function mountVectorStudio(container, callbacks = {}) {
     penPts: [],
     brushPts: [],
     stitchPlan: null,
+    inkstitchApiUrl: savedInkApi,
+    inkstitchResult: null, // { preview_png, stitch_sim_png, stats, warnings, files }
+    showInkRender: false,
   };
 
   container.innerHTML = `
@@ -372,8 +399,13 @@ export function mountVectorStudio(container, callbacks = {}) {
           <button type="button" data-view="stitch">Stitch</button>
         </div>
         <div class="vs-seg" role="group" aria-label="Embroidery relief style">
-          <button type="button" data-emb-style="flat" aria-pressed="true" title="Flat stitched embroidery patch">Flat</button>
-          <button type="button" data-emb-style="puff" aria-pressed="false" title="Raised 3D Puff Foam embroidery">3D Puff</button>
+          <button type="button" data-emb-style="flat" aria-pressed="false" title="Flat stitched embroidery patch">Flat</button>
+          <button type="button" data-emb-style="puff" aria-pressed="true" title="Raised 3D Puff Foam embroidery">3D Puff</button>
+        </div>
+        <div class="vs-ink-bar">
+          <button type="button" class="btn vs-btn vs-ink-btn" id="vsInkRender" title="Render realistic stitch preview and machine files via your hosted cli-anything-inkstitch CLI">⚡ Ink/Stitch</button>
+          <button type="button" class="btn vs-icon-btn" id="vsInkCfg" title="Configure hosted Ink/Stitch CLI API URL">⚙</button>
+          <span class="vs-ink-pill" id="vsInkStatus" title="Ink/Stitch CLI status">${savedInkApi ? 'CLI READY' : 'LITE ENGINE'}</span>
         </div>
         <div class="vs-mini-group">
           <button type="button" class="btn vs-icon-btn" id="vsUndo" title="Undo (Ctrl+Z)" disabled>↶</button>
@@ -432,11 +464,13 @@ export function mountVectorStudio(container, callbacks = {}) {
           <button type="button" class="vs-bg-dot" data-bg="#ece7db" style="background:#ece7db" title="Offwhite Wool"></button>
           <button type="button" class="vs-bg-dot" data-bg="#1f5940" style="background:#1f5940" title="Kelly Green"></button>
           <button type="button" class="vs-bg-dot" data-bg="#9e1b32" style="background:#9e1b32" title="Crimson Wool"></button>
+          <button type="button" class="btn vs-xs" id="vsInkToggle" hidden title="Toggle between Ink/Stitch realistic render and live vector editor">Ink/Stitch View</button>
         </div>
         <div class="vs-mode-hint" id="vsModeHint" hidden></div>
         <div class="vs-artboard" id="vsArtboard">
           <svg id="vsSvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
           <canvas id="vsStitchCanvas" width="${CANVAS_W * 2}" height="${CANVAS_H * 2}"></canvas>
+          <img id="vsInkImg" class="vs-ink-preview-img" alt="Ink/Stitch realistic embroidery render" hidden>
           <svg id="vsOverlaySvg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" width="${CANVAS_W}" height="${CANVAS_H}"></svg>
         </div>
         <div class="vs-statusbar" id="vsStatus">
@@ -482,14 +516,16 @@ export function mountVectorStudio(container, callbacks = {}) {
             <div class="vs-row">
               <span>Font</span>
               <select id="vsFontFamily" class="vs-select" style="flex:1">
-                <option value="Barlow Condensed, sans-serif">Collegiate Condensed</option>
-                <option value="Impact, sans-serif">Heavy Varsity Block</option>
-                <option value="Georgia, serif">Classic Serif</option>
-                <option value="Inter, sans-serif">Modern Sans</option>
-                <option value="JetBrains Mono, monospace">Technical Mono</option>
+                ${STUDIO_FONTS.map(f => `<option value="${f.family}">${f.label}</option>`).join('')}
               </select>
               <button type="button" class="btn vs-xs" id="vsBoldBtn" aria-pressed="true" title="Bold"><b>B</b></button>
               <button type="button" class="btn vs-xs" id="vsItalicBtn" aria-pressed="false" title="Italic"><i>I</i></button>
+            </div>
+            <div class="vs-row" id="vsFontWeightRow">
+              <span>Thick</span><input type="range" id="vsFontWeight" min="300" max="900" step="100" value="700" title="Variable font weight / thickness"><b id="vsFontWeightV">700</b>
+            </div>
+            <div class="vs-row">
+              <span>Boost</span><input type="range" id="vsFontBoost" min="0" max="14" step="1" value="3" title="Extra satin / puff stroke thickness (mm)"><b id="vsFontBoostV">+0.3mm</b>
             </div>
             <div class="vs-row">
               <span>Size</span><input type="number" id="vsFontSize" min="12" max="180" value="40" class="vs-num">
@@ -725,18 +761,24 @@ export function mountVectorStudio(container, callbacks = {}) {
         stitchCtx.translate(b.cx, b.cy);
         stitchCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
         stitchCtx.scale(l.scaleX ?? 1, l.scaleY ?? 1);
-        stitchCtx.font = `${l.italic ? 'italic ' : ''}${l.bold ? '800' : '600'} ${l.fontSize || 40}px ${l.fontFamily || 'Barlow Condensed, sans-serif'}`;
+        const wgt = l.fontWeight || (l.bold ? 800 : 600);
+        const boostPx = Math.max(0, Number(l.thicknessBoostMm || 0) * 3.8);
+        stitchCtx.font = `${l.italic ? 'italic ' : ''}${wgt} ${l.fontSize || 40}px ${l.fontFamily || 'Oswald, sans-serif'}`;
         stitchCtx.textAlign = 'center';
         stitchCtx.textBaseline = 'middle';
-        stitchCtx.shadowColor = 'rgba(0,0,0,0.45)';
-        stitchCtx.shadowBlur = 2;
-        stitchCtx.shadowOffsetY = 1.5;
-        stitchCtx.fillStyle = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
+        stitchCtx.lineJoin = 'round';
+        stitchCtx.shadowColor = state.embroideryStyle === 'puff' ? 'rgba(0,0,0,0.58)' : 'rgba(0,0,0,0.35)';
+        stitchCtx.shadowBlur = state.embroideryStyle === 'puff' ? 4 : 1.5;
+        stitchCtx.shadowOffsetY = state.embroideryStyle === 'puff' ? 2.5 : 1;
+        const fillCol = l.fill && l.fill !== 'none' ? l.fill : '#ffffff';
+        stitchCtx.fillStyle = fillCol;
+        stitchCtx.strokeStyle = fillCol;
+        stitchCtx.lineWidth = boostPx;
         const curve = l.curve || 0;
         if (Math.abs(curve) >= 5 && txt.length > 1) {
           const r = Math.max(70, 340 - Math.abs(curve) * 2.4);
           const dir = curve > 0 ? 1 : -1;
-          const widths = [...txt].map(ch => stitchCtx.measureText(ch).width + (l.letterSpacing || 2));
+          const widths = [...txt].map(ch => stitchCtx.measureText(ch).width + (l.letterSpacing || 2) + boostPx * 0.3);
           const totalW = widths.reduce((a, v) => a + v, 0);
           let cur = -totalW * 0.5;
           for (let i = 0; i < txt.length; i++) {
@@ -745,11 +787,13 @@ export function mountVectorStudio(container, callbacks = {}) {
             stitchCtx.save();
             stitchCtx.translate(0, r * dir);
             stitchCtx.rotate(ang);
+            if (boostPx > 0.2) stitchCtx.strokeText(txt[i], 0, -r * dir);
             stitchCtx.fillText(txt[i], 0, -r * dir);
             stitchCtx.restore();
             cur += cw;
           }
         } else {
+          if (boostPx > 0.2) stitchCtx.strokeText(txt, 0, 0);
           stitchCtx.fillText(txt, 0, 0);
         }
         stitchCtx.restore();
@@ -953,9 +997,25 @@ export function mountVectorStudio(container, callbacks = {}) {
     q('#vsTextProps').hidden = !isText;
     if (isText) {
       q('#vsTextVal').value = l.text || '';
-      q('#vsFontFamily').value = l.fontFamily || 'Barlow Condensed, sans-serif';
+      const fMeta = findStudioFont(l.fontId || l.fontFamily);
+      q('#vsFontFamily').value = l.fontFamily || fMeta.family;
       q('#vsBoldBtn').setAttribute('aria-pressed', String(!!l.bold));
       q('#vsItalicBtn').setAttribute('aria-pressed', String(!!l.italic));
+      const wRow = q('#vsFontWeightRow');
+      if (fMeta.variable) {
+        wRow.hidden = false;
+        const wEl = q('#vsFontWeight');
+        wEl.min = String(fMeta.weights[0]);
+        wEl.max = String(fMeta.weights[fMeta.weights.length - 1]);
+        const curW = l.fontWeight || fMeta.defaultWeight;
+        wEl.value = String(curW);
+        q('#vsFontWeightV').textContent = String(curW);
+      } else {
+        wRow.hidden = true;
+      }
+      const boost = Number(l.thicknessBoostMm ?? 0.3);
+      q('#vsFontBoost').value = String(Math.round(boost * 10));
+      q('#vsFontBoostV').textContent = boost > 0 ? `+${boost.toFixed(1)}mm` : '0mm';
       q('#vsFontSize').value = String(l.fontSize || 40);
       q('#vsTextCurve').value = String(l.curve || 0);
     }
@@ -1467,16 +1527,18 @@ export function mountVectorStudio(container, callbacks = {}) {
         toast(`No patch placed on ${s} slot yet — pick one in Patch Studio or Upload an image`);
         return;
       }
-      setEmbroideryStyle(patch.embroideryStyle || 'flat');
-      await loadImageUrlForTrace(patch.url, patch.label || `${s} Patch`);
+      setEmbroideryStyle(patch.embroideryStyle || 'puff');
+      if (patch.textSpec) openWithTextSpec(patch.textSpec, {slot: s, embroideryStyle: patch.embroideryStyle || 'puff'});
+      else await loadImageUrlForTrace(patch.url, patch.label || `${s} Patch`);
       toast(`Switched to ${s} patch: ${patch.label || 'Cap Patch'}`);
     };
   }
   q('#vsPullLogo').onclick = async () => {
     const patch = callbacks.getCapSlotPatch?.(state.applySlot);
     if (patch?.url) {
-      setEmbroideryStyle(patch.embroideryStyle || 'flat');
-      await loadImageUrlForTrace(patch.url, patch.label || `${state.applySlot} Patch`);
+      setEmbroideryStyle(patch.embroideryStyle || 'puff');
+      if (patch.textSpec) openWithTextSpec(patch.textSpec, {slot: state.applySlot, embroideryStyle: patch.embroideryStyle || 'puff'});
+      else await loadImageUrlForTrace(patch.url, patch.label || `${state.applySlot} Patch`);
       return;
     }
     const url = callbacks.getActiveCapLogoUrl?.();
@@ -1508,6 +1570,9 @@ export function mountVectorStudio(container, callbacks = {}) {
     state.layers = [];
     state.selectedId = null;
     state.sourceImage = null;
+    state.inkstitchResult = null;
+    state.showInkRender = false;
+    syncInkPreview();
     q('#vsTraceEmpty').hidden = false;
     q('#vsTraceControls').hidden = true;
     renderAll();
@@ -1527,8 +1592,28 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsStrokeW').oninput = e => { const l = getSelected(); if (!l) return; l.strokeWidth = Math.max(0, +e.target.value || 0); if (l.strokeWidth > 0 && (!l.stroke || l.stroke === 'none')) l.stroke = q('#vsStroke').value; renderAll(); };
   q('#vsOpacity').oninput = e => { const l = getSelected(); if (!l) return; l.opacity = +e.target.value / 100; renderAll(); };
   q('#vsTextVal').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.text = e.target.value; renderAll(); };
-  q('#vsFontFamily').onchange = e => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.fontFamily = e.target.value; renderAll(); };
-  q('#vsBoldBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.bold = !l.bold; renderAll(); };
+  q('#vsFontFamily').onchange = e => {
+    const l = getSelected(); if (!l || l.type !== 'text') return;
+    pushHistory();
+    const fMeta = findStudioFont(e.target.value);
+    l.fontFamily = e.target.value;
+    l.fontId = fMeta.id;
+    l.fontWeight = fMeta.defaultWeight;
+    renderAll();
+  };
+  q('#vsFontWeight').oninput = e => {
+    const l = getSelected(); if (!l || l.type !== 'text') return;
+    l.fontWeight = +e.target.value;
+    q('#vsFontWeightV').textContent = e.target.value;
+    renderAll();
+  };
+  q('#vsFontBoost').oninput = e => {
+    const l = getSelected(); if (!l || l.type !== 'text') return;
+    l.thicknessBoostMm = +e.target.value / 10;
+    q('#vsFontBoostV').textContent = l.thicknessBoostMm > 0 ? `+${l.thicknessBoostMm.toFixed(1)}mm` : '0mm';
+    renderAll();
+  };
+  q('#vsBoldBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.bold = !l.bold; l.fontWeight = l.bold ? 800 : 400; renderAll(); };
   q('#vsItalicBtn').onclick = () => { const l = getSelected(); if (!l || l.type !== 'text') return; pushHistory(); l.italic = !l.italic; renderAll(); };
   q('#vsFontSize').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.fontSize = Math.max(10, +e.target.value || 40); renderAll(); };
   q('#vsTextCurve').oninput = e => { const l = getSelected(); if (!l || l.type !== 'text') return; l.curve = +e.target.value; renderAll(); };
@@ -1777,6 +1862,168 @@ export function mountVectorStudio(container, callbacks = {}) {
     drawStitchCanvasOnly();
   };
 
+  // Hosted Ink/Stitch CLI integration (Eshu-Ruky/cli-anything-inkstitch)
+  const inkImg = q('#vsInkImg');
+  const inkStatus = q('#vsInkStatus');
+  const inkToggleBtn = q('#vsInkToggle');
+  function syncInkPreview() {
+    const has = Boolean(state.inkstitchResult?.preview_png);
+    inkToggleBtn.hidden = !has;
+    inkToggleBtn.setAttribute('aria-pressed', String(has && state.showInkRender));
+    inkToggleBtn.textContent = state.showInkRender ? '✓ Ink/Stitch View' : 'Show Ink/Stitch';
+    inkImg.hidden = !(has && state.showInkRender);
+    if (has) inkImg.src = state.inkstitchResult.preview_png;
+    svgEl.style.opacity = (has && state.showInkRender) ? '0' : (state.viewMode === 'stitch' ? '0' : '1');
+    stitchCanvas.style.opacity = (has && state.showInkRender) ? '0' : (state.viewMode === 'vector' ? '0' : (state.viewMode === 'split' ? '0.88' : '1'));
+  }
+  inkToggleBtn.onclick = () => {
+    if (!state.inkstitchResult?.preview_png) return;
+    state.showInkRender = !state.showInkRender;
+    syncInkPreview();
+  };
+  q('#vsInkCfg').onclick = async () => {
+    const next = window.prompt(
+      'Hosted Ink/Stitch CLI API URL (e.g. https://cap-studio-inkstitch-xxx.run.app or http://localhost:8080):',
+      state.inkstitchApiUrl || 'http://localhost:8080',
+    );
+    if (next === null) return;
+    const clean = next.trim().replace(/\/+$/, '');
+    state.inkstitchApiUrl = clean;
+    try { localStorage.setItem(INKSTITCH_API_KEY, clean); } catch {}
+    if (!clean) {
+      inkStatus.textContent = 'LITE ENGINE';
+      inkStatus.className = 'vs-ink-pill';
+      toast('Switched to built-in browser stitch engine');
+      return;
+    }
+    inkStatus.textContent = 'CHECKING…';
+    inkStatus.className = 'vs-ink-pill';
+    try {
+      const r = await fetch(`${clean}/health`);
+      const d = await r.json();
+      if (r.ok && d.status === 'ok') {
+        inkStatus.textContent = 'CLI ONLINE';
+        inkStatus.className = 'vs-ink-pill ok';
+        toast('Connected to hosted cli-anything-inkstitch engine');
+      } else {
+        inkStatus.textContent = 'CLI DEGRADED';
+        inkStatus.className = 'vs-ink-pill err';
+        toast('Ink/Stitch API responded but doctor reported warnings');
+      }
+    } catch {
+      inkStatus.textContent = 'CLI OFFLINE';
+      inkStatus.className = 'vs-ink-pill err';
+      toast('Could not reach Ink/Stitch API URL — check server & CORS');
+    }
+  };
+  async function runInkstitchRender() {
+    let apiUrl = (state.inkstitchApiUrl || '').trim().replace(/\/+$/, '');
+    if (!apiUrl) {
+      q('#vsInkCfg').click();
+      apiUrl = (state.inkstitchApiUrl || '').trim().replace(/\/+$/, '');
+      if (!apiUrl) return;
+    }
+    const btn = q('#vsInkRender');
+    btn.disabled = true;
+    btn.textContent = '⏳ Rendering…';
+    inkStatus.textContent = 'INK/STITCH…';
+    inkStatus.className = 'vs-ink-pill';
+    try {
+      const textLayer = state.layers.find(l => l.visible !== false && l.type === 'text');
+      const nonTextLayers = state.layers.filter(l => l.visible !== false && l.type !== 'text');
+      const body = {
+        style: state.embroideryStyle === 'flat' ? 'flat' : 'puff',
+        width_mm: Number(state.hoopMm || 70),
+        height_mm: Math.min(54, Math.round(Number(state.hoopMm || 70) * 0.75)),
+        cap_style: callbacks.getCapStyle?.() || 'structured',
+        formats: ['dst', 'pes', 'jef', 'exp'],
+      };
+      if (nonTextLayers.length) {
+        body.svg = buildStandaloneSvg(nonTextLayers, CANVAS_W, CANVAS_H);
+      } else if (!textLayer && state.sourceImage?.dataUrl) {
+        body.png_data_url = state.sourceImage.dataUrl;
+      }
+      if (textLayer && (textLayer.text || '').trim()) {
+        const fMeta = findStudioFont(textLayer.fontId || textLayer.fontFamily);
+        body.text = textLayer.text.trim();
+        body.font_id = fMeta.id;
+        body.font_weight = Number(textLayer.fontWeight || fMeta.defaultWeight || 700);
+        body.text_color = (textLayer.fill && textLayer.fill !== 'none') ? textLayer.fill : '#ffffff';
+      }
+      const res = await fetch(`${apiUrl}/api/render`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.preview_png) {
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+      state.inkstitchResult = data;
+      state.showInkRender = true;
+      syncInkPreview();
+      if (data.stats?.stitches) q('#vsStatCount').textContent = Number(data.stats.stitches).toLocaleString();
+      if (data.stats?.width_mm && data.stats?.height_mm) {
+        q('#vsStatSize').textContent = `${data.stats.width_mm}×${data.stats.height_mm}mm`;
+      }
+      inkStatus.textContent = `INK/STITCH ✓`;
+      inkStatus.className = 'vs-ink-pill ok';
+      const warnNote = data.warnings?.length ? ` (${data.warnings[0]})` : '';
+      toast(`Ink/Stitch ${state.embroideryStyle === 'puff' ? '3D Puff' : 'Flat'} render ready · ${Number(data.stats?.stitches || 0).toLocaleString()} stitches${warnNote}`);
+    } catch (err) {
+      inkStatus.textContent = 'CLI ERROR';
+      inkStatus.className = 'vs-ink-pill err';
+      toast(`Ink/Stitch render failed: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ Ink/Stitch';
+    }
+  }
+  q('#vsInkRender').onclick = runInkstitchRender;
+
+  function downloadBase64(b64, filename, mime = 'application/octet-stream') {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    triggerDownload(new Blob([bytes], {type: mime}), filename);
+  }
+
+  function openWithTextSpec(spec, opts = {}) {
+    if (opts.slot) syncCapSlots(opts.slot);
+    if (opts.embroideryStyle || spec?.embroideryStyle) setEmbroideryStyle(opts.embroideryStyle || spec.embroideryStyle || 'puff');
+    const fMeta = findStudioFont(spec?.fontId || spec?.fontFamily);
+    pushHistory();
+    state.inkstitchResult = null;
+    state.showInkRender = false;
+    state.layers = [{
+      id: uid('text'),
+      name: spec?.text || 'Custom Name',
+      type: 'text',
+      text: spec?.text || 'RUKY',
+      fontId: fMeta.id,
+      fontFamily: fMeta.family,
+      fontWeight: spec?.fontWeight || fMeta.defaultWeight,
+      thicknessBoostMm: Number(spec?.thicknessBoostMm ?? 0.3),
+      fontSize: Math.max(36, Math.min(96, Math.round(380 / Math.max(3.6, (spec?.text || 'RUKY').length * 0.65)))),
+      bold: (spec?.fontWeight || fMeta.defaultWeight) >= 600,
+      italic: false,
+      curve: Number(spec?.curve || 0),
+      cx: 256,
+      cy: 256,
+      x: 256,
+      y: 256,
+      fill: spec?.color || '#ffffff',
+      stroke: 'none',
+      strokeWidth: 0,
+      opacity: 1,
+      stitch: defaultStitch('satin', 90),
+    }];
+    state.selectedId = state.layers[0].id;
+    syncInkPreview();
+    renderAll();
+    toast(`Loaded "${spec?.text || 'Custom Name'}" (${fMeta.family.split(',')[0]}) in Embroidery Studio`);
+  }
+
   // Exports & Apply to 3D Cap
   q('#vsDlJson').onclick = () => {
     const json = serializeVectorProject(state.layers, state.hoopMm);
@@ -1784,15 +2031,25 @@ export function mountVectorStudio(container, callbacks = {}) {
     toast('Saved Vector & Stitch project (.json)');
   };
   q('#vsDlSvg').onclick = () => {
+    if (state.inkstitchResult?.files?.svg) {
+      downloadBase64(state.inkstitchResult.files.svg, `cap-studio-inkstitch-${state.hoopMm}mm.svg`, 'image/svg+xml');
+      toast('Downloaded Ink/Stitch production .SVG');
+      return;
+    }
     const svgStr = buildStandaloneSvg(state.layers, CANVAS_W, CANVAS_H);
     triggerDownload(new Blob([svgStr], {type: 'image/svg+xml'}), 'cap-studio-vector.svg');
     toast('Downloaded editable .SVG');
   };
   q('#vsDlMach').onclick = () => {
     const fmt = q('#vsMachFmt').value || 'dst';
+    if (state.inkstitchResult?.files?.[fmt]) {
+      downloadBase64(state.inkstitchResult.files[fmt], `cap-studio-inkstitch-${state.hoopMm}mm.${fmt}`);
+      toast(`Downloaded real Ink/Stitch .${fmt.toUpperCase()} (${Number(state.inkstitchResult.stats?.stitches || 0).toLocaleString()} stitches)`);
+      return;
+    }
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
-    if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first'); return; }
+    if (!plan.totalStitches) { toast('Enable a stitch pattern on at least one layer first (or click ⚡ Ink/Stitch)'); return; }
     const exporters = {
       dst: {fn: () => exportDST(plan, {label: 'CAP STUDIO', pxPerMm}), name: 'Tajima .DST'},
       pes: {fn: () => exportPES(plan, {label: 'CAP STUDIO', pxPerMm}), name: 'Brother .PES'},
@@ -1806,8 +2063,12 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsWorksheet').onclick = async () => {
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
-    const previewUrl = await renderToPngDataUrl(768, true);
-    const wMm = plan.boundsMm?.width || 0, hMm = plan.boundsMm?.height || 0;
+    const previewUrl = (state.inkstitchResult?.preview_png && state.showInkRender)
+      ? state.inkstitchResult.preview_png
+      : await renderToPngDataUrl(768, true);
+    const wMm = state.inkstitchResult?.stats?.width_mm || plan.boundsMm?.width || 0;
+    const hMm = state.inkstitchResult?.stats?.height_mm || plan.boundsMm?.height || 0;
+    const totalStitches = state.inkstitchResult?.stats?.stitches || plan.totalStitches;
     const rows = plan.blocks.map((b, idx) => {
       const ti = matchThreadInfo(b.color);
       return `<tr><td>${idx + 1}</td><td><span class="sw" style="background:${escXml(b.color)}"></span>${escXml(ti.brand)} ${escXml(ti.code)} · ${escXml(ti.name)}</td><td>${escXml(b.mode)}</td><td>${b.stitchCount.toLocaleString()}</td></tr>`;
@@ -1824,12 +2085,12 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #999;margin-right:7px;vertical-align:-2px}
 @media print{.noprint{display:none}}</style></head><body>
 <div style="display:flex;justify-content:space-between;align-items:center">
-  <div><h1>CAP STUDIO · PRODUCTION WORKSHEET</h1><p class="sub">Hoop Calibration: ${state.hoopMm} mm · Generated ${new Date().toLocaleDateString()}</p></div>
+  <div><h1>CAP STUDIO · PRODUCTION WORKSHEET</h1><p class="sub">Hoop Calibration: ${state.hoopMm} mm · ${state.inkstitchResult ? 'Verified via cli-anything-inkstitch · ' : ''}Generated ${new Date().toLocaleDateString()}</p></div>
   <button class="noprint" onclick="window.print()" style="padding:8px 14px;font-weight:600;cursor:pointer">Print / Save PDF</button>
 </div>
 <div class="kpis">
-  <div class="kpi"><small>Dimensions</small><b>${wMm.toFixed(1)} × ${hMm.toFixed(1)} mm</b><div style="font-size:11px;color:#666">${(wMm / 25.4).toFixed(2)} × ${(hMm / 25.4).toFixed(2)} in</div></div>
-  <div class="kpi"><small>Stitch Count</small><b>${plan.totalStitches.toLocaleString()}</b></div>
+  <div class="kpi"><small>Dimensions</small><b>${Number(wMm).toFixed(1)} × ${Number(hMm).toFixed(1)} mm</b><div style="font-size:11px;color:#666">${(wMm / 25.4).toFixed(2)} × ${(hMm / 25.4).toFixed(2)} in</div></div>
+  <div class="kpi"><small>Stitch Count</small><b>${Number(totalStitches).toLocaleString()}</b></div>
   <div class="kpi"><small>Colors · Trims</small><b>${plan.blocks.length} · ${plan.trims || 0}</b></div>
   <div class="kpi"><small>Est. Sew Time</small><b>${plan.estMinutes} min</b><div style="font-size:11px;color:#666">@ 750 SPM</div></div>
 </div>
@@ -1843,18 +2104,40 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     toast('Opened Production Worksheet');
   };
   q('#vsDlPng').onclick = async () => {
-    const url = await renderToPngDataUrl(2048, state.viewMode !== 'vector');
+    const url = (state.inkstitchResult?.preview_png && state.showInkRender)
+      ? state.inkstitchResult.preview_png
+      : await renderToPngDataUrl(2048, state.viewMode !== 'vector');
     const a = document.createElement('a'); a.href = url; a.download = 'cap-studio-patch.png'; a.click();
-    toast('Downloaded 2048px PNG');
+    toast('Downloaded patch PNG');
   };
   q('#vsSlotSel').onchange = e => { syncCapSlots(e.target.value); };
   q('#vsApplyCap').onclick = async () => {
-    const url = await renderToPngDataUrl(1024, state.viewMode !== 'vector');
+    const useInk = Boolean(state.inkstitchResult?.preview_png);
+    const url = useInk
+      ? state.inkstitchResult.preview_png
+      : await renderToPngDataUrl(1024, state.viewMode !== 'vector');
+    const textLayer = state.layers.find(l => l.visible !== false && l.type === 'text');
+    const textSpec = textLayer ? {
+      text: textLayer.text,
+      fontId: findStudioFont(textLayer.fontId || textLayer.fontFamily).id,
+      fontFamily: textLayer.fontFamily,
+      fontWeight: textLayer.fontWeight || 700,
+      thicknessBoostMm: Number(textLayer.thicknessBoostMm ?? 0.3),
+      curve: Number(textLayer.curve || 0),
+      color: textLayer.fill || '#ffffff',
+      embroideryStyle: state.embroideryStyle,
+    } : null;
     callbacks.onApplyToCap?.(
       url,
       state.applySlot,
-      state.sourceImage?.name ? `Vector: ${state.sourceImage.name}` : 'Vector Patch',
-      {embroideryStyle: state.embroideryStyle},
+      textLayer ? `"${textLayer.text}"` : (state.sourceImage?.name ? `Embroidered: ${state.sourceImage.name}` : 'Embroidered Patch'),
+      {
+        embroideryStyle: state.embroideryStyle,
+        inkstitchVerified: useInk,
+        inkstitchStats: useInk ? state.inkstitchResult.stats : null,
+        inkstitchFiles: useInk ? state.inkstitchResult.files : null,
+        textSpec,
+      },
     );
   };
 
@@ -1905,10 +2188,14 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
   renderAll();
   return {
     openWithImageUrl: (url, name, opts = {}) => {
+      state.inkstitchResult = null;
+      state.showInkRender = false;
+      syncInkPreview();
       if (opts.slot) syncCapSlots(opts.slot);
       if (opts.embroideryStyle) setEmbroideryStyle(opts.embroideryStyle);
       return loadImageUrlForTrace(url, name);
     },
+    openWithTextSpec,
     syncCapSlots,
     refresh: renderAll,
   };

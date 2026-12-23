@@ -395,8 +395,25 @@ test('Embroidery Studio receives quick-recoloured patch pixels and exposes Front
   assert.ok(studioSrc.includes('syncCapSlots'), 'Embroidery Studio should sync slot indicators and target slot');
 });
 
+test('3D caps default to physical raised 3D Puff shells, support Custom Name variable-thickness fonts, and wire hosted Ink/Stitch CLI API', () => {
+  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
+  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+  const landingSrc = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
+  const apiMain = readFileSync(new URL('../services/inkstitch-api/app/main.py', import.meta.url), 'utf8');
+  const apiEngine = readFileSync(new URL('../services/inkstitch-api/app/engine.py', import.meta.url), 'utf8');
 
+  // Physical 3D Puff default & multi-shell extrusion
+  assert.ok(editorSrc.includes("const isPuff = picks[slot]?.embroideryStyle !== 'flat'"), 'Custom Studio patches default to 3D Puff');
+  assert.ok(editorSrc.includes('function liftDecalGeo(') && editorSrc.includes('dm.userData.exportBase = true'), 'Custom Studio builds physical raised 3D Puff shells while preserving single exportBase for lossless GLB');
+  assert.ok(landingSrc.includes('function liftHeroDecal(') && landingSrc.includes('wallSteps'), 'Homepage hero 3D cap renders physical raised 3D Puff shells');
+  assert.ok(studioSrc.includes("embroideryStyle: 'puff'"), 'Embroidery Studio defaults to 3D Puff');
 
+  // Custom Name / Monogram builder + variable-thickness fonts
+  assert.ok(editorSrc.includes('id="nameBuilder"') && editorSrc.includes('id="nameWeight"') && editorSrc.includes('id="nameBoost"'), 'Patch Studio exposes Custom Name, variable Thickness, and Boldness controls');
+  assert.ok(studioSrc.includes('id="vsFontWeight"') && studioSrc.includes('id="vsFontBoost"') && studioSrc.includes('openWithTextSpec'), 'Embroidery Studio exposes variable font weight, thickness boost, and openWithTextSpec');
 
-
-
+  // Hosted Ink/Stitch CLI integration
+  assert.ok(studioSrc.includes('id="vsInkRender"') && studioSrc.includes('/api/render') && studioSrc.includes('inkstitchVerified'), 'Embroidery Studio wires hosted Ink/Stitch CLI render & apply handoff');
+  assert.ok(editorSrc.includes('data-ink-dl=') && editorSrc.includes('INK/STITCH RENDER'), 'Custom Studio slot cards surface Ink/Stitch Verified production stitch downloads');
+  assert.ok(apiMain.includes('/api/render') && apiEngine.includes('cli-anything-inkstitch') && apiEngine.includes('tools", "puff"'), 'Hosted Ink/Stitch API wraps cli-anything-inkstitch with 3D puff support');
+});
