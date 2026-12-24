@@ -498,6 +498,22 @@ output{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(
 .ex-action-txt small{font-size:11.5px;font-weight:400;opacity:.82;line-height:1.2}
 .ex-tag{font:700 11px/1 var(--font-mono);padding:5px 8px;border-radius:var(--r-xs);background:var(--ink);color:#FFFFFF}
 .ex-action.pri .ex-tag{background:rgba(17,19,21,.22);color:#FFFFFF}
+.ex-patch-card{margin-top:14px;padding:12px;border-radius:var(--r-sm);border:1.5px solid var(--ink);background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.ex-patch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ex-patch-head h3{margin:0;font:800 12px/1.1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.ex-patch-badge{font:700 10px/1 var(--font-mono);padding:3px 7px;border-radius:3px;background:var(--ink);color:#FFFFFF;letter-spacing:.04em}
+.ex-patch-badge.ink{background:#0E7490;color:#FFFFFF}
+.ex-patch-controls{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:6px;align-items:center}
+.ex-patch-controls select,.ex-patch-controls input{height:32px;font-size:12px;padding:0 8px}
+.ex-mach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ex-mach-btn{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;min-height:40px;border-radius:var(--r-xs);border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.ex-mach-btn:hover{border-color:var(--acc);color:var(--acc)}
+.ex-mach-btn.pri{background:var(--acc);border-color:var(--acc);color:#FFFFFF}
+.ex-mach-btn.pri:hover{background:#E04B00;border-color:#E04B00;color:#FFFFFF}
+.ex-mach-btn b{font:700 12px/1 var(--font-mono)}
+.ex-mach-btn small{font:500 10px/1 var(--font-sans);opacity:.82}
+.ex-mach-btn[disabled]{opacity:.55;cursor:wait}
+.ex-patch-note{margin:0;font:500 11px/1.35 var(--font-sans);color:var(--mute)}
 details.embed-det{margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 12px;background:var(--surface-2)}
 details.embed-det summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ink);list-style:none}
 details.embed-det summary::-webkit-details-marker{display:none}
@@ -1468,6 +1484,29 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
               <span class="ex-action-txt"><b>Copy Landing Showcase Entry</b><small>Ready-to-paste JSON for data/showcase.json</small></span>
               <span class="ex-tag">.JSON</span>
             </button>
+          </div>
+          <div class="ex-patch-card" id="exPatchSection" aria-label="Embroidery machine stitch export">
+            <div class="ex-patch-head">
+              <h3>Embroidery Machine Files</h3>
+              <span class="ex-patch-badge" id="exPatchBadge">NO PATCHES</span>
+            </div>
+            <div id="exPatchEmpty">
+              <p class="ex-patch-note">Place a team logo, upload, or Custom Name on the cap to download ready-to-stitch <b>.DST</b>, <b>.PES</b>, <b>.EXP</b>, or <b>.JEF</b> files directly.</p>
+              <button type="button" id="exOpenPatches" style="width:100%;margin-top:8px">Open Patch Studio →</button>
+            </div>
+            <div id="exPatchReady" hidden>
+              <div class="ex-patch-controls">
+                <select id="exPatchSlot" aria-label="Placed patch to export"></select>
+                <input type="number" id="exPatchMm" min="35" max="120" step="1" value="70" title="Physical stitch width in millimeters" aria-label="Stitch width in mm">
+              </div>
+              <div class="ex-mach-grid" id="exMachGrid">
+                <button type="button" class="ex-mach-btn pri" data-ex-mach="dst"><b>.DST</b><small>Tajima</small></button>
+                <button type="button" class="ex-mach-btn" data-ex-mach="pes"><b>.PES</b><small>Brother</small></button>
+                <button type="button" class="ex-mach-btn" data-ex-mach="exp"><b>.EXP</b><small>Melco</small></button>
+                <button type="button" class="ex-mach-btn" data-ex-mach="jef"><b>.JEF</b><small>Janome</small></button>
+              </div>
+              <p class="ex-patch-note" id="exPatchNote">100% client-side digitizing (width in mm). Uses exact Ink/Stitch bytes automatically when rendered.</p>
+            </div>
           </div>
           <details class="embed-det">
             <summary>Embed iframe snippet</summary>
@@ -2687,6 +2726,7 @@ function setTab(name){
   $('navProjects').classList.remove('on');
   syncInspectorHeader();
   if (name === 'logos' && cap) openBrowser(lb.slot || 'front');
+  if (name === 'export' && typeof renderExportPatchBox === 'function') renderExportPatchBox();
 }
 let vectorApi = null;
 function closeVector(){
@@ -3787,6 +3827,7 @@ function renderSlots(){
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
   syncInspectorHeader();
+  if (typeof renderExportPatchBox === 'function') renderExportPatchBox();
 }
 function syncSlotControls(slot){
   const el = document.querySelector(`.slot[data-slot="${slot}"]`); if (!el || !picks[slot]) return;
@@ -4716,6 +4757,156 @@ $('exHtml').onclick = async () => {
   } catch (e){ toast('Export failed: ' + e.message); }
 };
 $('copyEmbed').onclick = async () => { try { await navigator.clipboard.writeText($('embed').textContent); toast('Embed code copied'); } catch { toast('Select the code below and copy it'); } };
+
+// ---- Direct one-click Embroidery Machine Export (.DST / .PES / .EXP / .JEF) inside Export tab ----
+const SLOT_DEFAULT_MM = {front: 70, side: 50, back: 55};
+const defaultPatchMm = slot => Math.max(35, Math.min(120, Math.round((SLOT_DEFAULT_MM[slot] || 70) * (scale[slot] || 1))));
+let patchExportMods = null;
+function renderExportPatchBox(){
+  const badge = $('exPatchBadge'), empty = $('exPatchEmpty'), ready = $('exPatchReady'), sel = $('exPatchSlot'), mm = $('exPatchMm'), note = $('exPatchNote');
+  if (!badge || !sel) return;
+  const active = SLOTS.filter(s => !!picks[s]);
+  if (!active.length){
+    badge.textContent = 'NO PATCHES';
+    badge.classList.remove('ink');
+    empty.hidden = false;
+    ready.hidden = true;
+    return;
+  }
+  empty.hidden = true;
+  ready.hidden = false;
+  const prev = sel.value;
+  sel.innerHTML = active.map(s => {
+    const p = picks[s];
+    const tag = p.embroideryStyle === 'flat' ? 'Flat' : '3D Puff';
+    const name = (describe(p) || SLOT_TEXT[s].name).slice(0, 34);
+    return `<option value="${s}">${SLOT_TEXT[s].name.split(' ')[0]}: ${esc(name)} (${tag})</option>`;
+  }).join('');
+  const chosen = active.includes(prev) ? prev : active[0];
+  sel.value = chosen;
+  if (prev !== chosen && mm) mm.value = String(defaultPatchMm(chosen));
+  const cur = picks[chosen];
+  if (cur?.inkstitchVerified){
+    badge.textContent = `INK/STITCH · ${active.length} READY`;
+    badge.classList.add('ink');
+    if (note) note.textContent = `Using verified Ink/Stitch machine files${cur.inkstitchStats?.stitches ? ` (${Number(cur.inkstitchStats.stitches).toLocaleString()} stitches)` : ''}.`;
+  } else {
+    badge.textContent = `${active.length} PATCH${active.length > 1 ? 'ES' : ''} READY`;
+    badge.classList.remove('ink');
+    if (note) note.textContent = `100% client-side ${cur?.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${mm?.value || defaultPatchMm(chosen)}mm wide).`;
+  }
+}
+$('exOpenPatches')?.addEventListener('click', () => { if (cap) setTab('logos'); else toast('Load a cap first to add patches'); });
+$('exPatchSlot')?.addEventListener('change', () => {
+  const s = $('exPatchSlot').value;
+  if ($('exPatchMm')) $('exPatchMm').value = String(defaultPatchMm(s));
+  renderExportPatchBox();
+});
+$('exPatchMm')?.addEventListener('input', () => {
+  const s = $('exPatchSlot')?.value, cur = picks[s], note = $('exPatchNote');
+  if (cur && !cur.inkstitchVerified && note){
+    const w = Math.max(35, Math.min(120, +$('exPatchMm').value || defaultPatchMm(s)));
+    note.textContent = `100% client-side ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
+  }
+});
+async function exportCapPatchMachine(slot, fmt){
+  const pick = picks[slot];
+  if (!pick){ toast('Place a patch on the cap first'); return; }
+  const cleanFmt = ['dst', 'pes', 'exp', 'jef'].includes(fmt) ? fmt : 'dst';
+  const hoopMm = Math.max(35, Math.min(120, Math.round(+$('exPatchMm')?.value || defaultPatchMm(slot))));
+  const baseName = (describe(pick) || `${fileBase}-${slot}`).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '').slice(0, 44) || 'cap-patch';
+
+  // Fast path: if this patch was rendered via Ink/Stitch CLI, download the exact production file
+  if (pick.inkstitchFiles?.[cleanFmt]){
+    downloadBase64File(pick.inkstitchFiles[cleanFmt], `${baseName}-${slot}.${cleanFmt}`, 'application/octet-stream');
+    toast(`Exported Ink/Stitch .${cleanFmt.toUpperCase()}${pick.inkstitchStats?.stitches ? ` (${Number(pick.inkstitchStats.stitches).toLocaleString()} stitches)` : ''}`);
+    return;
+  }
+
+  toast(`Digitizing ${SLOT_TEXT[slot].name.toLowerCase()} to .${cleanFmt.toUpperCase()}…`);
+  if (!patchExportMods){
+    const [tracer, stitch] = await Promise.all([import('./vector/tracer.mjs'), import('./vector/stitch.mjs')]);
+    patchExportMods = {tracer, stitch};
+  }
+  const {tracer, stitch} = patchExportMods;
+  const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src).catch(() => null);
+  const srcUrl = getRecoloredLogoUrl(slot) || pick.src;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not read patch image')); img.src = srcUrl; });
+
+  const maxDim = 384;
+  const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+  const sc = Math.min(maxDim / Math.max(1, nw), maxDim / Math.max(1, nh), 1);
+  const cw = Math.max(16, Math.round(nw * sc)), ch = Math.max(16, Math.round(nh * sc));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d', {willReadFrequently: true});
+  if (entry?.alpha && !isRecolored(recolor[slot])){
+    const tmp = document.createElement('canvas'); tmp.width = entry.w; tmp.height = entry.h;
+    const tg = tmp.getContext('2d', {willReadFrequently: true});
+    const masked = new Uint8ClampedArray(entry.rgba);
+    for (let i = 0; i < entry.alpha.length; i++) masked[i * 4 + 3] = Math.min(masked[i * 4 + 3], entry.alpha[i]);
+    tg.putImageData(new ImageData(masked, entry.w, entry.h), 0, 0);
+    ctx.drawImage(tmp, 0, 0, cw, ch);
+  } else {
+    ctx.drawImage(img, 0, 0, cw, ch);
+  }
+  const imgData = ctx.getImageData(0, 0, cw, ch);
+
+  const ART = 512, pad = 28;
+  const fit = Math.min((ART - pad * 2) / cw, (ART - pad * 2) / ch);
+  const tw = Math.round(cw * fit), th = Math.round(ch * fit);
+  const ox = (ART - tw) * 0.5, oy = (ART - th) * 0.5;
+  const traced = tracer.traceImageData(imgData, {
+    colorCount: 6,
+    removeBg: true,
+    minArea: 24,
+    simplify: 1.35,
+    smoothing: 0.45,
+    targetWidth: tw,
+    targetHeight: th,
+  });
+  if (!traced.layers.length) throw new Error('No stitchable shapes detected in patch');
+
+  const isPuff = pick.embroideryStyle !== 'flat';
+  for (const l of traced.layers){
+    l.tx = ox;
+    l.ty = oy;
+    l.stitch = {
+      ...(l.stitch || {}),
+      mode: 'tatami_satin',
+      density: isPuff ? 5.5 : 4.4,
+      satinWidth: isPuff ? 3.4 : 2.6,
+      underlay: isPuff ? 'contour' : 'edge',
+      pullComp: isPuff ? 0.35 : 0.2,
+    };
+  }
+  const pxPerMm = ART / hoopMm;
+  const plan = stitch.buildStitchPlan(traced.layers, pxPerMm, {autoRoute: true, centerOutCap: true});
+  if (!plan.totalStitches) throw new Error('Could not generate stitches for this patch');
+
+  const label = baseName.toUpperCase().slice(0, 16);
+  const exporters = {
+    dst: {fn: () => stitch.exportDST(plan, {label, pxPerMm}), name: 'Tajima .DST'},
+    pes: {fn: () => stitch.exportPES(plan, {label, pxPerMm}), name: 'Brother .PES'},
+    exp: {fn: () => stitch.exportEXP(plan, {pxPerMm}), name: 'Melco .EXP'},
+    jef: {fn: () => stitch.exportJEF(plan, {pxPerMm}), name: 'Janome .JEF'},
+  };
+  const exp = exporters[cleanFmt];
+  saveFile(`${baseName}-${slot}-${hoopMm}mm.${cleanFmt}`, new Blob([exp.fn()], {type: 'application/octet-stream'}));
+  toast(`Exported ${hoopMm}mm ${exp.name} (${plan.totalStitches.toLocaleString()} stitches · ${isPuff ? '3D Puff' : 'Flat'})`);
+}
+$('exMachGrid')?.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-ex-mach]'); if (!btn) return;
+  const slot = $('exPatchSlot')?.value || SLOTS.find(s => picks[s]);
+  if (!slot) return toast('Place a patch on the cap first');
+  const fmt = btn.dataset.exMach;
+  btn.disabled = true;
+  try { await exportCapPatchMachine(slot, fmt); }
+  catch (err){ toast('Stitch export failed: ' + (err?.message || err)); }
+  finally { btn.disabled = false; }
+});
+renderExportPatchBox();
 
 // ---------- My Projects (IndexedDB with localStorage fallback + live 3D thumbnail capture) ----------
 // <my-projects> pure functions, no DOM: tests/projects.test.mjs runs this block in Node
