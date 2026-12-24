@@ -37,18 +37,23 @@ test('editor and viewer use on-demand WebGL rendering instead of an always-spinn
 
 test('editor includes Cap Studio shell, silhouette cards, icon part selector, 9 colourways, camo/hat patterns, and progressive disclosure', () => {
   for (const id of [
-    'topbar', 'rail', 'hud', 'hudSpin', 'hudWire', 'hudReset', 'hudFront', 'hudSide', 'hudBack', 'hudShot',
+    'topbar', 'rail', 'hud', 'hudSpin', 'hudReset', 'hudFront', 'hudSide', 'hudBack', 'hudShot',
     'btnUndo', 'btnRedo', 'btnViewerSettings', 'viewerSettingsPop', 'turntableDial',
     'capStyleCards', 'capPresets', 'cwRow', 'pSwatches', 'patCats', 'camoControls', 'camoPalettes', 'camoCustomCol',
     'toggleUploadTex', 'uploadTexWrap', 'toggleCustomGlb', 'customGlbWrap',
-    'lightRig', 'pExp', 'oExp', 'exPng', 'exGlb', 'exHtml',
+    'lightRig', 'pExp', 'oExp', 'exPng', 'exGlb', 'exHtml', 'exTechPack', 'exAllDst',
   ]) {
     assert.ok(editor.includes(`id="${id}"`), `missing #${id}`);
   }
-  // Removed clutter & per-part PBR sliders
-  for (const removed of ['id="pRough"', 'id="pMetal"', 'id="pFinishes"', 'id="pLabel"', 'id="addOpt"', 'data-pane="scene"']) {
+  // Removed clutter, wireframe jargon, & per-part PBR sliders
+  for (const removed of ['id="pRough"', 'id="pMetal"', 'id="pFinishes"', 'id="pLabel"', 'id="addOpt"', 'data-pane="scene"', 'id="hudWire"', 'function applyWireframe(']) {
     assert.ok(!editor.includes(removed), `should have removed ${removed}`);
   }
+  // 360° spin starts off by default until toggled on
+  assert.ok(editor.includes('controls.autoRotate = false;'), 'OrbitControls autoRotate defaults to false');
+  assert.ok(editor.includes('<input type="checkbox" id="auto">'), '#auto starts unchecked');
+  assert.ok(editor.includes('id="pillSpin" type="button" aria-pressed="false"'), '#pillSpin starts off');
+  assert.ok(editor.includes('id="hudSpin" title="Toggle 360° turntable (Space)" aria-pressed="false"'), '#hudSpin starts off');
   // 9 quick colourways
   for (const cw of ['varsity', 'offwhite_burgundy', 'olive_orange', 'vintage_navy', 'desert_teal', 'black_on_black', 'bred', 'twotone', 'white']) {
     assert.ok(editor.includes(`data-cw="${cw}"`), `missing colourway ${cw}`);
@@ -60,7 +65,6 @@ test('editor includes Cap Studio shell, silhouette cards, icon part selector, 9 
   assert.ok(editor.includes('const STOCK_FABRIC ='), 'defines universal stock fabric');
   assert.ok(editor.includes('function partIconSvg('), 'defines icon-based part selector');
   assert.ok(editor.includes('function doUndo(') && editor.includes('function doRedo('));
-  assert.ok(editor.includes('function applyWireframe('));
   assert.ok(editor.includes('const CAP_COLORWAYS ='));
   assert.ok(editor.includes('Logos: <a href="https://www.sportslogos.net/">SportsLogos.net</a>'), 'keeps SportsLogos.net credit');
 });

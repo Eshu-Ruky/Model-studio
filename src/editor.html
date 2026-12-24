@@ -928,6 +928,14 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
 .name-pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:3px;font:700 9.5px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
 .name-pill.puff{background:var(--acc-soft);color:var(--acc);border:1px solid rgba(255,85,0,.28)}
 .name-pill.var{background:rgba(6,182,212,.12);color:#0E7490;border:1px solid rgba(6,182,212,.3)}
+.name-presets{display:flex;flex-wrap:wrap;gap:4px}
+.name-presets button{min-height:24px;height:24px;padding:0 7px;font:600 10px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.03em;border-radius:3px;border:1px solid var(--line);background:var(--surface);color:var(--mute)}
+.name-presets button:hover{border-color:var(--acc);color:var(--acc)}
+.name-outline-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--mute)}
+.name-outline-row label.ck{margin:0;gap:5px;font-size:11.5px}
+.name-outline-row .ol-pick{display:flex;align-items:center;gap:4px}
+.name-outline-row input[type="text"]{width:66px;height:26px;font-size:11px;padding:0 6px}
+.name-outline-row input[type="color"]{width:26px;height:26px;padding:1px}
 .ink-slot-badge{
   margin-top:6px;padding:6px 8px;border-radius:5px;
   background:rgba(6,182,212,.09);border:1px solid rgba(6,182,212,.38);
@@ -1097,7 +1105,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
       <span id="stageFabricTag">Navy Wool / Green Undervisor</span>
     </div>
 
-    <button class="stage-pill" id="pillSpin" type="button" aria-pressed="true" title="Toggle 360° turntable spin">
+    <button class="stage-pill" id="pillSpin" type="button" aria-pressed="false" title="Toggle 360° turntable spin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
       <span>360° Spin</span>
     </button>
@@ -1105,13 +1113,9 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
     <div id="hudWrap">
       <div id="hint" role="status">Loading Cap Studio…</div>
       <div id="hud" role="toolbar" aria-label="Viewport controls">
-        <button class="hud-btn on" id="hudSpin" title="Toggle 360° turntable (Space)" aria-pressed="true">
+        <button class="hud-btn" id="hudSpin" title="Toggle 360° turntable (Space)" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           <span>Turntable</span>
-        </button>
-        <button class="hud-btn" id="hudWire" title="Toggle wireframe mesh inspection (W)" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
-          <span>Wire</span>
         </button>
         <button class="hud-btn" id="hudReset" title="Reset camera view (R)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -1148,7 +1152,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
       </div>
       <div class="pop-sec">
         <span class="pop-lbl">Turntable &amp; Backdrop</span>
-        <label class="ck"><input type="checkbox" id="auto" checked> <span>Auto-rotate 360°</span></label>
+        <label class="ck"><input type="checkbox" id="auto"> <span>Auto-rotate 360°</span></label>
         <label class="f"><span>Speed</span><input type="range" id="speed" min="0.5" max="10" step="0.5" value="2"><output id="oSpeed">2</output></label>
         <label class="f"><span>Backdrop</span><input type="text" id="bgHex" value="#f4f6f9" maxlength="7"><input type="color" id="bg" value="#f4f6f9"></label>
         <div class="bg-presets" role="group" aria-label="Backdrop presets">
@@ -1505,6 +1509,10 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <button type="button" class="ex-mach-btn" data-ex-mach="exp"><b>.EXP</b><small>Melco</small></button>
                 <button type="button" class="ex-mach-btn" data-ex-mach="jef"><b>.JEF</b><small>Janome</small></button>
               </div>
+              <div class="export-stack" id="exBatchRow" style="gap:6px">
+                <button type="button" class="ex-mach-btn" id="exAllDst" hidden><b>Export All Slots (.DST)</b><small>Every placed patch</small></button>
+                <button type="button" class="ex-mach-btn" id="exTechPack"><b>Production Tech-Pack</b><small>Spec Sheet .HTML</small></button>
+              </div>
               <p class="ex-patch-note" id="exPatchNote">100% client-side digitizing (width in mm). Uses exact Ink/Stitch bytes automatically when rendered.</p>
             </div>
           </div>
@@ -1605,6 +1613,11 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <span id="namePreviewText">RUKY</span>
               </div>
               <input type="text" id="nameText" value="RUKY" maxlength="28" placeholder="Enter your name or initials…" aria-label="Custom embroidered text">
+              <div class="name-presets" id="namePresets" role="group" aria-label="Quick lettering presets">
+                <button type="button" data-np="varsity">Varsity Front</button>
+                <button type="button" data-np="back-arch">Back Arch</button>
+                <button type="button" data-np="side-script">Side Script</button>
+              </div>
               <div class="name-grid-2">
                 <select id="nameSlot" aria-label="Target cap slot">
                   <option value="front">Front Crown</option>
@@ -1622,6 +1635,10 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
               <label class="f"><span>Boldness</span><input type="range" id="nameBoost" min="0" max="1.4" step="0.1" value="0.3"><output id="oNameBoost">+0.3mm</output></label>
               <label class="f"><span>Curve Arch</span><input type="range" id="nameCurve" min="-100" max="100" step="5" value="0"><output id="oNameCurve">0%</output></label>
               <label class="f"><span>Thread</span><input type="text" id="nameHex" maxlength="7" value="#FFFFFF"><input type="color" id="nameColor" value="#ffffff"></label>
+              <div class="name-outline-row">
+                <label class="ck"><input type="checkbox" id="nameOutlineOn"> <span>Border Thread</span></label>
+                <span class="ol-pick" id="nameOutlinePick" hidden><input type="text" id="nameOutlineHex" maxlength="7" value="#FF5500" aria-label="Border thread hex"><input type="color" id="nameOutlineColor" value="#ff5500" aria-label="Border thread colour"></span>
+              </div>
               <div class="name-actions">
                 <button type="button" class="pri" id="btnApplyName">Apply to Cap</button>
                 <button type="button" id="btnEditNameEmb">Ink/Stitch Edit →</button>
@@ -2029,7 +2046,7 @@ function applyRig(name){
 }
 const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
 const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.6; controls.enablePan = false;
+controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.6; controls.enablePan = false;
 const dialDot = $('dialDot'), dialDeg = $('dialDeg');
 function updateTurntableDial(){
   if (!dialDot || !dialDeg) return;
@@ -2381,7 +2398,6 @@ function setSplitByObject(on){
     for (const {mesh:o} of entries) if (o.userData._origMat) o.material = o.userData._origMat;
   }
   rebuildPartsAndGroups();
-  applyWireframe(wireOn);
   resetHistory();
   select(shown()[0]);
   refreshUI();
@@ -2420,7 +2436,6 @@ function setModel(obj, name){
   camera.position.set(1.38, h * 0.78, 4.12);
   controls.update();
   $('modelName').textContent = name; $('hint').textContent = 'Click a part to select it · drag to rotate · scroll to zoom';
-  applyWireframe(false);
   logosForModel(baked);
   resetHistory();
   select(shown()[0]);
@@ -2559,7 +2574,6 @@ addEventListener('keydown', e => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey || !$('lb').hidden) return;
   if (e.code === 'Space' && tag !== 'BUTTON'){ e.preventDefault(); $('hudSpin').click(); }
-  else if (k === 'w'){ e.preventDefault(); $('hudWire').click(); }
   else if (k === 'r'){ e.preventDefault(); $('hudReset').click(); }
   else if (k === '1') setTab('design');
   else if (k === '2') setTab('logos');
@@ -2626,16 +2640,6 @@ $('cwRow').onclick = e => {
   activeCamoKind = null;
   refreshUI(); toast(cw.name + ' colourway applied');
 };
-
-// ---------- wireframe mesh overlay ----------
-let wireOn = false;
-function applyWireframe(on){
-  wireOn = !!on;
-  if (root) root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if ('wireframe' in m) m.wireframe = wireOn; }); });
-  $('hudWire').classList.toggle('on', wireOn);
-  $('hudWire').setAttribute('aria-pressed', String(wireOn));
-  requestRender();
-}
 
 // ---------- 3D Viewer Settings popover & progressive disclosure ----------
 function setViewerSettings(open){
@@ -2838,13 +2842,7 @@ $('workflowBar').onclick = e => {
     $('edit')?.scrollIntoView({behavior:'smooth', block:'nearest'});
   }
 };
-$('hudSpin').onclick = $('pillSpin').onclick = () => { $('auto').checked = !$('auto').checked; syncScene(); };
-$('psSpinBtn').onclick = () => {
-  controls.autoRotate = !controls.autoRotate;
-  $('psSpinBtn').setAttribute('aria-pressed', String(controls.autoRotate));
-  requestRender();
-};
-$('hudWire').onclick = () => applyWireframe(!wireOn);
+$('hudSpin').onclick = $('pillSpin').onclick = $('psSpinBtn').onclick = () => { $('auto').checked = !$('auto').checked; syncScene(); };
 $('hudReset').onclick = () => { faceRun++; controls.target.set(0, modelH * 0.46, 0); camera.position.set(1.38, modelH * 0.78, 4.12); controls.update(); requestRender(); };
 $('hudFront').onclick = () => faceSlot('front');
 $('hudSide').onclick = () => faceSlot('side');
@@ -3963,6 +3961,9 @@ function initNameBuilder(){
     const boost = +$('nameBoost').value;
     const curve = +$('nameCurve').value;
     const col = $('nameColor').value;
+    const olOn = !!$('nameOutlineOn')?.checked;
+    const olCol = $('nameOutlineColor')?.value || '#ff5500';
+    if ($('nameOutlinePick')) $('nameOutlinePick').hidden = !olOn;
     $('oNameWeight').textContent = f.variable ? String(w) : 'Fixed';
     $('oNameBoost').textContent = boost > 0 ? `+${boost.toFixed(1)}mm` : '0mm';
     $('oNameCurve').textContent = `${curve}%`;
@@ -3972,7 +3973,10 @@ function initNameBuilder(){
     sp.style.fontWeight = String(w);
     sp.style.color = col;
     sp.style.fontSize = `${Math.max(18, Math.min(34, Math.round(230 / Math.max(4, txt.length))))}px`;
-    sp.style.webkitTextStroke = boost > 0 ? `${(boost * 1.1).toFixed(2)}px ${col}` : '0px transparent';
+    sp.style.webkitTextStroke = olOn
+      ? `${(1.6 + boost * 0.8).toFixed(2)}px ${olCol}`
+      : (boost > 0 ? `${(boost * 1.1).toFixed(2)}px ${col}` : '0px transparent');
+    sp.style.paintOrder = 'stroke fill';
     sp.style.textShadow = $('nameStyle').value === 'puff' ? '0 3px 6px rgba(0,0,0,.55)' : '0 1px 2px rgba(0,0,0,.35)';
     const box = $('namePreviewBox');
     const rgb = hexToRgb(col) || {r:255,g:255,b:255};
@@ -3989,6 +3993,7 @@ function initNameBuilder(){
       thicknessBoostMm: +$('nameBoost').value,
       curve: +$('nameCurve').value,
       color: $('nameColor').value.toLowerCase(),
+      outlineColor: $('nameOutlineOn')?.checked ? $('nameOutlineColor').value.toLowerCase() : null,
       embroideryStyle: $('nameStyle').value === 'flat' ? 'flat' : 'puff',
     };
   };
@@ -4000,16 +4005,16 @@ function initNameBuilder(){
     g.clearRect(0, 0, W, H);
     const basePx = Math.max(64, Math.min(200, Math.round(840 / Math.max(3.6, spec.text.length * 0.68))));
     g.font = `${spec.fontWeight} ${basePx}px "${spec.fontFamily}",sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineCap = 'round';
     const boostPx = Math.max(0, spec.thicknessBoostMm * 10);
-    const drawTextPass = (fill, strokeW, offsetY = 0) => {
-      g.fillStyle = fill; g.strokeStyle = fill; g.lineWidth = strokeW;
+    const drawTextPass = (fill, strokeCol, strokeW, offsetY = 0, strokeOnly = false) => {
+      g.fillStyle = fill; g.strokeStyle = strokeCol; g.lineWidth = strokeW;
       if (Math.abs(spec.curve) < 4){
         if (strokeW > 0.2) g.strokeText(spec.text, W / 2, H / 2 + offsetY);
-        g.fillText(spec.text, W / 2, H / 2 + offsetY);
+        if (!strokeOnly) g.fillText(spec.text, W / 2, H / 2 + offsetY);
       } else {
         const chars = [...spec.text];
-        const widths = chars.map(ch => Math.max(10, g.measureText(ch).width + boostPx * 0.25));
+        const widths = chars.map(ch => Math.max(10, g.measureText(ch).width + boostPx * 0.25 + (spec.outlineColor ? 6 : 0)));
         const totalW = widths.reduce((a, b) => a + b, 0);
         const radius = Math.max(260, (totalW * 1.15) / (Math.abs(spec.curve) / 100 * 1.35));
         const dir = spec.curve > 0 ? 1 : -1;
@@ -4022,14 +4027,19 @@ function initNameBuilder(){
           g.rotate(ang);
           g.translate(0, -dir * radius);
           if (strokeW > 0.2) g.strokeText(chars[i], 0, 0);
-          g.fillText(chars[i], 0, 0);
+          if (!strokeOnly) g.fillText(chars[i], 0, 0);
           g.restore();
           xCursor += widths[i];
         }
       }
     };
-    // Subtle satin thread texture pattern inside the lettering
-    drawTextPass(spec.color, boostPx);
+    // Optional contrasting 2-colour Varsity / satin border thread behind the main lettering
+    if (spec.outlineColor){
+      const borderW = boostPx + Math.max(12, Math.round(basePx * 0.14));
+      drawTextPass(spec.outlineColor, spec.outlineColor, borderW, 0, true);
+    }
+    // Primary thread body + subtle satin stitch texture overlay
+    drawTextPass(spec.color, spec.color, boostPx);
     g.globalCompositeOperation = 'source-atop';
     g.strokeStyle = 'rgba(255,255,255,0.16)';
     g.lineWidth = 2;
@@ -4045,10 +4055,32 @@ function initNameBuilder(){
     return c.toDataURL('image/png');
   };
 
+  const NAME_PRESETS = {
+    'varsity':     {slot:'front', style:'puff', font:'alfa-slab-one', weight:400, boost:0.4, curve:0,  outline:true,  olHex:'#FF5500'},
+    'back-arch':   {slot:'back',  style:'flat', font:'oswald',        weight:700, boost:0.2, curve:35, outline:false, olHex:'#FF5500'},
+    'side-script': {slot:'side',  style:'flat', font:'dancing-script',weight:700, boost:0.3, curve:-10,outline:false, olHex:'#FF5500'},
+  };
+  $('namePresets')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-np]'); if (!b) return;
+    const p = NAME_PRESETS[b.dataset.np]; if (!p) return;
+    $('nameSlot').value = p.slot;
+    $('nameStyle').value = p.style;
+    sel.value = p.font;
+    $('nameWeight').value = String(p.weight);
+    $('nameBoost').value = String(p.boost);
+    $('nameCurve').value = String(p.curve);
+    if ($('nameOutlineOn')) $('nameOutlineOn').checked = p.outline;
+    if ($('nameOutlineColor')){ $('nameOutlineColor').value = p.olHex.toLowerCase(); $('nameOutlineHex').value = p.olHex.toUpperCase(); }
+    syncFontUI();
+  });
+
   sel.addEventListener('change', syncFontUI);
-  for (const id of ['nameText', 'nameWeight', 'nameBoost', 'nameCurve', 'nameStyle']) $(id)?.addEventListener('input', updateNamePreview);
+  for (const id of ['nameText', 'nameWeight', 'nameBoost', 'nameCurve', 'nameStyle', 'nameOutlineOn']) $(id)?.addEventListener('input', updateNamePreview);
+  $('nameOutlineOn')?.addEventListener('change', updateNamePreview);
   $('nameColor')?.addEventListener('input', e => { $('nameHex').value = e.target.value.toUpperCase(); updateNamePreview(); });
   $('nameHex')?.addEventListener('input', e => { if (hexToRgb(e.target.value)){ $('nameColor').value = e.target.value.trim(); updateNamePreview(); } });
+  $('nameOutlineColor')?.addEventListener('input', e => { $('nameOutlineHex').value = e.target.value.toUpperCase(); updateNamePreview(); });
+  $('nameOutlineHex')?.addEventListener('input', e => { if (hexToRgb(e.target.value)){ $('nameOutlineColor').value = e.target.value.trim(); updateNamePreview(); } });
   $('btnApplyName')?.addEventListener('click', async () => {
     if (!cap){ toast('Load a cap first to apply custom lettering'); return; }
     const spec = currentTextSpec();
@@ -4062,7 +4094,8 @@ function initNameBuilder(){
       textSpec: spec,
     });
     lb.slot = slot;
-    toast(`Applied "${spec.text}" (${spec.embroideryStyle === 'puff' ? '3D Puff' : 'Flat'}) to ${slot} slot`);
+    if (slot === 'back') faceBack(); else faceSlot(slot);
+    toast(`Applied "${spec.text}" (${spec.embroideryStyle === 'puff' ? '3D Puff' : 'Flat'}${spec.outlineColor ? ' + Border' : ''}) to ${slot} slot`);
   });
   $('btnEditNameEmb')?.addEventListener('click', () => {
     const spec = currentTextSpec();
@@ -4786,6 +4819,11 @@ function renderExportPatchBox(){
   sel.value = chosen;
   if (prev !== chosen && mm) mm.value = String(defaultPatchMm(chosen));
   const cur = picks[chosen];
+  const allBtn = $('exAllDst'), tpBtn = $('exTechPack');
+  if (allBtn && tpBtn){
+    allBtn.hidden = active.length < 2;
+    tpBtn.style.gridColumn = active.length < 2 ? '1/-1' : '';
+  }
   if (cur?.inkstitchVerified){
     badge.textContent = `INK/STITCH · ${active.length} READY`;
     badge.classList.add('ink');
@@ -4809,11 +4847,18 @@ $('exPatchMm')?.addEventListener('input', () => {
     note.textContent = `100% client-side ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
   }
 });
-async function exportCapPatchMachine(slot, fmt){
+async function loadPatchExportMods(){
+  if (!patchExportMods){
+    const [tracer, stitch] = await Promise.all([import('./vector/tracer.mjs'), import('./vector/stitch.mjs')]);
+    patchExportMods = {tracer, stitch};
+  }
+  return patchExportMods;
+}
+async function exportCapPatchMachine(slot, fmt, overrideMm = null){
   const pick = picks[slot];
   if (!pick){ toast('Place a patch on the cap first'); return; }
   const cleanFmt = ['dst', 'pes', 'exp', 'jef'].includes(fmt) ? fmt : 'dst';
-  const hoopMm = Math.max(35, Math.min(120, Math.round(+$('exPatchMm')?.value || defaultPatchMm(slot))));
+  const hoopMm = Math.max(35, Math.min(120, Math.round(overrideMm || +$('exPatchMm')?.value || defaultPatchMm(slot))));
   const baseName = (describe(pick) || `${fileBase}-${slot}`).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '').slice(0, 44) || 'cap-patch';
 
   // Fast path: if this patch was rendered via Ink/Stitch CLI, download the exact production file
@@ -4824,11 +4869,7 @@ async function exportCapPatchMachine(slot, fmt){
   }
 
   toast(`Digitizing ${SLOT_TEXT[slot].name.toLowerCase()} to .${cleanFmt.toUpperCase()}…`);
-  if (!patchExportMods){
-    const [tracer, stitch] = await Promise.all([import('./vector/tracer.mjs'), import('./vector/stitch.mjs')]);
-    patchExportMods = {tracer, stitch};
-  }
-  const {tracer, stitch} = patchExportMods;
+  const {tracer, stitch} = await loadPatchExportMods();
   const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src).catch(() => null);
   const srcUrl = getRecoloredLogoUrl(slot) || pick.src;
   const img = new Image();
@@ -4896,6 +4937,41 @@ async function exportCapPatchMachine(slot, fmt){
   saveFile(`${baseName}-${slot}-${hoopMm}mm.${cleanFmt}`, new Blob([exp.fn()], {type: 'application/octet-stream'}));
   toast(`Exported ${hoopMm}mm ${exp.name} (${plan.totalStitches.toLocaleString()} stitches · ${isPuff ? '3D Puff' : 'Flat'})`);
 }
+async function exportProductionTechPack(){
+  const active = SLOTS.filter(s => !!picks[s]);
+  if (!active.length){ toast('Place at least one patch on the cap first'); return; }
+  toast('Building Production Tech-Pack…');
+  const {stitch} = await loadPatchExportMods();
+  const snap = captureThumbnail();
+  const capTitle = ($('title')?.value || (currentStyle === 'cap' ? 'Snapback Custom' : '59FIFTY Fitted')).trim();
+  const sil = currentStyle === 'cap' ? 'Snapback (5-Panel · Curved Visor)' : '59FIFTY Fitted (6-Panel · High Crown)';
+  const partRows = shown().filter(p => !/lining|sweatband/i.test(p.label)).map(p => {
+    const L = look(p.mat);
+    const name = colorNameFor(L.color, L.tex);
+    return `<tr><td><b>${esc(p.label)}</b></td><td><span class="sw" style="background:${esc(L.color)}"></span>${esc(name)}</td><td><code>${esc(L.color.toUpperCase())}</code></td></tr>`;
+  }).join('');
+
+  const patchCards = [];
+  for (const s of active){
+    const p = picks[s];
+    const entry = loadedLogoTex.get(p.src) || await loadLogoTex(p.src).catch(() => null);
+    const preview = getRecoloredLogoUrl(s) || p.src;
+    const isPuff = p.embroideryStyle !== 'flat';
+    const wMm = s === $('exPatchSlot')?.value ? Math.max(35, Math.min(120, +$('exPatchMm')?.value || defaultPatchMm(s))) : defaultPatchMm(s);
+    const rc = recolor[s];
+    const pal = (entry?.palette || []).map(c => {
+      const hex = rc?.mode === 'solid' ? rc.color : (rc?.mode === 'swap' && rc.swaps?.[c.hex] ? rc.swaps[c.hex] : c.hex);
+      const ti = stitch.matchThreadInfo ? stitch.matchThreadInfo(hex) : {brand:'Thread', code:'', name:hex};
+      return `<li><span class="sw" style="background:${esc(hex)}"></span><b>${esc(ti.brand)} ${esc(ti.code)}</b> ${esc(ti.name)} <code>${esc(hex.toUpperCase())}</code></li>`;
+    }).join('') || '<li>Original artwork thread palette</li>';
+    const stitches = p.inkstitchStats?.stitches || entry?.stitches || 12400;
+    patchCards.push(`<div class="pcard"><div class="pthumb"><img src="${esc(preview)}" alt="${esc(SLOT_TEXT[s].name)}"></div><div class="pinfo"><div class="ptop"><b>${esc(SLOT_TEXT[s].name)}</b><span class="tag">${isPuff ? '3D PUFF FOAM (3MM)' : 'FLAT SATIN'}</span>${p.inkstitchVerified ? '<span class="tag ink">INK/STITCH VERIFIED</span>' : ''}</div><p class="pname">${esc(describe(p) || p.label || 'Custom Patch')}</p><p class="pspec">Width: <b>${wMm} mm</b> · Scale: <b>${fmtPct(scale[s])}</b> · Offset: <b>X ${fmtOff(pos[s].x)} / Y ${fmtOff(pos[s].y)}</b> · Est. Stitches: <b>~${Number(stitches).toLocaleString()}</b></p><ul class="tlist">${pal}</ul></div></div>`);
+  }
+
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(capTitle)} — Cap Studio Production Tech-Pack</title><style>body{font:14px/1.45 "Inter",system-ui,sans-serif;color:#111315;background:#F4F6F9;margin:0;padding:28px}.sheet{max-width:860px;margin:0 auto;background:#fff;border:2px solid #111315;padding:28px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FF5500;padding-bottom:14px;margin-bottom:20px}h1{margin:0;font-size:24px;letter-spacing:-.02em}header small{font:700 11px/1 ui-monospace,monospace;color:#64748B;text-transform:uppercase}.grid{display:grid;grid-template-columns:280px 1fr;gap:20px;margin-bottom:22px}.hero{border:1px solid #CBD5E1;background:#F4F6F9;border-radius:6px;overflow:hidden;display:grid;place-items:center;padding:8px}.hero img{max-width:100%;height:auto;display:block}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #E2E8F0}th{font:700 11px/1 ui-monospace,monospace;text-transform:uppercase;color:#475569}.sw{display:inline-block;width:13px;height:13px;border-radius:2px;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;margin-right:6px}h2{font:800 13px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;color:#111315}.pcard{display:grid;grid-template-columns:120px 1fr;gap:14px;border:1.5px solid #111315;padding:12px;margin-bottom:12px;background:#F8FAFC}.pthumb{background:#E2E8F0;display:grid;place-items:center;padding:8px}.pthumb img{max-width:100%;max-height:104px;object-fit:contain}.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tag{font:700 10px/1 ui-monospace,monospace;padding:3px 6px;background:#FF5500;color:#fff}.tag.ink{background:#0E7490}.pname{margin:6px 0 4px;font-weight:600}.pspec{margin:0 0 8px;font-size:12px;color:#475569}.tlist{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}code{font-family:ui-monospace,monospace;font-size:11.5px;color:#334155}footer{margin-top:18px;padding-top:10px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;font:600 11px/1 ui-monospace,monospace;color:#64748B}@media print{body{background:#fff;padding:0}.sheet{border:0;padding:0}}</style></head><body><div class="sheet"><header><div><small>CAP STUDIO // PRODUCTION TECH-PACK</small><h1>${esc(capTitle)}</h1></div><small>${esc(sil)} · ${new Date().toISOString().slice(0, 10)}</small></header><div class="grid"><div class="hero">${snap ? `<img src="${snap}" alt="3D Cap Preview">` : '<span>3D Preview</span>'}</div><div><h2>Cap Fabric &amp; Colourway BOM</h2><table><thead><tr><th>Component</th><th>Fabric / Colour</th><th>Hex</th></tr></thead><tbody>${partRows}</tbody></table></div></div><h2>Embroidery Placement &amp; Thread Spec (${active.length} Slot${active.length > 1 ? 's' : ''})</h2>${patchCards.join('')}<footer><span>Generated by Cap Studio</span><span>Print or Save PDF for Embroidery Shop</span></footer></div></body></html>`;
+  saveFile(`${fileBase}-tech-pack.html`, new Blob([html], {type:'text/html'}));
+  toast(`Exported Production Tech-Pack (${active.length} patch${active.length > 1 ? 'es' : ''})`);
+}
 $('exMachGrid')?.addEventListener('click', async e => {
   const btn = e.target.closest('[data-ex-mach]'); if (!btn) return;
   const slot = $('exPatchSlot')?.value || SLOTS.find(s => picks[s]);
@@ -4904,6 +4980,25 @@ $('exMachGrid')?.addEventListener('click', async e => {
   btn.disabled = true;
   try { await exportCapPatchMachine(slot, fmt); }
   catch (err){ toast('Stitch export failed: ' + (err?.message || err)); }
+  finally { btn.disabled = false; }
+});
+$('exAllDst')?.addEventListener('click', async () => {
+  const active = SLOTS.filter(s => !!picks[s]);
+  if (!active.length) return toast('Place patches on the cap first');
+  const btn = $('exAllDst'); btn.disabled = true;
+  try {
+    for (const s of active){
+      await exportCapPatchMachine(s, 'dst', defaultPatchMm(s));
+      await new Promise(r => setTimeout(r, 180));
+    }
+    toast(`Exported all ${active.length} placed patches (.DST)`);
+  } catch (err){ toast('Batch export failed: ' + (err?.message || err)); }
+  finally { btn.disabled = false; }
+});
+$('exTechPack')?.addEventListener('click', async () => {
+  const btn = $('exTechPack'); btn.disabled = true;
+  try { await exportProductionTechPack(); }
+  catch (err){ toast('Tech-Pack failed: ' + (err?.message || err)); }
   finally { btn.disabled = false; }
 });
 renderExportPatchBox();

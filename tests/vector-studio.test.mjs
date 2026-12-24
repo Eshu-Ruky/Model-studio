@@ -408,13 +408,13 @@ test('3D caps default to physical raised 3D Puff shells, support Custom Name var
   assert.ok(landingSrc.includes('function liftHeroDecal(') && landingSrc.includes('new THREE.BufferGeometry().copy(baseGeo)') && !/=\s*baseGeo\.clone\s*\(/.test(landingSrc) && landingSrc.includes('wallSteps'), 'Homepage hero 3D cap lifts DecalGeometry via BufferGeometry.copy (never baseGeo.clone)');
   assert.ok(studioSrc.includes("embroideryStyle: 'puff'"), 'Embroidery Studio defaults to 3D Puff');
 
-  // Custom Name / Monogram builder + variable-thickness fonts
-  assert.ok(editorSrc.includes('id="nameBuilder"') && editorSrc.includes('id="nameWeight"') && editorSrc.includes('id="nameBoost"'), 'Patch Studio exposes Custom Name, variable Thickness, and Boldness controls');
+  // Custom Name / Monogram builder + variable-thickness fonts + border thread + quick presets
+  assert.ok(editorSrc.includes('id="nameBuilder"') && editorSrc.includes('id="nameWeight"') && editorSrc.includes('id="nameBoost"') && editorSrc.includes('id="nameOutlineOn"') && editorSrc.includes('id="namePresets"'), 'Patch Studio exposes Custom Name, variable Thickness, Boldness, Border Thread, and quick presets');
   assert.ok(studioSrc.includes('id="vsFontWeight"') && studioSrc.includes('id="vsFontBoost"') && studioSrc.includes('openWithTextSpec'), 'Embroidery Studio exposes variable font weight, thickness boost, and openWithTextSpec');
 
-  // Hosted Ink/Stitch CLI integration & direct Export panel machine files (.DST/.PES/.EXP/.JEF)
+  // Hosted Ink/Stitch CLI integration, direct Export panel machine files (.DST/.PES/.EXP/.JEF), batch export & Tech-Pack
   assert.ok(studioSrc.includes('id="vsInkRender"') && studioSrc.includes('/api/render') && studioSrc.includes('inkstitchVerified'), 'Embroidery Studio wires hosted Ink/Stitch CLI render & apply handoff');
   assert.ok(editorSrc.includes('data-ink-dl=') && editorSrc.includes('INK/STITCH RENDER'), 'Custom Studio slot cards surface Ink/Stitch Verified production stitch downloads');
-  assert.ok(editorSrc.includes('id="exPatchSection"') && editorSrc.includes('data-ex-mach="dst"') && editorSrc.includes('data-ex-mach="pes"') && editorSrc.includes('data-ex-mach="exp"') && editorSrc.includes('data-ex-mach="jef"') && editorSrc.includes('async function exportCapPatchMachine('), 'Main Export tab provides direct one-click .DST/.PES/.EXP/.JEF patch export');
+  assert.ok(editorSrc.includes('id="exPatchSection"') && editorSrc.includes('data-ex-mach="dst"') && editorSrc.includes('data-ex-mach="pes"') && editorSrc.includes('data-ex-mach="exp"') && editorSrc.includes('data-ex-mach="jef"') && editorSrc.includes('async function exportCapPatchMachine(') && editorSrc.includes('async function exportProductionTechPack('), 'Main Export tab provides direct .DST/.PES/.EXP/.JEF, batch All .DST, and Production Tech-Pack export');
   assert.ok(apiMain.includes('/api/render') && apiEngine.includes('cli-anything-inkstitch') && apiEngine.includes('tools", "puff"'), 'Hosted Ink/Stitch API wraps cli-anything-inkstitch with 3D puff support');
 });

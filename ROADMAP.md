@@ -4,11 +4,17 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
-- [ ] **360° spin off by default until selected**: Start the 3D cap stationary on load (`controls.autoRotate = false`, `#auto` unchecked, `#pillSpin` & `#hudSpin` `aria-pressed="false"`) and only spin when the user explicitly toggles **360° Spin** / **Turntable** on (`src/editor.html`).
-- [ ] **Remove wireframe mesh inspection**: Remove the `Wire` (`#hudWire`) wireframe overlay toggle and `W` hotkey from the 3D viewport HUD (`src/editor.html`) to keep the studio focused on hat makers rather than 3D-artist jargon (update `tests/studio-ui.test.mjs` accordingly).
+- [ ] **Deploy hosted Ink/Stitch CLI API to Google Cloud Run + custom domain**: Deploy `services/inkstitch-api/` to Google Cloud Run, configure custom domain, and set the live service URL as the default `DEFAULT_INKSTITCH_API` in `src/vector/studio.mjs` so `⚡ Ink/Stitch` works out-of-the-box for every visitor.
 
 ## Completed
 
-- [x] **Carry quick-recoloured patch colours into Embroidery Studio**: `getRecoloredLogoUrl(slot)` in `src/editor.html` now runs `recolorPixels(entry.rgba, entry.alpha, ...)`, applies `entry.alpha` transparency, paints onto a full-resolution offscreen `<canvas>` via `putImageData`, and passes the PNG data URL into Embroidery Studio.
-- [x] **Switch between placed patches inside Embroidery Studio**: Added a `Front | Side | Back` placed-patch switcher (`#vsCapSlots` with lime indicators for occupied cap slots) in the Embroidery Studio top bar (`src/vector/studio.mjs`), wired to `getCapSlotPatch(slot)` and `getCapSlotsStatus()` in `src/editor.html` so switching loads that slot's quick-recoloured patch, syncs `Flat / 3D Puff`, and targets the right `Apply to Cap` slot.
-- [x] **Replace unnecessary Step 4 ("Under-Visor Color") with "4. Save & Export"**: Updated `#workflowBar` in `src/editor.html` and `src/landing.html` so Step 4 routes directly to Save & Export.
+- [x] **360° spin off by default until selected**: Cap loads stationary (`controls.autoRotate = false`, `#auto` unchecked, `#pillSpin` / `#hudSpin` / `#psSpinBtn` `aria-pressed="false"`) and spins only when the user explicitly toggles **360° Spin** / **Turntable** (`src/editor.html`).
+- [x] **Remove wireframe mesh inspection**: Removed `#hudWire`, `applyWireframe`, and the `W` hotkey from `src/editor.html` and updated `tests/studio-ui.test.mjs`.
+- [x] **One-click Export tab machine files, batch All .DST & Production Tech-Pack**: Added `.DST`, `.PES`, `.EXP`, `.JEF` one-click downloads, multi-slot `All .DST` batch export, and printable standalone **Production Tech-Pack (.HTML)** (3D cap snapshot, fabric BOM, patch dimensions, stitch counts, Madeira thread table) inside the main Export panel (`src/editor.html`).
+- [x] **Custom Name / Monogram builder with variable-thickness fonts, 2-colour Border Thread & quick presets**: Added 11 curated OFL embroidery fonts, variable weight + stroke boldness sliders, curve arch, contrasting 2-colour satin Border Thread, and `Varsity Front` / `Back Arch` / `Side Script` quick presets (`src/editor.html` + `src/vector/studio.mjs`).
+- [x] **Physical raised 3D Puff relief on 3D cap models**: Defaulted patches to `3D Puff`, added multi-shell raised geometry (`liftDecalGeo` / `liftHeroDecal` using `new THREE.BufferGeometry().copy(baseGeo)`), grounded contact shadow, and silky satin normal shading (`src/editor.html` + `src/landing.html`).
+- [x] **Hosted `cli-anything-inkstitch` API service**: Built Cloud Run-ready FastAPI + Ink/Stitch v3.3.0 + `Eshu-Ruky/cli-anything-inkstitch` + `puff_relief.py` + `fontTools` variable-weight font instancer in `services/inkstitch-api/` and wired Embroidery Studio (`⚡ Ink/Stitch`).
+- [x] **DORFic × AWP Asiimov redesign & model-traced Concept 01 CAD icons**: Applied full DORFic × AWP Asiimov theme across homepage (`src/landing.html` with Z-stack View Transition), Custom Studio, Patch Studio, Embroidery Studio, My Projects, and 360° viewer, with 3D-model-traced CAD blueprint silhouette & part icons.
+- [x] **Carry quick-recoloured patch colours into Embroidery Studio**: `getRecoloredLogoUrl(slot)` in `src/editor.html` bakes `recolorPixels` + `entry.alpha` onto an offscreen canvas before passing into Embroidery Studio.
+- [x] **Switch between placed patches inside Embroidery Studio**: Added `Front | Side | Back` placed-patch switcher (`#vsCapSlots`) in `src/vector/studio.mjs`.
+- [x] **Replace unnecessary Step 4 ("Under-Visor Color") with "4. Save & Export"**: Updated `#workflowBar` in `src/editor.html` and `src/landing.html`.
