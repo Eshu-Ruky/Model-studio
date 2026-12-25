@@ -8,10 +8,13 @@ Tracked fixes and upcoming improvements for Cap Studio.
   - Wire sidecar `svg` support into `src/logo-catalog.mjs`, `src/editor.html`, and `src/vector/studio.mjs` so Embroidery Studio & `.DST`/`.PES`/Ink/Stitch prefer clean vector SVGs over raster tracing while keeping all original lossless PNG/GIF assets untouched.
   - Pre-convert every active team's current primary & cap logos (MLB/NBA/NHL) to clean embroidery-ready sidecar SVGs.
   - Add fast Rust `vtracer` inside `services/inkstitch-api/` so any historical logo or custom user upload is vectorized on demand in ~150 ms.
+- [ ] **Real Stitch-Rendered Logo Textures (Tier 2 — `.DST` → PBR thread maps)**:
+  - Pair vectorized logos & `.DST` stitch plans with real individual-thread rendering (inspired by `manthrax/dst-format` for Three.js and `davidmedeel/embroidery-render` for Python/Cloud Run) to bake crisp stitch albedo, normal, and height maps directly onto the 3D puff dome.
 - [ ] **Deploy hosted Ink/Stitch CLI API to Google Cloud Run + custom domain**: Deploy `services/inkstitch-api/` to Google Cloud Run, configure custom domain, and set the live service URL as the default `DEFAULT_INKSTITCH_API` in `src/vector/studio.mjs` so `⚡ Ink/Stitch` works out-of-the-box for every visitor.
 
 ## Completed
 
+- [x] **Photographic 3D Realism Tier 1 (Studio Softbox PMREM + GGX Anisotropic Silk Thread Sheen + Real-Time GTAO Crevice AO)**: Replaced `RoomEnvironment` with a high-contrast multi-panel photographic studio softbox PMREM (`buildStudioSoftboxEnv`), added per-pixel directional `anisotropyMap` + GGX `anisotropy` onto `MeshPhysicalMaterial` embroidery shells, and wired `EffectComposer` + `GTAOPass` + `OutputPass` (with `#pAo` toggle in 3D Viewer Settings) for real-time crevice shadows around 3D puff stitches, crown seams, brim crease, button, and eyelets (`src/editor.html` + `src/landing.html`).
 - [x] **360° spin off by default until selected**: Cap loads stationary (`controls.autoRotate = false`, `#auto` unchecked, `#pillSpin` / `#hudSpin` / `#psSpinBtn` `aria-pressed="false"`) and spins only when the user explicitly toggles **360° Spin** / **Turntable** (`src/editor.html`).
 - [x] **Remove wireframe mesh inspection**: Removed `#hudWire`, `applyWireframe`, and the `W` hotkey from `src/editor.html` and updated `tests/studio-ui.test.mjs`.
 - [x] **One-click Export tab machine files, batch All .DST & Production Tech-Pack**: Added `.DST`, `.PES`, `.EXP`, `.JEF` one-click downloads, multi-slot `All .DST` batch export, and printable standalone **Production Tech-Pack (.HTML)** (3D cap snapshot, fabric BOM, patch dimensions, stitch counts, Madeira thread table) inside the main Export panel (`src/editor.html`).

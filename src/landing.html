@@ -1547,8 +1547,32 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.78;
+function buildStudioSoftboxEnv(r){
+  const pmrem = new THREE.PMREMGenerator(r);
+  pmrem.compileEquirectangularShader();
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x161920);
+  const addPanel = (w, h, col, intensity, pos) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({color: new THREE.Color(col).multiplyScalar(intensity), side: THREE.DoubleSide})
+    );
+    m.position.set(pos[0], pos[1], pos[2]);
+    m.lookAt(0, 0, 0);
+    envScene.add(m);
+  };
+  addPanel(7.5, 5.5, 0xfffaf2, 4.6, [0, 7.2, 0.8]);
+  addPanel(5.2, 4.8, 0xfff6e8, 5.8, [-6.2, 3.8, 5.4]);
+  addPanel(6.0, 4.5, 0xe8eef8, 1.55, [6.5, 2.2, 4.8]);
+  addPanel(3.2, 6.2, 0xd8ecff, 4.4, [5.6, 3.4, -6.2]);
+  addPanel(3.4, 5.0, 0xe2eaf6, 2.1, [-5.4, 2.8, -5.8]);
+  addPanel(14, 14, 0x3b4250, 0.75, [0, -5.5, 0]);
+  const rt = pmrem.fromScene(envScene, 0.032);
+  pmrem.dispose();
+  return rt.texture;
+}
+scene.environment = buildStudioSoftboxEnv(renderer);
+scene.environmentIntensity = 0.90;
 
 // Bright daylight industrial studio softbox key light with real 2048px soft shadows
 const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.55);
@@ -1909,8 +1933,9 @@ function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patch
     normalMap:nMap, normalScale:new THREE.Vector2(st.nScale, st.nScale),
     roughness:1.0, roughnessMap:puff?.threadRough || null,
     aoMap:puff?.threadAO || null, aoMapIntensity:0.55,
-    metalness:0.02, sheen:0.85, sheenRoughness:0.32, sheenColor:new THREE.Color(0xffffff),
-    clearcoat:0.18, clearcoatRoughness:0.40,
+    anisotropy:0.72, anisotropyRotation:0.55,
+    metalness:0.02, sheen:0.88, sheenRoughness:0.30, sheenColor:new THREE.Color(0xffffff),
+    clearcoat:0.22, clearcoatRoughness:0.38,
   }));
   const dummy = new THREE.Object3D();
   dummy.position.copy(posVec);

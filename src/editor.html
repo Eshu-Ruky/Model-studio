@@ -1149,6 +1149,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
           <button class="rig-btn" data-rig="rim" aria-pressed="false">Asiimov Rim</button>
         </div>
         <label class="f"><span>Exposure</span><input type="range" id="pExp" min="0.5" max="1.8" step="0.05" value="1.10"><output id="oExp">1.10</output></label>
+        <label class="ck" style="margin-top:4px"><input type="checkbox" id="pAo" checked> <span>Crevice AO (Studio Depth)</span></label>
       </div>
       <div class="pop-sec">
         <span class="pop-lbl">Turntable &amp; Backdrop</span>
@@ -1773,6 +1774,10 @@ import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const VIEWER = "__VIEWER_TEMPLATE__";
 const $ = id => document.getElementById(id);
@@ -2010,7 +2015,38 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+// Photographic product-studio softbox environment (overhead octabox + 45° key softbox + cool rim strip + dark surround contrast)
+function buildStudioSoftboxEnv(r){
+  const pmrem = new THREE.PMREMGenerator(r);
+  pmrem.compileEquirectangularShader();
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x161920);
+  const addPanel = (w, h, col, intensity, pos, look = [0, 0, 0]) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({color: new THREE.Color(col).multiplyScalar(intensity), side: THREE.DoubleSide})
+    );
+    m.position.set(pos[0], pos[1], pos[2]);
+    m.lookAt(look[0], look[1], look[2]);
+    envScene.add(m);
+  };
+  // Overhead diffused studio octabox (sculpts crown dome & silky top sheen on 3D puff foam)
+  addPanel(7.5, 5.5, 0xfffaf2, 4.6, [0, 7.2, 0.8]);
+  // 45° front-left warm key softbox (glides anisotropic highlight across front logo)
+  addPanel(5.2, 4.8, 0xfff6e8, 5.8, [-6.2, 3.8, 5.4]);
+  // Front-right soft bounce fill card (lifts shadow detail on dark navy/black wool)
+  addPanel(6.0, 4.5, 0xe8eef8, 1.55, [6.5, 2.2, 4.8]);
+  // Back-right cool editorial rim strip (crisp silhouette edge on visor & raised puff)
+  addPanel(3.2, 6.2, 0xd8ecff, 4.4, [5.6, 3.4, -6.2]);
+  // Back-left subtle cool accent strip
+  addPanel(3.4, 5.0, 0xe2eaf6, 2.1, [-5.4, 2.8, -5.8]);
+  // Soft studio cyclorama bounce floor
+  addPanel(14, 14, 0x3b4250, 0.75, [0, -5.5, 0]);
+  const rt = pmrem.fromScene(envScene, 0.032);
+  pmrem.dispose();
+  return rt.texture;
+}
+scene.environment = buildStudioSoftboxEnv(renderer);
 const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.35);
 keyLight.position.set(-2.6, 4.8, 3.8);
 keyLight.castShadow = true;
@@ -2028,10 +2064,10 @@ scene.add(keyLight);
 const rimLight = new THREE.DirectionalLight(0xdcebf7, 0.72); rimLight.position.set(3.8, 3.2, -3.5); scene.add(rimLight);
 const fillLight = new THREE.HemisphereLight(0xffffff, 0xd8e0ec, 0.48); scene.add(fillLight);
 const STUDIO_RIGS = {
-  studio:   {env:0.80, key:1.50, keyCol:0xfffdf8, rim:0.72, rimCol:0xdcebf7, fill:0.48},
-  contrast: {env:0.60, key:1.75, keyCol:0xffffff, rim:1.05, rimCol:0x06b6d4, fill:0.22},
-  soft:     {env:1.18, key:0.88, keyCol:0xfffdf8, rim:0.35, rimCol:0xf8fafc, fill:0.62},
-  rim:      {env:0.58, key:1.10, keyCol:0xf8fafc, rim:1.55, rimCol:0xff5500, fill:0.28},
+  studio:   {env:0.92, key:1.52, keyCol:0xfffdf8, rim:0.78, rimCol:0xdcebf7, fill:0.44},
+  contrast: {env:0.68, key:1.80, keyCol:0xffffff, rim:1.10, rimCol:0x06b6d4, fill:0.20},
+  soft:     {env:1.25, key:0.88, keyCol:0xfffdf8, rim:0.38, rimCol:0xf8fafc, fill:0.58},
+  rim:      {env:0.65, key:1.12, keyCol:0xf8fafc, rim:1.60, rimCol:0xff5500, fill:0.26},
 };
 let activeRig = 'studio';
 function applyRig(name){
@@ -2056,26 +2092,78 @@ function updateTurntableDial(){
   dialDot.setAttribute('cx', (320 + Math.cos(az) * 212).toFixed(1));
   dialDot.setAttribute('cy', (368 + Math.sin(az) * 37).toFixed(1));
 }
-let renderPending = false;
-function renderFrame(){
-  renderPending = false;
-  const moved = controls.update();
-  updateTurntableDial();
-  renderer.render(scene, camera);
-  if (controls.autoRotate || moved) requestRender();
-}
-function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
-controls.addEventListener('change', requestRender);
 const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShadowMaterial({opacity:0.22, transparent:true, depthWrite:false}));
 floorShadow.rotation.x = -Math.PI / 2; floorShadow.receiveShadow = true; scene.add(floorShadow);
 const sc = document.createElement('canvas'); sc.width = sc.height = 128;
 { const g = sc.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba(17,19,21,.28)'); gr.addColorStop(1,'rgba(17,19,21,0)'); g.fillStyle = gr; g.fillRect(0,0,128,128); }
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false}));
 shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.002; scene.add(shadow);
+
+// Real-time GTAO Crevice AO composer (grounds 3D puff stitches, brim seam, panel seams, button & eyelets)
+let composer = null, gtaoPass = null, aoEnabled = true;
+function initPostAO(w, h){
+  try {
+    const dpr = renderer.getPixelRatio();
+    const rt = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
+      type: THREE.HalfFloatType,
+      samples: renderer.capabilities.isWebGL2 && dpr < 1.75 ? 4 : 0,
+    });
+    const comp = new EffectComposer(renderer, rt);
+    comp.setPixelRatio(dpr);
+    comp.setSize(w, h);
+    const rp = new RenderPass(scene, camera);
+    rp.clearAlpha = 0;
+    const aoW = Math.max(64, Math.round(w * 0.55)), aoH = Math.max(64, Math.round(h * 0.55));
+    const gtao = new GTAOPass(scene, camera, aoW, aoH);
+    gtao.output = GTAOPass.OUTPUT.Default;
+    gtao.blendIntensity = 0.65;
+    gtao.updateGtaoMaterial({radius: 0.14, distanceExponent: 1.8, thickness: 0.36, distanceFallOff: 0.9, scale: 1.0, samples: 8});
+    gtao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, radiusExponent: 1, rings: 1, samples: 8});
+    const origGtaoResize = gtao.setSize.bind(gtao);
+    gtao.setSize = (rw, rh) => origGtaoResize(Math.max(64, Math.round(rw * 0.55)), Math.max(64, Math.round(rh * 0.55)));
+    const origGtaoRender = gtao.render.bind(gtao);
+    gtao.render = (r, wb, rb, dt, ma) => {
+      const fVis = floorShadow.visible, sVis = shadow.visible;
+      floorShadow.visible = false; shadow.visible = false;
+      try { origGtaoRender(r, wb, rb, dt, ma); }
+      finally { floorShadow.visible = fVis; shadow.visible = sVis; }
+    };
+    comp.addPass(rp);
+    comp.addPass(gtao);
+    comp.addPass(new OutputPass());
+    composer = comp;
+    gtaoPass = gtao;
+  } catch {
+    composer = null; gtaoPass = null;
+  }
+}
+function renderScene(){
+  if (aoEnabled && composer){
+    try { composer.render(); return; }
+    catch { composer = null; gtaoPass = null; }
+  }
+  renderer.render(scene, camera);
+}
+let renderPending = false;
+function renderFrame(){
+  renderPending = false;
+  const moved = controls.update();
+  updateTurntableDial();
+  renderScene();
+  if (controls.autoRotate || moved) requestRender();
+}
+function requestRender(){ if (!renderPending){ renderPending = true; requestAnimationFrame(renderFrame); } }
+controls.addEventListener('change', requestRender);
+$('pAo')?.addEventListener('change', e => { aoEnabled = !!e.target.checked; requestRender(); });
 const stage = $('stage');
 function resize(){
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h;
+  if (!composer) initPostAO(w, h);
+  else {
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+  }
   const lbEl = document.getElementById('lb'), open = lbEl && !lbEl.hidden, side = open && getComputedStyle(lbEl).position === 'absolute';
   const sheetEl = $('sheet'), sheetFloat = sheetEl && getComputedStyle(sheetEl).position === 'absolute';
   const leftCover = side ? lbEl.offsetWidth : (sheetFloat && !open ? sheetEl.offsetWidth : 0);
@@ -3579,15 +3667,20 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
   // Smooth distance field for clean local stroke-perpendicular satin thread orientation
   const smoothDist = blurField(outerDist, 3);
 
-  // Compute directional satin/tatami thread fiber pattern (perpendicular to stroke edges, angled in wide fills)
+  // Compute directional satin/tatami thread fiber pattern + per-pixel GGX anisotropy direction map
   const stitchRib = new Float32Array(N);
+  const anisoPx = new Uint8Array(N * 4);
   const stitchFreq = Math.max(0.85, Math.min(1.45, nw / 340));
   for (let y = 0; y < nh; y++){
     const ym = Math.max(0, y - 1), yp = Math.min(nh - 1, y + 1);
-    const row = y * nw;
+    const row = y * nw, dstRow = (nh - 1 - y) * nw;
     for (let x = 0; x < nw; x++){
-      const i = row + x;
-      if (A[i] <= 0.04){ stitchRib[i] = 0; continue; }
+      const i = row + x, di = (dstRow + x) * 4;
+      if (A[i] <= 0.04){
+        stitchRib[i] = 0;
+        anisoPx[di] = 128; anisoPx[di + 1] = 128; anisoPx[di + 2] = 0; anisoPx[di + 3] = 255;
+        continue;
+      }
       const xm = Math.max(0, x - 1), xp = Math.min(nw - 1, x + 1);
       const gx = smoothDist[row + xp] - smoothDist[row + xm];
       const gy = smoothDist[yp * nw + x] - smoothDist[ym * nw + x];
@@ -3610,8 +3703,18 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
       // Subtle transverse needle-step texture in wide tatami fills
       const cross = Math.sin((x * -uy + y * ux) * stitchFreq * 0.65) * 0.16 * (1 - edgeWeight * 0.7);
       stitchRib[i] = (rib + cross) * A[i];
+      // Three.js anisotropyMap: RG = thread fiber tangent (-uy, ux) mapped to [0,255], B = anisotropy strength
+      anisoPx[di]     = Math.max(0, Math.min(255, Math.round((-uy * 0.5 + 0.5) * 255)));
+      anisoPx[di + 1] = Math.max(0, Math.min(255, Math.round((ux * 0.5 + 0.5) * 255)));
+      anisoPx[di + 2] = Math.max(0, Math.min(255, Math.round((0.62 + 0.38 * puffDomeField[i]) * 255)));
+      anisoPx[di + 3] = 255;
     }
   }
+  const threadAniso = new THREE.DataTexture(anisoPx, nw, nh, THREE.RGBAFormat);
+  threadAniso.generateMipmaps = true;
+  threadAniso.minFilter = THREE.LinearMipmapLinearFilter;
+  threadAniso.magFilter = THREE.LinearFilter;
+  threadAniso.needsUpdate = true;
 
   const makeGrayTex = field => {
     const px = new Uint8Array(N * 4);
@@ -3681,7 +3784,7 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
   const normalPuff = makeNormalTex(2.15, 0.18, 2.35);
   const cov = opaque / Math.max(1, N);
   const stitches = Math.round((7800 + cov * 16500) / 50) * 50;
-  return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffDome, puffBevel: puffDome, threadRough, threadAO, stitches};
+  return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffDome, puffBevel: puffDome, threadRough, threadAO, threadAniso, stitches};
 }
 function liftDecalGeo(baseGeo, lift, shiftY = 0){
   // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
@@ -3705,9 +3808,9 @@ function loadLogoTex(src){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     const emb = buildEmbroideryNormal(cut.rgba, cut.alpha, w, h);
-    for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff, emb.puffShadow, emb.puffDome, emb.threadRough, emb.threadAO]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
+    for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff, emb.puffShadow, emb.puffDome, emb.threadRough, emb.threadAO, emb.threadAniso]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
     const palette = cut.rgba ? extractPalette(cut.rgba, cut.alpha) : [];
-    const entry = {map:t, mask:cut.mask, embNormal:emb.normalPuff, embNormalFlat:emb.normalFlat, embNormalPuff:emb.normalPuff, puffShadow:emb.puffShadow, puffDome:emb.puffDome, puffBevel:emb.puffDome, threadRough:emb.threadRough, threadAO:emb.threadAO, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    const entry = {map:t, mask:cut.mask, embNormal:emb.normalPuff, embNormalFlat:emb.normalFlat, embNormalPuff:emb.normalPuff, puffShadow:emb.puffShadow, puffDome:emb.puffDome, puffBevel:emb.puffDome, threadRough:emb.threadRough, threadAO:emb.threadAO, threadAniso:emb.threadAniso, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
     loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
@@ -3781,7 +3884,8 @@ function placeSlotDecal(slot, t){
       normalScale:new THREE.Vector2(1.35, 1.35),
       roughness:1.0, roughnessMap:t.threadRough || null,
       aoMap:t.threadAO || null, aoMapIntensity:0.52,
-      metalness:0.02, sheen:0.55, sheenRoughness:0.42, sheenColor:new THREE.Color(0xffffff),
+      anisotropy:0.48, anisotropyMap:t.threadAniso || null,
+      metalness:0.02, sheen:0.60, sheenRoughness:0.40, sheenColor:new THREE.Color(0xffffff),
       polygonOffset:true, polygonOffsetFactor:basePolyOff - 1,
     });
     for (const g of baseGeos){
@@ -3811,7 +3915,8 @@ function placeSlotDecal(slot, t){
     normalScale:new THREE.Vector2(1.45, 1.45),
     roughness:1.0, roughnessMap:t.threadRough || null,
     aoMap:t.threadAO || null, aoMapIntensity:0.62,
-    metalness:0.02, sheen:0.45, sheenRoughness:0.48, sheenColor:new THREE.Color(0xffffff),
+    anisotropy:0.55, anisotropyMap:t.threadAniso || null,
+    metalness:0.02, sheen:0.50, sheenRoughness:0.46, sheenColor:new THREE.Color(0xffffff),
   });
   // 9 progressively tapered curved-dome foam shells: alphaTest climbs along the circular EDT dome profile so every edge rounds over smoothly in true 3D
   const domeMap = t.puffDome || t.mask;
@@ -3837,9 +3942,10 @@ function placeSlotDecal(slot, t){
     normalScale:new THREE.Vector2(st.nScale, st.nScale),
     roughness:1.0, roughnessMap:t.threadRough || null,
     aoMap:t.threadAO || null, aoMapIntensity:0.58,
+    anisotropy:0.74, anisotropyMap:t.threadAniso || null,
     metalness:0.02,
-    sheen:0.85, sheenRoughness:0.32, sheenColor:new THREE.Color(0xffffff),
-    clearcoat:0.18, clearcoatRoughness:0.40,
+    sheen:0.88, sheenRoughness:0.30, sheenColor:new THREE.Color(0xffffff),
+    clearcoat:0.22, clearcoatRoughness:0.38,
   }));
 
   for (const g of baseGeos){
@@ -5249,7 +5355,7 @@ function captureThumbnail(){
   try {
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    renderScene();
     const dataUrl = canvas.toDataURL('image/png');
     resize();
     return dataUrl;
