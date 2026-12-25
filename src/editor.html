@@ -610,6 +610,11 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
   background:var(--acc);color:#fff;font:800 10px/16px var(--font-ui);text-align:center;
   box-shadow:0 2px 6px rgba(255,85,0,.35);
 }
+.tile .svg-tag{
+  position:absolute;top:5px;left:5px;z-index:1;padding:1px 4px;border-radius:2px;
+  background:rgba(17,19,21,.84);color:#06b6d4;border:1px solid rgba(6,182,212,.45);
+  font:700 8px/1.2 var(--font-mono);font-style:normal;letter-spacing:.06em;pointer-events:none;
+}
 .lb-crumb{display:flex;align-items:center;gap:6px;padding:6px 0 0}
 .lb-crumb select{flex:1;font-size:11.5px;height:30px}
 .lb-team{font:800 16px/1.1 var(--font-display);margin:0 0 8px;color:var(--ink)}
@@ -2782,6 +2787,7 @@ function getCapSlotPatch(slot){
   return {
     slot,
     url: getRecoloredLogoUrl(slot),
+    svgUrl: !isRecolored(recolor[slot]) ? (picks[slot].svg || null) : null,
     label: describe(picks[slot]),
     embroideryStyle: picks[slot].embroideryStyle === 'flat' ? 'flat' : 'puff',
     textSpec: picks[slot].textSpec || null,
@@ -2881,11 +2887,12 @@ async function openVector(imageUrl, imageName, slot, extraOpts = null){
   const targetSlot = SLOTS.includes(slot) ? slot : (picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : 'front'));
   vectorApi.syncCapSlots?.(targetSlot);
   const srcToLoad = imageUrl || getRecoloredLogoUrl(targetSlot) || getRecoloredLogoUrl();
+  const svgToLoad = extraOpts?.svgUrl ?? (!isRecolored(recolor[targetSlot]) ? (picks[targetSlot]?.svg || null) : null);
   const style = extraOpts?.embroideryStyle || (picks[targetSlot]?.embroideryStyle === 'flat' ? 'flat' : 'puff');
   if (extraOpts?.textSpec && vectorApi.openWithTextSpec){
     vectorApi.openWithTextSpec(extraOpts.textSpec, {slot: targetSlot, embroideryStyle: style});
-  } else if (srcToLoad) {
-    vectorApi.openWithImageUrl(srcToLoad, imageName || (picks[targetSlot] ? describe(picks[targetSlot]) : 'Active Patch'), {slot: targetSlot, embroideryStyle: style});
+  } else if (srcToLoad || svgToLoad) {
+    vectorApi.openWithImageUrl(srcToLoad, imageName || (picks[targetSlot] ? describe(picks[targetSlot]) : 'Active Patch'), {slot: targetSlot, embroideryStyle: style, svgUrl: svgToLoad});
   }
 }
 for (const b of document.querySelectorAll('.sheet-tab, .rail-btn[data-tab]')) b.addEventListener('click', () => { closeVector(); closeProjects(); setTab(b.dataset.tab); });
@@ -4634,7 +4641,7 @@ function renderDirectPatches(matchingFranchises, q){
     const active = picks[lb.slot]?.src === l.src;
     const title = l.custom ? l.label : (logoTeam(l) || l.label || 'Patch');
     const sub = l.custom ? 'Custom Upload · Full Res' : ([kindLabel(l), years(l)].filter(Boolean).join(' · ') || 'Team Patch');
-    return `<button class="tile" type="button" data-id="${l.id}" aria-pressed="${active}" title="${esc(describe(l))}">${pic(l, describe(l))}<span>${esc(title)}<small>${esc(sub)}</small></span></button>`;
+    return `<button class="tile" type="button" data-id="${l.id}" aria-pressed="${active}" title="${esc(describe(l))}">${l.svg ? '<i class="svg-tag" title="Crisp vector SVG ready for embroidery">SVG</i>' : ''}${pic(l, describe(l))}<span>${esc(title)}<small>${esc(sub)}</small></span></button>`;
   }).join('') || `<p class="empty">No patches match “${esc(lb.q.trim())}”. Try another team, city, or toggle Browse by Team.</p>`;
 }
 function renderTeams(){
@@ -4710,7 +4717,7 @@ function renderTeam(){
   const body = groups.size
     ? [...groups].sort((a, b) => catalog.kinds[a[0]].order - catalog.kinds[b[0]].order).map(([k, ls]) =>
         `<div class="lb-group"><h3>${esc(catalog.kinds[k].label)}</h3><div class="lgrid">${ls.sort((a, b) => (b.from ?? -1) - (a.from ?? -1)).map(l =>
-          `<button class="tile" data-id="${l.id}" aria-pressed="${picks[lb.slot]?.id === l.id}" title="${esc(describe(l))}">${pic(l, describe(l))}<span>${esc(years(l) || 'Year unknown')}${manyNames ? `<small>${esc(logoTeam(l))}</small>` : ''}</span></button>`).join('')}</div></div>`).join('')
+          `<button class="tile" data-id="${l.id}" aria-pressed="${picks[lb.slot]?.id === l.id}" title="${esc(describe(l))}">${l.svg ? '<i class="svg-tag" title="Crisp vector SVG ready for embroidery">SVG</i>' : ''}${pic(l, describe(l))}<span>${esc(years(l) || 'Year unknown')}${manyNames ? `<small>${esc(logoTeam(l))}</small>` : ''}</span></button>`).join('')}</div></div>`).join('')
     : `<p class="empty">No logos match this filter.${hasYear || lb.era !== 'all' ? ' <button type="button" class="ghost" id="lbResetEmpty">Reset filters</button>' : ''}</p>`;
   $('lbLogos').innerHTML = `<h2 class="lb-team">${esc(f.name)}</h2>` + note + body;
 }
@@ -5066,7 +5073,8 @@ function renderExportPatchBox(){
   } else {
     badge.textContent = `${active.length} PATCH${active.length > 1 ? 'ES' : ''} READY`;
     badge.classList.remove('ink');
-    if (note) note.textContent = `100% client-side ${cur?.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${mm?.value || defaultPatchMm(chosen)}mm wide).`;
+    const srcTag = (cur?.svg && !isRecolored(recolor[chosen])) ? 'Crisp SVG vector' : '100% client-side';
+    if (note) note.textContent = `${srcTag} ${cur?.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${mm?.value || defaultPatchMm(chosen)}mm wide).`;
   }
 }
 $('exOpenPatches')?.addEventListener('click', () => { if (cap) setTab('logos'); else toast('Load a cap first to add patches'); });
@@ -5079,13 +5087,18 @@ $('exPatchMm')?.addEventListener('input', () => {
   const s = $('exPatchSlot')?.value, cur = picks[s], note = $('exPatchNote');
   if (cur && !cur.inkstitchVerified && note){
     const w = Math.max(35, Math.min(120, +$('exPatchMm').value || defaultPatchMm(s)));
-    note.textContent = `100% client-side ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
+    const srcTag = (cur.svg && !isRecolored(recolor[s])) ? 'Crisp SVG vector' : '100% client-side';
+    note.textContent = `${srcTag} ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
   }
 });
 async function loadPatchExportMods(){
   if (!patchExportMods){
-    const [tracer, stitch] = await Promise.all([import('./vector/tracer.mjs'), import('./vector/stitch.mjs')]);
-    patchExportMods = {tracer, stitch};
+    const [tracer, stitch, studio] = await Promise.all([
+      import('./vector/tracer.mjs'),
+      import('./vector/stitch.mjs'),
+      import('./vector/studio.mjs'),
+    ]);
+    patchExportMods = {tracer, stitch, studio};
   }
   return patchExportMods;
 }
@@ -5104,50 +5117,73 @@ async function exportCapPatchMachine(slot, fmt, overrideMm = null){
   }
 
   toast(`Digitizing ${SLOT_TEXT[slot].name.toLowerCase()} to .${cleanFmt.toUpperCase()}…`);
-  const {tracer, stitch} = await loadPatchExportMods();
-  const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src).catch(() => null);
-  const srcUrl = getRecoloredLogoUrl(slot) || pick.src;
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not read patch image')); img.src = srcUrl; });
+  const {tracer, stitch, studio} = await loadPatchExportMods();
+  const ART = 512;
+  let layers = null;
+  let usedSvg = false;
 
-  const maxDim = 384;
-  const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-  const sc = Math.min(maxDim / Math.max(1, nw), maxDim / Math.max(1, nh), 1);
-  const cw = Math.max(16, Math.round(nw * sc)), ch = Math.max(16, Math.round(nh * sc));
-  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-  const ctx = c.getContext('2d', {willReadFrequently: true});
-  if (entry?.alpha && !isRecolored(recolor[slot])){
-    const tmp = document.createElement('canvas'); tmp.width = entry.w; tmp.height = entry.h;
-    const tg = tmp.getContext('2d', {willReadFrequently: true});
-    const masked = new Uint8ClampedArray(entry.rgba);
-    for (let i = 0; i < entry.alpha.length; i++) masked[i * 4 + 3] = Math.min(masked[i * 4 + 3], entry.alpha[i]);
-    tg.putImageData(new ImageData(masked, entry.w, entry.h), 0, 0);
-    ctx.drawImage(tmp, 0, 0, cw, ch);
-  } else {
-    ctx.drawImage(img, 0, 0, cw, ch);
+  // Vector fast path: use pre-converted sidecar SVG directly (zero raster tracing!) when not recoloured
+  if (pick.svg && !isRecolored(recolor[slot]) && typeof studio?.parseSvgToLayers === 'function'){
+    try {
+      const res = await fetch(pick.svg);
+      if (res.ok){
+        const parsed = studio.parseSvgToLayers(await res.text());
+        if (parsed.length){
+          layers = parsed;
+          usedSvg = true;
+        }
+      }
+    } catch {}
   }
-  const imgData = ctx.getImageData(0, 0, cw, ch);
 
-  const ART = 512, pad = 28;
-  const fit = Math.min((ART - pad * 2) / cw, (ART - pad * 2) / ch);
-  const tw = Math.round(cw * fit), th = Math.round(ch * fit);
-  const ox = (ART - tw) * 0.5, oy = (ART - th) * 0.5;
-  const traced = tracer.traceImageData(imgData, {
-    colorCount: 6,
-    removeBg: true,
-    minArea: 24,
-    simplify: 1.35,
-    smoothing: 0.45,
-    targetWidth: tw,
-    targetHeight: th,
-  });
-  if (!traced.layers.length) throw new Error('No stitchable shapes detected in patch');
+  if (!layers){
+    const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src).catch(() => null);
+    const srcUrl = getRecoloredLogoUrl(slot) || pick.src;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not read patch image')); img.src = srcUrl; });
+
+    const maxDim = 384;
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    const sc = Math.min(maxDim / Math.max(1, nw), maxDim / Math.max(1, nh), 1);
+    const cw = Math.max(16, Math.round(nw * sc)), ch = Math.max(16, Math.round(nh * sc));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d', {willReadFrequently: true});
+    if (entry?.alpha && !isRecolored(recolor[slot])){
+      const tmp = document.createElement('canvas'); tmp.width = entry.w; tmp.height = entry.h;
+      const tg = tmp.getContext('2d', {willReadFrequently: true});
+      const masked = new Uint8ClampedArray(entry.rgba);
+      for (let i = 0; i < entry.alpha.length; i++) masked[i * 4 + 3] = Math.min(masked[i * 4 + 3], entry.alpha[i]);
+      tg.putImageData(new ImageData(masked, entry.w, entry.h), 0, 0);
+      ctx.drawImage(tmp, 0, 0, cw, ch);
+    } else {
+      ctx.drawImage(img, 0, 0, cw, ch);
+    }
+    const imgData = ctx.getImageData(0, 0, cw, ch);
+
+    const pad = 28;
+    const fit = Math.min((ART - pad * 2) / cw, (ART - pad * 2) / ch);
+    const tw = Math.round(cw * fit), th = Math.round(ch * fit);
+    const ox = (ART - tw) * 0.5, oy = (ART - th) * 0.5;
+    const traced = tracer.traceImageData(imgData, {
+      colorCount: 6,
+      removeBg: true,
+      minArea: 24,
+      simplify: 1.35,
+      smoothing: 0.45,
+      targetWidth: tw,
+      targetHeight: th,
+    });
+    if (!traced.layers.length) throw new Error('No stitchable shapes detected in patch');
+    for (const l of traced.layers){
+      l.tx = ox;
+      l.ty = oy;
+    }
+    layers = traced.layers;
+  }
 
   const isPuff = pick.embroideryStyle !== 'flat';
-  for (const l of traced.layers){
-    l.tx = ox;
-    l.ty = oy;
+  for (const l of layers){
     l.stitch = {
       ...(l.stitch || {}),
       mode: 'tatami_satin',
@@ -5158,7 +5194,7 @@ async function exportCapPatchMachine(slot, fmt, overrideMm = null){
     };
   }
   const pxPerMm = ART / hoopMm;
-  const plan = stitch.buildStitchPlan(traced.layers, pxPerMm, {autoRoute: true, centerOutCap: true});
+  const plan = stitch.buildStitchPlan(layers, pxPerMm, {autoRoute: true, centerOutCap: true});
   if (!plan.totalStitches) throw new Error('Could not generate stitches for this patch');
 
   const label = baseName.toUpperCase().slice(0, 16);
@@ -5170,7 +5206,7 @@ async function exportCapPatchMachine(slot, fmt, overrideMm = null){
   };
   const exp = exporters[cleanFmt];
   saveFile(`${baseName}-${slot}-${hoopMm}mm.${cleanFmt}`, new Blob([exp.fn()], {type: 'application/octet-stream'}));
-  toast(`Exported ${hoopMm}mm ${exp.name} (${plan.totalStitches.toLocaleString()} stitches · ${isPuff ? '3D Puff' : 'Flat'})`);
+  toast(`Exported ${hoopMm}mm ${exp.name}${usedSvg ? ' (SVG)' : ''} (${plan.totalStitches.toLocaleString()} stitches · ${isPuff ? '3D Puff' : 'Flat'})`);
 }
 async function exportProductionTechPack(){
   const active = SLOTS.filter(s => !!picks[s]);

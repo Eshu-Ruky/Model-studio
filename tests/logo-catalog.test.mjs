@@ -2,8 +2,8 @@
 // src/logo-catalog.mjs turns the seed tables into the catalog the editor loads.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
-import {buildCatalog, defaultSlot, kindOf, parseSourceUrl} from '../src/logo-catalog.mjs';
+import {readFileSync, existsSync, readdirSync} from 'node:fs';
+import {buildCatalog, defaultSlot, kindOf, parseSourceUrl, sidecarSvgPath} from '../src/logo-catalog.mjs';
 
 const root = new URL('../', import.meta.url);
 const seed = n => JSON.parse(readFileSync(new URL(`data/seed/${n}.json`, root), 'utf8'));
@@ -92,4 +92,34 @@ test('the real seeds: historical NBA names have proper team rows and no row star
     return t?.active_from != null && l.season_start < t.active_from;
   });
   assert.equal(beforeStart.length, 0, `rows before team active_from: ${beforeStart.map(l => l.id)}`);
+});
+
+test('sidecarSvgPath maps raster assets to assets/logos-svg and buildCatalog attaches l.svg without changing l.src', () => {
+  assert.equal(
+    sidecarSvgPath('assets/logos/nhl/anaheim-ducks/primary-2024-present.png'),
+    'assets/logos-svg/nhl/anaheim-ducks/primary-2024-present.svg',
+  );
+  assert.equal(sidecarSvgPath('assets/other/foo.png'), null);
+
+  const svgSet = new Set();
+  const walkSvg = (dirUrl, rel) => {
+    if (!existsSync(dirUrl)) return;
+    for (const ent of readdirSync(dirUrl, {withFileTypes: true})) {
+      const nextRel = `${rel}/${ent.name}`;
+      if (ent.isDirectory()) walkSvg(new URL(`${ent.name}/`, dirUrl), nextRel);
+      else if (ent.name.endsWith('.svg')) svgSet.add(nextRel);
+    }
+  };
+  walkSvg(new URL('assets/logos-svg/', root), 'assets/logos-svg');
+  assert.ok(svgSet.size >= 180, `expected >= 180 sidecar SVGs, found ${svgSet.size}`);
+  assert.ok(![...svgSet].some(p => p.startsWith('assets/logos-svg/nfl/')), 'NFL logos must remain excluded');
+
+  const withSvg = buildCatalog({leagues: seed('leagues'), teams: seed('teams'), logos: seed('logos'), svgSet});
+  const attached = withSvg.logos.filter(l => l.svg);
+  assert.ok(attached.length >= 180, `expected >= 180 catalog entries with l.svg, got ${attached.length}`);
+  for (const l of attached) {
+    assert.match(l.src, /^assets\/logos\//, 'original lossless raster src must remain untouched');
+    assert.match(l.svg, /^assets\/logos-svg\/.+\.svg$/);
+    assert.ok(existsSync(new URL(l.svg, root)), l.svg);
+  }
 });

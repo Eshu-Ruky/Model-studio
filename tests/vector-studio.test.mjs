@@ -26,7 +26,7 @@ import {
   generateSatinBlockStitches,
   applyStitchEffects,
 } from '../src/vector/stitch.mjs';
-import {buildStandaloneSvg, serializeVectorProject, parseVectorProject} from '../src/vector/studio.mjs';
+import {buildStandaloneSvg, serializeVectorProject, parseVectorProject, splitSvgSubpaths} from '../src/vector/studio.mjs';
 
 function makeSyntheticImage(w = 64, h = 64) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -417,4 +417,26 @@ test('3D caps default to physical raised 3D Puff shells, support Custom Name var
   assert.ok(editorSrc.includes('data-ink-dl=') && editorSrc.includes('INK/STITCH RENDER'), 'Custom Studio slot cards surface Ink/Stitch Verified production stitch downloads');
   assert.ok(editorSrc.includes('id="exPatchSection"') && editorSrc.includes('data-ex-mach="dst"') && editorSrc.includes('data-ex-mach="pes"') && editorSrc.includes('data-ex-mach="exp"') && editorSrc.includes('data-ex-mach="jef"') && editorSrc.includes('async function exportCapPatchMachine(') && editorSrc.includes('async function exportProductionTechPack('), 'Main Export tab provides direct .DST/.PES/.EXP/.JEF, batch All .DST, and Production Tech-Pack export');
   assert.ok(apiMain.includes('/api/render') && apiEngine.includes('cli-anything-inkstitch') && apiEngine.includes('tools", "puff"'), 'Hosted Ink/Stitch API wraps cli-anything-inkstitch with 3D puff support');
+});
+
+test('Hybrid Vectorization: splitSvgSubpaths preserves VTracer relative holes and studio/editor/API wire sidecar & Cloud VTracer SVGs', () => {
+  // Compound path with VTracer relative m after Z (resets to previous subpath start)
+  const subs = splitSvgSubpaths('M519,768c1,0,2,0,3,0Zm-18,0c1,0,2,0,3,0Zm-3,18c0,-5,0,-10,0,-16Z');
+  assert.equal(subs.length, 3);
+  assert.ok(subs[0].startsWith('M519,768'));
+  assert.ok(subs[1].startsWith('M501,768'), `expected M501,768 (519-18), got ${subs[1]}`);
+  assert.ok(subs[2].startsWith('M498,786'), `expected M498,786 (501-3, 768+18), got ${subs[2]}`);
+
+  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
+  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
+  const apiMain = readFileSync(new URL('../services/inkstitch-api/app/main.py', import.meta.url), 'utf8');
+  const apiEngine = readFileSync(new URL('../services/inkstitch-api/app/engine.py', import.meta.url), 'utf8');
+  const apiReqs = readFileSync(new URL('../services/inkstitch-api/requirements.txt', import.meta.url), 'utf8');
+
+  assert.ok(studioSrc.includes('export function parseSvgToLayers('), 'parseSvgToLayers should be exported');
+  assert.ok(studioSrc.includes('async function loadSvgUrl(') && studioSrc.includes('opts.svgUrl'), 'Embroidery Studio should prefer sidecar svgUrl');
+  assert.ok(studioSrc.includes('id="vsVtraceBtn"') && studioSrc.includes('/api/vectorize'), 'Embroidery Studio should expose Cloud VTracer SVG button');
+  assert.ok(editorSrc.includes('svgUrl: !isRecolored(recolor[slot])') && editorSrc.includes('class="svg-tag"') && editorSrc.includes('studio.parseSvgToLayers('), 'Editor should pass sidecar svgUrl, show SVG badge, and prefer SVG in direct machine export');
+  assert.ok(existsSync(new URL('../services/inkstitch-api/app/vectorizer.py', import.meta.url)), 'missing services/inkstitch-api/app/vectorizer.py');
+  assert.ok(apiMain.includes('/api/vectorize') && apiEngine.includes('vectorize_data_url') && apiReqs.includes('vtracer'), 'Ink/Stitch API should expose /api/vectorize and pre-vectorize PNGs with vtracer');
 });

@@ -191,10 +191,118 @@ export function parseVectorProject(jsonText) {
   return {hoopMm, layers};
 }
 
+function parseHexRgb(hex) {
+  if (!hex || typeof hex !== 'string') return null;
+  let h = hex.trim().toLowerCase();
+  if (h.startsWith('#')) h = h.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  if (!/^[0-9a-f]{6}$/.test(h)) return null;
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function rgbDist(a, b) {
+  if (!a || !b) return 999;
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+function bboxOfLoops(loops) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pts of loops) {
+    for (const [x, y] of pts) {
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  return {x0, y0, x1, y1};
+}
+
+function bboxesOverlap(a, b) {
+  return !(a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0);
+}
+
 /**
- * Parse an uploaded SVG string into editable Vector Studio layers.
+ * Split a compound SVG path `d` string into independent absolute-start subpaths,
+ * preserving holes (`M...Z M...Z` and VTracer's relative `M...Zm...Z` syntax).
  */
-function parseSvgToLayers(svgText) {
+export function splitSvgSubpaths(d, getEndPoint = null) {
+  if (!d || typeof d !== 'string') return [];
+  const raw = d.trim();
+  if (!raw) return [];
+  const starts = [];
+  const re = /[Mm]/g;
+  let m;
+  while ((m = re.exec(raw)) !== null) starts.push(m.index);
+  if (starts.length <= 1) return [raw];
+
+  const numRe = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
+  const out = [];
+  let prevStart = [0, 0];
+  let prevEnd = [0, 0];
+
+  for (let i = 0; i < starts.length; i++) {
+    const seg = raw.slice(starts[i], i + 1 < starts.length ? starts[i + 1] : raw.length).trim();
+    if (!seg) continue;
+    const cmd = seg[0];
+    const rest = seg.slice(1);
+    const nm = numRe.exec(rest);
+    if (!nm) {
+      out.push(seg);
+      continue;
+    }
+    const xVal = parseFloat(nm[1]);
+    const yVal = parseFloat(nm[2]);
+    const afterPair = rest.slice(nm[0].length);
+    let absX = xVal;
+    let absY = yVal;
+    let normalized = seg;
+
+    if (cmd === 'm' && i > 0) {
+      absX = prevEnd[0] + xVal;
+      absY = prevEnd[1] + yVal;
+      const tail = afterPair.trim();
+      const needsL = tail.length > 0 && /^[+-.\d]/.test(tail);
+      normalized = `M${Number(absX.toFixed(3))},${Number(absY.toFixed(3))}${needsL ? 'l' + tail : afterPair}`;
+    } else if (cmd === 'm' && i === 0) {
+      const tail = afterPair.trim();
+      const needsL = tail.length > 0 && /^[+-.\d]/.test(tail);
+      normalized = `M${Number(absX.toFixed(3))},${Number(absY.toFixed(3))}${needsL ? 'l' + tail : afterPair}`;
+    }
+
+    out.push(normalized);
+    prevStart = [absX, absY];
+    if (/[Zz]\s*$/.test(normalized)) {
+      prevEnd = prevStart;
+    } else if (typeof getEndPoint === 'function') {
+      const pt = getEndPoint(normalized);
+      prevEnd = pt ? [pt.x, pt.y] : prevStart;
+    } else {
+      prevEnd = prevStart;
+    }
+  }
+  return out;
+}
+
+function getElementTranslate(el, rootSvg) {
+  let tx = 0, ty = 0;
+  let cur = el;
+  while (cur && cur !== rootSvg) {
+    const tf = cur.getAttribute?.('transform') || '';
+    const m = /translate\(\s*([+-]?[\d.]+)(?:[\s,]+([+-]?[\d.]+))?\s*\)/i.exec(tf);
+    if (m) {
+      tx += parseFloat(m[1]) || 0;
+      ty += parseFloat(m[2]) || 0;
+    }
+    cur = cur.parentNode;
+  }
+  return [tx, ty];
+}
+
+/**
+ * Parse an uploaded or sidecar SVG string into editable Vector Studio layers.
+ */
+export function parseSvgToLayers(svgText) {
   const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
   const svg = doc.querySelector('svg');
   if (!svg) return [];
@@ -205,18 +313,21 @@ function parseSvgToLayers(svgText) {
   const ox = (CANVAS_W - vw * scale) * 0.5 - (vb[0] || 0) * scale;
   const oy = (CANVAS_H - vh * scale) * 0.5 - (vb[1] || 0) * scale;
 
-  const layers = [];
+  const rawLayers = [];
   let idx = 1;
-  for (const el of svg.querySelectorAll('path,rect,circle,ellipse,polygon,polyline')) {
-    const fill = el.getAttribute('fill') || '#ffffff';
+  const els = [...svg.querySelectorAll('path,rect,circle,ellipse,polygon,polyline')];
+  for (const el of els) {
+    const fillAttr = el.getAttribute('fill');
+    const fill = fillAttr && fillAttr !== 'none' ? fillAttr : (fillAttr === 'none' ? 'none' : '#ffffff');
     const stroke = el.getAttribute('stroke') || 'none';
     const sw = parseFloat(el.getAttribute('stroke-width')) || 0;
     const tag = el.tagName.toLowerCase();
+    const [etx, ety] = getElementTranslate(el, svg);
     if (tag === 'rect') {
-      layers.push({
+      rawLayers.push({
         id: uid('svg'), name: `Rect ${idx++}`, type: 'rect',
-        x: (parseFloat(el.getAttribute('x')) || 0) * scale + ox,
-        y: (parseFloat(el.getAttribute('y')) || 0) * scale + oy,
+        x: ((parseFloat(el.getAttribute('x')) || 0) + etx) * scale + ox,
+        y: ((parseFloat(el.getAttribute('y')) || 0) + ety) * scale + oy,
         w: (parseFloat(el.getAttribute('width')) || 80) * scale,
         h: (parseFloat(el.getAttribute('height')) || 80) * scale,
         rx: (parseFloat(el.getAttribute('rx')) || 0) * scale,
@@ -226,10 +337,10 @@ function parseSvgToLayers(svgText) {
     } else if (tag === 'circle' || tag === 'ellipse') {
       const rx = parseFloat(el.getAttribute(tag === 'circle' ? 'r' : 'rx')) || 40;
       const ry = parseFloat(el.getAttribute(tag === 'circle' ? 'r' : 'ry')) || rx;
-      layers.push({
+      rawLayers.push({
         id: uid('svg'), name: `Ellipse ${idx++}`, type: 'ellipse',
-        cx: (parseFloat(el.getAttribute('cx')) || 0) * scale + ox,
-        cy: (parseFloat(el.getAttribute('cy')) || 0) * scale + oy,
+        cx: ((parseFloat(el.getAttribute('cx')) || 0) + etx) * scale + ox,
+        cy: ((parseFloat(el.getAttribute('cy')) || 0) + ety) * scale + oy,
         rx: rx * scale, ry: ry * scale,
         fill, stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
         tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', (idx * 35) % 180),
@@ -237,9 +348,9 @@ function parseSvgToLayers(svgText) {
     } else if (tag === 'polygon' || tag === 'polyline') {
       const nums = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number).filter(Number.isFinite);
       const pts = [];
-      for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i] * scale + ox, nums[i + 1] * scale + oy]);
+      for (let i = 0; i + 1 < nums.length; i += 2) pts.push([(nums[i] + etx) * scale + ox, (nums[i + 1] + ety) * scale + oy]);
       if (pts.length >= 2) {
-        layers.push({
+        rawLayers.push({
           id: uid('svg'), name: `Polygon ${idx++}`, type: 'path',
           loops: [pts], d: polygonToSvgPath(pts, 0), closed: tag === 'polygon',
           fill: tag === 'polygon' ? fill : 'none', stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
@@ -249,28 +360,67 @@ function parseSvgToLayers(svgText) {
     } else if (tag === 'path') {
       const d = el.getAttribute('d');
       if (!d) continue;
-      // Sample path points via SVGPathElement for stitch & node compatibility
-      let pts = [];
-      try {
-        const tmp = document.createElementNS(SVG_NS, 'path');
-        tmp.setAttribute('d', d);
-        const total = tmp.getTotalLength();
-        const steps = Math.min(96, Math.max(12, Math.round(total / 8)));
-        for (let i = 0; i < steps; i++) {
-          const p = tmp.getPointAtLength((i / steps) * total);
-          pts.push([Number((p.x * scale + ox).toFixed(2)), Number((p.y * scale + oy).toFixed(2))]);
-        }
-      } catch {}
-      layers.push({
-        id: uid('svg'), name: `Path ${idx++}`, type: 'path',
-        loops: pts.length >= 3 ? [pts] : [],
-        d: pts.length >= 3 ? polygonToSvgPath(pts, 0.35) : d,
+      if (fill === 'none' && (stroke === 'none' || sw <= 0)) continue;
+      const getEnd = segD => {
+        try {
+          const t = document.createElementNS(SVG_NS, 'path');
+          t.setAttribute('d', segD);
+          const len = t.getTotalLength();
+          return len > 0 ? t.getPointAtLength(len) : null;
+        } catch { return null; }
+      };
+      const subpaths = splitSvgSubpaths(d, getEnd);
+      const loops = [];
+      for (const sub of subpaths) {
+        try {
+          const tmp = document.createElementNS(SVG_NS, 'path');
+          tmp.setAttribute('d', sub);
+          const total = tmp.getTotalLength();
+          if (!Number.isFinite(total) || total < 2) continue;
+          const steps = Math.min(120, Math.max(12, Math.round(total / 6)));
+          const pts = [];
+          for (let i = 0; i < steps; i++) {
+            const p = tmp.getPointAtLength((i / steps) * total);
+            pts.push([Number(((p.x + etx) * scale + ox).toFixed(2)), Number(((p.y + ety) * scale + oy).toFixed(2))]);
+          }
+          if (pts.length >= 3) {
+            const bb = bboxOfLoops([pts]);
+            if (Math.max(bb.x1 - bb.x0, bb.y1 - bb.y0) >= 1.0) loops.push(pts);
+          }
+        } catch {}
+      }
+      if (!loops.length) continue;
+      rawLayers.push({
+        id: uid('svg'), name: `Layer ${idx++}`, type: 'path',
+        loops,
+        d: loops.map(pts => polygonToSvgPath(pts, 0.35)).join(' '),
         fill, stroke, strokeWidth: sw * scale, opacity: 1, visible: true, locked: false,
         tx: 0, ty: 0, scaleX: 1, scaleY: 1, rotation: 0, stitch: defaultStitch('tatami', (idx * 35) % 180),
       });
     }
   }
-  return layers;
+
+  // Group consecutive non-overlapping same/near-colour path elements for cleaner VTracer thread layers
+  if (rawLayers.length <= 14) return rawLayers;
+  const merged = [];
+  for (const layer of rawLayers) {
+    const prev = merged[merged.length - 1];
+    if (
+      prev &&
+      prev.type === 'path' && layer.type === 'path' &&
+      prev.stroke === 'none' && layer.stroke === 'none' &&
+      prev.loops.length > 0 && layer.loops.length > 0 &&
+      rgbDist(parseHexRgb(prev.fill), parseHexRgb(layer.fill)) <= 16 &&
+      !bboxesOverlap(bboxOfLoops(prev.loops), bboxOfLoops(layer.loops))
+    ) {
+      prev.loops = prev.loops.concat(layer.loops);
+      prev.d = prev.loops.map(pts => polygonToSvgPath(pts, 0.35)).join(' ');
+    } else {
+      merged.push(layer);
+    }
+  }
+  merged.forEach((l, i) => { l.name = `Thread ${i + 1}`; });
+  return merged;
 }
 
 /**
@@ -491,6 +641,7 @@ export function mountVectorStudio(container, callbacks = {}) {
               <input type="range" id="vsTrTol" min="5" max="80" value="28" style="width:72px" title="Background tolerance">
             </div>
             <button type="button" class="btn pri vs-full" id="vsRetrace">Trace to Vector Paths</button>
+            <button type="button" class="btn vs-full" id="vsVtraceBtn" style="margin-top:6px" title="Run Rust VTracer Bezier vectorization via your hosted Ink/Stitch Cloud Run API">⚡ VTracer SVG (Cloud)</button>
           </div>
         </div>
 
@@ -1070,7 +1221,88 @@ export function mountVectorStudio(container, callbacks = {}) {
     scheduleAutosave();
   }
 
-  // ---- Raster Image Loading & Tracing ----
+  // ---- Sidecar SVG & Raster Image Loading / Tracing ----
+  async function loadSvgUrl(svgUrl, name = 'logo', fallbackImageUrl = null) {
+    try {
+      const res = await fetch(svgUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const svgText = await res.text();
+      const parsed = parseSvgToLayers(svgText);
+      if (!parsed.length) throw new Error('Empty SVG vector');
+      pushHistory();
+      state.layers = parsed;
+      state.selectedId = parsed[parsed.length - 1].id;
+      if (fallbackImageUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          state.sourceImage = {img, name};
+          q('#vsTraceEmpty').hidden = true;
+          q('#vsTraceControls').hidden = false;
+        };
+        img.src = fallbackImageUrl;
+      } else {
+        state.sourceImage = null;
+        q('#vsTraceEmpty').hidden = false;
+        q('#vsTraceControls').hidden = true;
+      }
+      q('#vsStatus').textContent = `Loaded crisp SVG vector "${name}" · ${parsed.length} thread layers (zero raster loss)`;
+      renderAll();
+      toast(`Loaded crisp SVG vector (${parsed.length} thread layers)`);
+      return;
+    } catch (e) {
+      if (fallbackImageUrl) return loadImageUrlForTrace(fallbackImageUrl, name);
+      toast(`Could not load SVG vector: ${e.message}`);
+    }
+  }
+
+  async function runCloudVtracer() {
+    if (!state.sourceImage?.img) {
+      toast('Load or drop a PNG/JPG logo first to vectorize');
+      return;
+    }
+    const apiUrl = (state.inkstitchApiUrl || '').trim().replace(/\/+$/, '');
+    if (!apiUrl) {
+      toast('Configure your hosted Ink/Stitch API URL (⚙ API) to use Rust VTracer SVG');
+      return;
+    }
+    const btn = q('#vsVtraceBtn');
+    const prevTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Vectorizing…';
+    try {
+      const img = state.sourceImage.img;
+      const maxDim = 1024;
+      const sc = Math.min(maxDim / Math.max(1, img.naturalWidth), maxDim / Math.max(1, img.naturalHeight), 1);
+      const w = Math.max(16, Math.round(img.naturalWidth * sc));
+      const h = Math.max(16, Math.round(img.naturalHeight * sc));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const pngDataUrl = c.toDataURL('image/png');
+      const res = await fetch(`${apiUrl}/api/vectorize`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({png_data_url: pngDataUrl}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.svg) throw new Error(data.detail || `HTTP ${res.status}`);
+      const parsed = parseSvgToLayers(data.svg);
+      if (!parsed.length) throw new Error('VTracer returned no vector paths');
+      pushHistory();
+      state.layers = parsed;
+      state.selectedId = parsed[parsed.length - 1].id;
+      q('#vsStatus').textContent = `VTracer SVG "${state.sourceImage.name}" · ${parsed.length} crisp vector layers`;
+      renderAll();
+      toast(`VTracer SVG ready (${parsed.length} vector layers)`);
+    } catch (e) {
+      toast(`VTracer API error: ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevTxt;
+    }
+  }
+
   async function loadImageUrlForTrace(url, name = 'image') {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -1523,21 +1755,23 @@ export function mountVectorStudio(container, callbacks = {}) {
       const s = b.dataset.capSlot;
       syncCapSlots(s);
       const patch = callbacks.getCapSlotPatch?.(s);
-      if (!patch?.url) {
+      if (!patch?.url && !patch?.svgUrl) {
         toast(`No patch placed on ${s} slot yet — pick one in Patch Studio or Upload an image`);
         return;
       }
       setEmbroideryStyle(patch.embroideryStyle || 'puff');
       if (patch.textSpec) openWithTextSpec(patch.textSpec, {slot: s, embroideryStyle: patch.embroideryStyle || 'puff'});
+      else if (patch.svgUrl) await loadSvgUrl(patch.svgUrl, patch.label || `${s} Patch`, patch.url);
       else await loadImageUrlForTrace(patch.url, patch.label || `${s} Patch`);
       toast(`Switched to ${s} patch: ${patch.label || 'Cap Patch'}`);
     };
   }
   q('#vsPullLogo').onclick = async () => {
     const patch = callbacks.getCapSlotPatch?.(state.applySlot);
-    if (patch?.url) {
+    if (patch?.url || patch?.svgUrl) {
       setEmbroideryStyle(patch.embroideryStyle || 'puff');
       if (patch.textSpec) openWithTextSpec(patch.textSpec, {slot: state.applySlot, embroideryStyle: patch.embroideryStyle || 'puff'});
+      else if (patch.svgUrl) await loadSvgUrl(patch.svgUrl, patch.label || `${state.applySlot} Patch`, patch.url);
       else await loadImageUrlForTrace(patch.url, patch.label || `${state.applySlot} Patch`);
       return;
     }
@@ -1563,6 +1797,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   q('#vsTrBg').onchange = e => { state.traceOpts.removeBg = e.target.checked; };
   q('#vsTrTol').oninput = e => { state.traceOpts.bgTolerance = +e.target.value; };
   q('#vsRetrace').onclick = runTrace;
+  q('#vsVtraceBtn').onclick = runCloudVtracer;
 
   // Style & Transform controls
   q('#vsNewBtn').onclick = () => {
@@ -2193,6 +2428,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
       syncInkPreview();
       if (opts.slot) syncCapSlots(opts.slot);
       if (opts.embroideryStyle) setEmbroideryStyle(opts.embroideryStyle);
+      if (opts.svgUrl) return loadSvgUrl(opts.svgUrl, name, url);
       return loadImageUrlForTrace(url, name);
     },
     openWithTextSpec,

@@ -13,6 +13,7 @@ from typing import Any
 
 from .fonts import resolve_font_path
 from .puff_relief import add_puff_relief_rgba, recover_rgba_from_wb
+from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
 SUPPORTED_FORMATS = ("dst", "pes", "jef", "exp")
 BLANK_SVG = (
@@ -95,8 +96,17 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
         warnings: list[str] = []
 
         # 1. Load source artwork or blank canvas for lettering-only patches
-        if spec.svg and spec.svg.strip():
-            svg_path.write_text(spec.svg, encoding="utf-8")
+        svg_source = spec.svg if (spec.svg and spec.svg.strip()) else None
+        if not svg_source and spec.png_b64 and vtracer_available():
+            try:
+                vec = vectorize_data_url(spec.png_b64)
+                if vec.get("svg"):
+                    svg_source = vec["svg"]
+            except VectorizerError as exc:
+                warnings.append(f"VTracer pre-vectorization fallback used: {exc}")
+
+        if svg_source:
+            svg_path.write_text(svg_source, encoding="utf-8")
             cli.run("document open", ["document", "open", "--project", proj, "--svg", str(svg_path)])
             cli.run("document prep", ["document", "prep", "--project", proj, "--illustrator-rings", "satin"], allow_fail=True)
             cli.run("document resize", ["document", "resize", "--project", proj, "--fit", f"{spec.width_mm:g}x{spec.height_mm:g}"], allow_fail=True)

@@ -10,8 +10,9 @@ from pydantic import BaseModel, Field
 
 from .engine import EngineError, RenderRequestSpec, doctor_status, render_patch
 from .fonts import FONTS
+from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
-app = FastAPI(title="Cap Studio Ink/Stitch CLI API", version="1.0.0")
+app = FastAPI(title="Cap Studio Ink/Stitch CLI API", version="1.1.0")
 
 origins_env = os.environ.get("CORS_ORIGINS", "*").strip()
 allow_origins = ["*"] if origins_env == "*" else [o.strip() for o in origins_env.split(",") if o.strip()]
@@ -39,15 +40,38 @@ class RenderBody(BaseModel):
     formats: list[str] = Field(default_factory=lambda: ["dst", "pes", "jef"])
 
 
+class VectorizeBody(BaseModel):
+    png_data_url: str = Field(..., max_length=8_000_000)
+    filter_speckle: int = Field(default=10, ge=0, le=64)
+    color_precision: int = Field(default=6, ge=2, le=8)
+    layer_difference: int = Field(default=24, ge=4, le=64)
+
+
 @app.get("/health")
 def health():
     doc = doctor_status()
-    return {"status": "ok" if doc.get("ok") else "degraded", "fonts": len(FONTS), **doc}
+    return {"status": "ok" if doc.get("ok") else "degraded", "fonts": len(FONTS), "vtracer": vtracer_available(), **doc}
 
 
 @app.get("/fonts")
 def list_fonts():
     return {"fonts": FONTS}
+
+
+@app.post("/api/vectorize")
+def api_vectorize(body: VectorizeBody):
+    try:
+        res = vectorize_data_url(
+            body.png_data_url,
+            filter_speckle=body.filter_speckle,
+            color_precision=body.color_precision,
+            layer_difference=body.layer_difference,
+        )
+        return {"ok": True, **res}
+    except VectorizerError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"VTracer vectorization error: {exc}") from exc
 
 
 @app.post("/api/render")

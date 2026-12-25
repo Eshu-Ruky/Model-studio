@@ -4,16 +4,13 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
-- [ ] **Hybrid Vectorization (Option 1 — all teams' current logos as sidecar SVGs + live VTracer in Cloud Run)**:
-  - Wire sidecar `svg` support into `src/logo-catalog.mjs`, `src/editor.html`, and `src/vector/studio.mjs` so Embroidery Studio & `.DST`/`.PES`/Ink/Stitch prefer clean vector SVGs over raster tracing while keeping all original lossless PNG/GIF assets untouched.
-  - Pre-convert every active team's current primary & cap logos (MLB/NBA/NHL) to clean embroidery-ready sidecar SVGs.
-  - Add fast Rust `vtracer` inside `services/inkstitch-api/` so any historical logo or custom user upload is vectorized on demand in ~150 ms.
 - [ ] **Real Stitch-Rendered Logo Textures (Tier 2 — `.DST` → PBR thread maps)**:
   - Pair vectorized logos & `.DST` stitch plans with real individual-thread rendering (inspired by `manthrax/dst-format` for Three.js and `davidmedeel/embroidery-render` for Python/Cloud Run) to bake crisp stitch albedo, normal, and height maps directly onto the 3D puff dome.
 - [ ] **Deploy hosted Ink/Stitch CLI API to Google Cloud Run + custom domain**: Deploy `services/inkstitch-api/` to Google Cloud Run, configure custom domain, and set the live service URL as the default `DEFAULT_INKSTITCH_API` in `src/vector/studio.mjs` so `⚡ Ink/Stitch` works out-of-the-box for every visitor.
 
 ## Completed
 
+- [x] **Hybrid Vectorization (Option 1 — all active MLB/NBA/NHL teams' current logos as sidecar SVGs + live Rust VTracer in Cloud Run)**: Pre-converted all 92 active MLB/NBA/NHL franchises' current primary & cap logos into 184 crisp Bezier sidecar SVGs under `assets/logos-svg/` (1.83 MB total, keeping all original lossless PNG/GIF assets in `assets/logos/` untouched), wired `l.svg` catalog discovery (`src/logo-catalog.mjs`, `build.mjs`), upgraded `parseSvgToLayers` with compound subpath hole preservation + direct SVG loading in Embroidery Studio (`src/vector/studio.mjs`) & main Export machine files (`src/editor.html`) + `SVG` tile badges, and added Rust `vtracer` + `POST /api/vectorize` + automatic PNG pre-vectorization to `services/inkstitch-api/`.
 - [x] **Photographic 3D Realism Tier 1 (Studio Softbox PMREM + GGX Anisotropic Silk Thread Sheen + Real-Time GTAO Crevice AO)**: Replaced `RoomEnvironment` with a high-contrast multi-panel photographic studio softbox PMREM (`buildStudioSoftboxEnv`), added per-pixel directional `anisotropyMap` + GGX `anisotropy` onto `MeshPhysicalMaterial` embroidery shells, and wired `EffectComposer` + `GTAOPass` + `OutputPass` (with `#pAo` toggle in 3D Viewer Settings) for real-time crevice shadows around 3D puff stitches, crown seams, brim crease, button, and eyelets (`src/editor.html` + `src/landing.html`).
 - [x] **360° spin off by default until selected**: Cap loads stationary (`controls.autoRotate = false`, `#auto` unchecked, `#pillSpin` / `#hudSpin` / `#psSpinBtn` `aria-pressed="false"`) and spins only when the user explicitly toggles **360° Spin** / **Turntable** (`src/editor.html`).
 - [x] **Remove wireframe mesh inspection**: Removed `#hudWire`, `applyWireframe`, and the `W` hotkey from `src/editor.html` and updated `tests/studio-ui.test.mjs`.

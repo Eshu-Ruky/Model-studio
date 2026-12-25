@@ -41,8 +41,12 @@ export function defaultSlot(row, kind = kindOf(row)){
   return KINDS[kind]?.slot ?? null;
 }
 
-// {leagues, teams, logos} seed rows -> compact catalog. Only placeable logos, and the leagues and teams that have them, are kept.
-export function buildCatalog({leagues, teams, logos}){
+// {leagues, teams, logos, svgSet} seed rows -> compact catalog. Only placeable logos, and the leagues and teams that have them, are kept.
+export function sidecarSvgPath(src){
+  if (typeof src !== 'string' || !src.startsWith('assets/logos/')) return null;
+  return 'assets/logos-svg/' + src.slice('assets/logos/'.length).replace(/\.[^./]+$/, '.svg');
+}
+export function buildCatalog({leagues, teams, logos, svgSet = null}){
   const teamById = new Map(teams.map(t => [t.id, t]));
   const leagueById = new Map(leagues.map(l => [l.id, l]));
   const leagueOf = r => leagueById.get(teamById.get(r.team_id)?.league_id)?.abbreviation;
@@ -59,6 +63,8 @@ export function buildCatalog({leagues, teams, logos}){
     const kind = kindOf(r), slot = defaultSlot(r, kind);
     if (!slot){ hidden[kind] = (hidden[kind] || 0) + 1; continue; }
     const l = {id: r.id, team: r.team_id, kind, slot, from: r.season_start ?? null, to: r.season_end ?? null, src: r.image_path, w: r.width ?? null, h: r.height ?? null};
+    const svgCand = sidecarSvgPath(r.image_path);
+    if (svgSet && svgCand && svgSet.has(svgCand)) l.svg = svgCand;
     // No season_start: the row was filed under an earlier name of the franchise with the identity's end year
     // (e.g. Milwaukee Hawks logos under Tri-Cities Blackhawks). The URL names the team and year the logo belongs to.
     const u = parseSourceUrl(r.source_url);
