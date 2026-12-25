@@ -21,8 +21,9 @@
 
 ## Next Up (Open in `ROADMAP.md`)
 
-1. **Deploy hosted Ink/Stitch CLI backend to Google Cloud Run + custom domain** — Deploy `services/inkstitch-api/` to Cloud Run, attach custom domain, and bake the live API URL into `src/vector/studio.mjs` so `⚡ Ink/Stitch` renders out-of-the-box with zero manual server URL setup.
+1. **Hybrid Vectorization (Option 1 — all teams' current logos as sidecar SVGs + live VTracer in Cloud Run)** — Wire sidecar `svg` support into `logo-catalog.mjs` / `editor.html` / `studio.mjs`, pre-convert all active MLB/NBA/NHL teams' current logos to sidecar SVGs (keeping lossless PNGs untouched), and add `vtracer` to `services/inkstitch-api/` for on-demand vectorization of historical logos & user uploads.
+2. **Deploy hosted Ink/Stitch CLI backend to Google Cloud Run + custom domain** — Deploy `services/inkstitch-api/` to Cloud Run, attach custom domain, and bake the live API URL into `src/vector/studio.mjs` so `⚡ Ink/Stitch` renders out-of-the-box with zero manual server URL setup.
 
 ## Next Session Startup
 
-Confirm you've read `SESSION.md` and `ROADMAP.md`, then ask the owner whether to deploy `services/inkstitch-api/` to Google Cloud Run (or whatever they want to work on next).
+Confirm you've read `SESSION.md` and `ROADMAP.md`, then ask the owner whether to start Option 1 Hybrid Vectorization or deploy `services/inkstitch-api/` to Google Cloud Run (or whatever they want to work on next).

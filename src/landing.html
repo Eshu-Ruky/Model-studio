@@ -1777,6 +1777,7 @@ let dynamicDecals = [];
 function liftHeroDecal(baseGeo, lift, shiftY = 0){
   // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
   const g = new THREE.BufferGeometry().copy(baseGeo);
+  if (g.attributes.uv && !g.attributes.uv1) g.setAttribute('uv1', g.attributes.uv);
   const P = g.attributes.position, N = g.attributes.normal;
   if (P && N){
     for (let i = 0; i < P.count; i++){
@@ -1791,29 +1792,126 @@ function liftHeroDecal(baseGeo, lift, shiftY = 0){
   return g;
 }
 
+function buildHeroPuffMaps(colorTex){
+  try {
+    const img = colorTex?.image;
+    if (!img) return null;
+    const S = 256, N = S * S, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d', {willReadFrequently:true}); ctx.drawImage(img, 0, 0, S, S);
+    const px = ctx.getImageData(0, 0, S, S).data;
+    const A = new Float32Array(N), INF = 1e6, dist = new Float32Array(N);
+    for (let i = 0; i < N; i++){
+      A[i] = px[i * 4 + 3] / 255;
+      dist[i] = A[i] < 0.42 ? 0 : INF;
+    }
+    const DIAG = 1.41421356;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+      const i = y * S + x; let v = dist[i];
+      if (x > 0 && dist[i - 1] + 1 < v) v = dist[i - 1] + 1;
+      if (y > 0){
+        const u = i - S;
+        if (dist[u] + 1 < v) v = dist[u] + 1;
+        if (x > 0 && dist[u - 1] + DIAG < v) v = dist[u - 1] + DIAG;
+        if (x + 1 < S && dist[u + 1] + DIAG < v) v = dist[u + 1] + DIAG;
+      }
+      dist[i] = v;
+    }
+    for (let y = S - 1; y >= 0; y--) for (let x = S - 1; x >= 0; x--){
+      const i = y * S + x; let v = dist[i];
+      if (x + 1 < S && dist[i + 1] + 1 < v) v = dist[i + 1] + 1;
+      if (y + 1 < S){
+        const dn = i + S;
+        if (dist[dn] + 1 < v) v = dist[dn] + 1;
+        if (x + 1 < S && dist[dn + 1] + DIAG < v) v = dist[dn + 1] + DIAG;
+        if (x > 0 && dist[dn - 1] + DIAG < v) v = dist[dn - 1] + DIAG;
+      }
+      dist[i] = v;
+    }
+    const foamR = 11, dome = new Float32Array(N), rib = new Float32Array(N);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+      const i = y * S + x, a = A[i];
+      if (a <= 0.04) continue;
+      const u = Math.min(1, dist[i] / foamR);
+      dome[i] = Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u))) * Math.min(1, a * 2);
+      rib[i] = (Math.pow(Math.abs(Math.sin((x * 0.85 + y * 0.52) * 1.15)), 0.65) * 2 - 1) * a;
+    }
+    const mkGray = fn => {
+      const out = new Uint8Array(N * 4);
+      for (let y = 0; y < S; y++){
+        const dr = (S - 1 - y) * S;
+        for (let x = 0; x < S; x++){
+          const v = Math.max(0, Math.min(255, Math.round(fn(y * S + x) * 255)));
+          const o = (dr + x) * 4;
+          out[o] = out[o + 1] = out[o + 2] = out[o + 3] = v;
+        }
+      }
+      const tex = new THREE.DataTexture(out, S, S, THREE.RGBAFormat);
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
+      return tex;
+    };
+    const puffDome = mkGray(i => dome[i]);
+    const threadRough = mkGray(i => Math.max(0.22, Math.min(0.82, 0.70 - (rib[i] * 0.5 + 0.5) * 0.28 - dome[i] * 0.16)));
+    const threadAO = mkGray(i => Math.max(0.50, Math.min(1, (0.68 + 0.32 * dome[i]) * (0.88 + (rib[i] * 0.5 + 0.5) * 0.12))));
+    threadAO.channel = 0;
+    const np = new Uint8Array(N * 4);
+    for (let y = 0; y < S; y++){
+      const ym = Math.max(0, y - 1), yp = Math.min(S - 1, y + 1), dr = (S - 1 - y) * S;
+      for (let x = 0; x < S; x++){
+        const xm = Math.max(0, x - 1), xp = Math.min(S - 1, x + 1);
+        const hL = dome[y * S + xm] * 2.0 + rib[y * S + xm] * 0.16, hR = dome[y * S + xp] * 2.0 + rib[y * S + xp] * 0.16;
+        const hU = dome[ym * S + x] * 2.0 + rib[ym * S + x] * 0.16, hD = dome[yp * S + x] * 2.0 + rib[yp * S + x] * 0.16;
+        const dx = (hR - hL) * 2.1, dy = (hD - hU) * 2.1, inv = 1 / Math.hypot(dx, dy, 1), o = (dr + x) * 4;
+        np[o] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+        np[o + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);
+        np[o + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        np[o + 3] = 255;
+      }
+    }
+    const puffNormal = new THREE.DataTexture(np, S, S, THREE.RGBAFormat);
+    puffNormal.generateMipmaps = true; puffNormal.minFilter = THREE.LinearMipmapLinearFilter; puffNormal.magFilter = THREE.LinearFilter; puffNormal.needsUpdate = true;
+    return {puffDome, threadRough, threadAO, puffNormal};
+  } catch { return null; }
+}
+
 function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patchW, patchH, colorTex, normalTex){
   const capDim = Math.max(wSize.x, wSize.y, wSize.z);
-  const maxLift = capDim * 0.0155;
+  const maxLift = capDim * 0.015;
+  const puff = buildHeroPuffMaps(colorTex);
+  const nMap = puff?.puffNormal || normalTex || null;
   const shadowMat = new THREE.MeshBasicMaterial({
-    color:0x05070a, map:colorTex, alphaTest:0.06, transparent:true, opacity:0.42,
+    color:0x05070b, map:colorTex, alphaTest:0.06, transparent:true, opacity:0.32,
     depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4,
   });
-  const wallSteps = [
-    {t:0.18, shade:0.66},
-    {t:0.38, shade:0.74},
-    {t:0.58, shade:0.83},
-    {t:0.78, shade:0.92},
-  ];
-  const wallMats = wallSteps.map(st => new THREE.MeshLambertMaterial({
-    map:colorTex, color:new THREE.Color(st.shade, st.shade, st.shade),
-    alphaTest:0.16, transparent:false, depthWrite:true,
-  }));
-  const topMat = new THREE.MeshPhysicalMaterial({
-    map:colorTex, normalMap:normalTex || null, normalScale:new THREE.Vector2(1.55, 1.55),
-    alphaTest:0.04, transparent:true, depthWrite:true,
-    roughness:0.36, metalness:0.02,
-    sheen:0.65, sheenRoughness:0.38, sheenColor:new THREE.Color(0xffffff),
+  const baseMat = new THREE.MeshPhysicalMaterial({
+    map:colorTex, alphaTest:0.10, transparent:false, depthWrite:true,
+    color:new THREE.Color(0.68, 0.68, 0.68),
+    normalMap:nMap, normalScale:new THREE.Vector2(1.45, 1.45),
+    roughness:1.0, roughnessMap:puff?.threadRough || null,
+    aoMap:puff?.threadAO || null, aoMapIntensity:0.60,
+    metalness:0.02, sheen:0.45, sheenRoughness:0.48, sheenColor:new THREE.Color(0xffffff),
   });
+  const wallSteps = puff?.puffDome ? [
+    {t:0.18, cut:0.15, shade:0.76, nScale:1.55},
+    {t:0.30, cut:0.28, shade:0.83, nScale:1.60},
+    {t:0.44, cut:0.41, shade:0.88, nScale:1.65},
+    {t:0.58, cut:0.54, shade:0.93, nScale:1.65},
+    {t:0.72, cut:0.66, shade:0.97, nScale:1.60},
+    {t:0.86, cut:0.78, shade:1.01, nScale:1.50},
+    {t:1.00, cut:0.88, shade:1.04, nScale:1.35},
+  ] : [
+    {t:0.25, cut:0.14, shade:0.76, nScale:1.45},
+    {t:0.60, cut:0.14, shade:0.88, nScale:1.50},
+    {t:1.00, cut:0.12, shade:1.00, nScale:1.50},
+  ];
+  const wallMats = wallSteps.map(st => new THREE.MeshPhysicalMaterial({
+    map:colorTex, alphaMap:puff?.puffDome || null, alphaTest:st.cut, transparent:false, depthWrite:true,
+    color:new THREE.Color(st.shade, st.shade, st.shade),
+    normalMap:nMap, normalScale:new THREE.Vector2(st.nScale, st.nScale),
+    roughness:1.0, roughnessMap:puff?.threadRough || null,
+    aoMap:puff?.threadAO || null, aoMapIntensity:0.55,
+    metalness:0.02, sheen:0.85, sheenRoughness:0.32, sheenColor:new THREE.Color(0xffffff),
+    clearcoat:0.18, clearcoatRoughness:0.40,
+  }));
   const dummy = new THREE.Object3D();
   dummy.position.copy(posVec);
   dummy.lookAt(posVec.clone().add(lookDir));
@@ -1844,14 +1942,14 @@ function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patch
     const dg = new DecalGeometry(tmp, posVec, dummy.rotation, sz);
     sg.dispose();
     if (dg.attributes.position.count){
-      const sm = new THREE.Mesh(liftHeroDecal(dg, maxLift * 0.04, -maxLift * 0.22), shadowMat);
+      const sm = new THREE.Mesh(liftHeroDecal(dg, maxLift * 0.02, -maxLift * 0.06), shadowMat);
       sm.renderOrder = 2; created.push(sm);
+      const bm = new THREE.Mesh(liftHeroDecal(dg, maxLift * 0.07), baseMat);
+      bm.renderOrder = 3; created.push(bm);
       for (let si = 0; si < wallSteps.length; si++){
         const wm = new THREE.Mesh(liftHeroDecal(dg, maxLift * wallSteps[si].t), wallMats[si]);
-        wm.renderOrder = 3 + si; created.push(wm);
+        wm.renderOrder = 4 + si; created.push(wm);
       }
-      const dm = new THREE.Mesh(liftHeroDecal(dg, maxLift), topMat);
-      dm.renderOrder = 3 + wallSteps.length; created.push(dm);
       dg.dispose();
     } else dg.dispose();
   }

@@ -3461,10 +3461,12 @@ function decalGeo(mesh, spotP, rot, size){
 const logoTex = new Map(), loadedLogoTex = new Map();
 // Procedural viewport-only 3D satin & puff foam relief maps (zero mutation to exported image bytes)
 function buildEmbroideryNormal(rgba, alpha, w, h){
-  if (!rgba || w < 8 || h < 8) return {normal:null, normalFlat:null, normalPuff:null, puffShadow:null, puffBevel:null, stitches:12400};
+  if (!rgba || w < 8 || h < 8) return {normal:null, normalFlat:null, normalPuff:null, puffShadow:null, puffDome:null, threadRough:null, threadAO:null, stitches:12400};
   const MAX_N = 512, scale = Math.min(1, MAX_N / Math.max(w, h));
   const nw = Math.max(32, Math.round(w * scale)), nh = Math.max(32, Math.round(h * scale));
-  const A = new Float32Array(nw * nh), L = new Float32Array(nw * nh);
+  const N = nw * nh;
+  const A = new Float32Array(N), L = new Float32Array(N);
+  const R = new Uint8Array(N), G = new Uint8Array(N), Bch = new Uint8Array(N);
   let opaque = 0;
   for (let y = 0; y < nh; y++){
     const sy = Math.min(h - 1, Math.floor((y + 0.5) * h / nh));
@@ -3474,17 +3476,75 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
       const a = (alpha ? Math.min(alpha[si], rgba[p + 3]) : rgba[p + 3]) / 255;
       const i = y * nw + x;
       A[i] = a;
+      R[i] = rgba[p]; G[i] = rgba[p + 1]; Bch[i] = rgba[p + 2];
       if (a > 0.2) opaque++;
       L[i] = (rgba[p] * 0.299 + rgba[p + 1] * 0.587 + rgba[p + 2] * 0.114) / 255;
     }
   }
-  const blurField = (src, radius) => {
-    const tmp = new Float32Array(nw * nh), out = new Float32Array(nw * nh);
+
+  // Fast 2-pass Chamfer 1 / sqrt(2) Euclidean distance transform from zero-seed mask
+  const chamferDist = isSeed => {
+    const INF = 1e6, d = new Float32Array(N);
+    for (let i = 0; i < N; i++) d[i] = isSeed(i) ? 0 : INF;
+    const DIAG = 1.41421356;
     for (let y = 0; y < nh; y++){
+      const row = y * nw;
+      for (let x = 0; x < nw; x++){
+        const i = row + x;
+        let v = d[i];
+        if (x > 0){ const t = d[i - 1] + 1; if (t < v) v = t; }
+        if (y > 0){
+          const up = i - nw;
+          let t = d[up] + 1; if (t < v) v = t;
+          if (x > 0){ t = d[up - 1] + DIAG; if (t < v) v = t; }
+          if (x + 1 < nw){ t = d[up + 1] + DIAG; if (t < v) v = t; }
+        }
+        d[i] = v;
+      }
+    }
+    for (let y = nh - 1; y >= 0; y--){
+      const row = y * nw;
+      for (let x = nw - 1; x >= 0; x--){
+        const i = row + x;
+        let v = d[i];
+        if (x + 1 < nw){ const t = d[i + 1] + 1; if (t < v) v = t; }
+        if (y + 1 < nh){
+          const dn = i + nw;
+          let t = d[dn] + 1; if (t < v) v = t;
+          if (x + 1 < nw){ t = d[dn + 1] + DIAG; if (t < v) v = t; }
+          if (x > 0){ t = d[dn - 1] + DIAG; if (t < v) v = t; }
+        }
+        d[i] = v;
+      }
+    }
+    return d;
+  };
+
+  // Detect internal colour-region boundaries so separate thread colours form distinct stitched puff blocks
+  const seamSeed = new Uint8Array(N);
+  for (let y = 1; y < nh - 1; y++){
+    const row = y * nw;
+    for (let x = 1; x < nw - 1; x++){
+      const i = row + x;
+      if (A[i] < 0.45){ seamSeed[i] = 1; continue; }
+      const r0 = R[i], g0 = G[i], b0 = Bch[i];
+      const n1 = i + 1, n2 = i + nw;
+      const d1 = A[n1] >= 0.45 ? Math.abs(r0 - R[n1]) + Math.abs(g0 - G[n1]) + Math.abs(b0 - Bch[n1]) : 0;
+      const d2 = A[n2] >= 0.45 ? Math.abs(r0 - R[n2]) + Math.abs(g0 - G[n2]) + Math.abs(b0 - Bch[n2]) : 0;
+      if (d1 > 95 || d2 > 95) seamSeed[i] = 1;
+    }
+  }
+  const outerDist = chamferDist(i => A[i] < 0.42);
+  const partDist = chamferDist(i => seamSeed[i] === 1 || A[i] < 0.42);
+
+  const blurField = (src, radius) => {
+    const tmp = new Float32Array(N), out = new Float32Array(N);
+    for (let y = 0; y < nh; y++){
+      const row = y * nw;
       for (let x = 0; x < nw; x++){
         let s = 0, c = 0;
-        for (let k = -radius; k <= radius; k++){ const xx = x + k; if (xx >= 0 && xx < nw){ s += src[y * nw + xx]; c++; } }
-        tmp[y * nw + x] = s / c;
+        for (let k = -radius; k <= radius; k++){ const xx = x + k; if (xx >= 0 && xx < nw){ s += src[row + xx]; c++; } }
+        tmp[row + x] = s / c;
       }
     }
     for (let y = 0; y < nh; y++){
@@ -3496,12 +3556,65 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
     }
     return out;
   };
-  const BFlat = blurField(A, 2);
-  const BPuff = blurField(blurField(A, 6), 4);
-  const BShadow = blurField(blurField(A, 8), 6);
 
-  const makeAlphaTex = field => {
-    const px = new Uint8Array(nw * nh * 4);
+  // True quarter-circle EVA-foam dome heightfield + internal colour-seam valleys
+  const foamR = Math.max(9, Math.min(20, Math.round(Math.min(nw, nh) * 0.045)));
+  const seamR = Math.max(3, Math.round(foamR * 0.36));
+  const rawDome = new Float32Array(N), seamAO = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    const a = A[i];
+    if (a <= 0.04){ rawDome[i] = 0; seamAO[i] = 1; continue; }
+    const u = Math.min(1, outerDist[i] / foamR);
+    const outerArc = Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u))); // plump circular bevel shoulder
+    const v = Math.min(1, partDist[i] / seamR);
+    const seamArc = Math.sqrt(Math.max(0, 1 - (1 - v) * (1 - v)));
+    // Thin details (<3px) naturally stay lower (~flat satin) while bold strokes rise to full 3mm puff dome
+    const aa = Math.min(1, Math.max(0, (a - 0.06) / 0.45));
+    rawDome[i] = outerArc * (0.76 + 0.24 * seamArc) * aa;
+    seamAO[i] = 0.62 + 0.38 * (0.55 * outerArc + 0.45 * seamArc);
+  }
+  const puffDomeField = blurField(rawDome, 1);
+  // Tight grounded fabric-tuck AO shadow right around perimeter (no floating Photoshop drop shadow)
+  const shadowField = blurField(A, 4);
+  // Smooth distance field for clean local stroke-perpendicular satin thread orientation
+  const smoothDist = blurField(outerDist, 3);
+
+  // Compute directional satin/tatami thread fiber pattern (perpendicular to stroke edges, angled in wide fills)
+  const stitchRib = new Float32Array(N);
+  const stitchFreq = Math.max(0.85, Math.min(1.45, nw / 340));
+  for (let y = 0; y < nh; y++){
+    const ym = Math.max(0, y - 1), yp = Math.min(nh - 1, y + 1);
+    const row = y * nw;
+    for (let x = 0; x < nw; x++){
+      const i = row + x;
+      if (A[i] <= 0.04){ stitchRib[i] = 0; continue; }
+      const xm = Math.max(0, x - 1), xp = Math.min(nw - 1, x + 1);
+      const gx = smoothDist[row + xp] - smoothDist[row + xm];
+      const gy = smoothDist[yp * nw + x] - smoothDist[ym * nw + x];
+      const gLen = Math.hypot(gx, gy);
+      // Near stroke edges, align satin stitches perpendicular to edge (along tangent); in wide cores, use angled satin/tatami per colour bucket
+      const edgeWeight = Math.max(0, Math.min(1, 1 - Math.max(0, outerDist[i] - foamR * 0.7) / (foamR * 1.1))) * Math.min(1, gLen * 0.8);
+      const cBucket = ((R[i] >> 6) * 7 + (G[i] >> 6) * 13 + (Bch[i] >> 6) * 5) % 4;
+      const fillAng = (0.48 + cBucket * 0.42); // distinct thread angle per colour region
+      const fx = Math.cos(fillAng), fy = Math.sin(fillAng);
+      const tx = gLen > 1e-4 ? -gy / gLen : fx;
+      const ty = gLen > 1e-4 ? gx / gLen : fy;
+      // Perpendicular thread ribs (satin columns run across the stroke, so grooves oscillate along the stroke tangent)
+      const dx = tx * edgeWeight + fx * (1 - edgeWeight);
+      const dy = ty * edgeWeight + fy * (1 - edgeWeight);
+      const invD = 1 / (Math.hypot(dx, dy) || 1);
+      const ux = dx * invD, uy = dy * invD;
+      const coord = (x * ux + y * uy) * stitchFreq;
+      // Rounded cylindrical thread cross-section: bright smooth crest, crisp dark groove between threads
+      const rib = Math.pow(Math.abs(Math.sin(coord * Math.PI * 0.48)), 0.65) * 2 - 1;
+      // Subtle transverse needle-step texture in wide tatami fills
+      const cross = Math.sin((x * -uy + y * ux) * stitchFreq * 0.65) * 0.16 * (1 - edgeWeight * 0.7);
+      stitchRib[i] = (rib + cross) * A[i];
+    }
+  }
+
+  const makeGrayTex = field => {
+    const px = new Uint8Array(N * 4);
     for (let y = 0; y < nh; y++){
       const dstRow = (nh - 1 - y) * nw;
       for (let x = 0; x < nw; x++){
@@ -3518,24 +3631,29 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
     return tex;
   };
 
-  const bevelField = new Float32Array(nw * nh);
-  for (let i = 0; i < nw * nh; i++) bevelField[i] = Math.min(1, Math.pow(Math.min(1, BPuff[i] * 1.18), 0.78) * A[i]);
-  const puffShadow = makeAlphaTex(BShadow);
-  const puffBevel = makeAlphaTex(bevelField);
+  // Thread roughness map: glossy rayon crown on each thread crest (~0.24), matte deep grooves (~0.74)
+  const roughField = new Float32Array(N), aoField = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    const rib01 = Math.max(0, Math.min(1, stitchRib[i] * 0.5 + 0.5));
+    const crest = Math.min(1, puffDomeField[i] * 1.15);
+    roughField[i] = Math.max(0.22, Math.min(0.84, 0.72 - rib01 * 0.30 - crest * 0.16));
+    aoField[i] = Math.max(0.45, Math.min(1.0, seamAO[i] * (0.86 + rib01 * 0.14)));
+  }
 
-  const makeNormalTex = (B, domePow, domeWeight, stitchAmp, slopeGain) => {
-    const H = new Float32Array(nw * nh);
-    for (let y = 0; y < nh; y++){
-      for (let x = 0; x < nw; x++){
-        const i = y * nw + x, a = A[i];
-        if (a <= 0.02){ H[i] = 0; continue; }
-        const dome = Math.pow(Math.min(1, B[i] * 1.2), domePow) * a;
-        // Directional parallel rayon satin/fill stitch ridges (anti-aliased wavelength) + subtle colour-region contour
-        const stitch = Math.sin((x * 0.85 + y * 0.52) * 1.1) * stitchAmp + Math.sin((x * 0.52 - y * 0.85) * 0.55) * (stitchAmp * 0.25);
-        H[i] = dome * domeWeight + L[i] * 0.12 * a + stitch * a;
-      }
+  const puffShadow = makeGrayTex(shadowField);
+  const puffDome = makeGrayTex(puffDomeField);
+  const threadRough = makeGrayTex(roughField);
+  const threadAO = makeGrayTex(aoField);
+  threadAO.channel = 0;
+
+  const makeNormalTex = (domeWeight, stitchAmp, slopeGain) => {
+    const H = new Float32Array(N);
+    for (let i = 0; i < N; i++){
+      const a = A[i];
+      if (a <= 0.02){ H[i] = 0; continue; }
+      H[i] = puffDomeField[i] * domeWeight + stitchRib[i] * stitchAmp + L[i] * 0.06 * a;
     }
-    const px = new Uint8Array(nw * nh * 4);
+    const px = new Uint8Array(N * 4);
     for (let y = 0; y < nh; y++){
       const ym = Math.max(0, y - 1), yp = Math.min(nh - 1, y + 1);
       const dstRow = (nh - 1 - y) * nw; // bottom-up to match TextureLoader flipY
@@ -3559,15 +3677,16 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
     return norm;
   };
 
-  const normalFlat = makeNormalTex(BFlat, 0.45, 0.40, 0.08, 1.45);
-  const normalPuff = makeNormalTex(BPuff, 0.78, 1.35, 0.10, 2.25);
-  const cov = opaque / Math.max(1, nw * nh);
+  const normalFlat = makeNormalTex(0.35, 0.14, 1.45);
+  const normalPuff = makeNormalTex(2.15, 0.18, 2.35);
+  const cov = opaque / Math.max(1, N);
   const stitches = Math.round((7800 + cov * 16500) / 50) * 50;
-  return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffBevel, stitches};
+  return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffDome, puffBevel: puffDome, threadRough, threadAO, stitches};
 }
 function liftDecalGeo(baseGeo, lift, shiftY = 0){
   // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
   const g = new THREE.BufferGeometry().copy(baseGeo);
+  if (g.attributes.uv && !g.attributes.uv1) g.setAttribute('uv1', g.attributes.uv);
   const P = g.attributes.position, N = g.attributes.normal;
   if (P && N){
     for (let i = 0; i < P.count; i++){
@@ -3586,9 +3705,9 @@ function loadLogoTex(src){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     const emb = buildEmbroideryNormal(cut.rgba, cut.alpha, w, h);
-    for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff, emb.puffShadow, emb.puffBevel]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
+    for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff, emb.puffShadow, emb.puffDome, emb.threadRough, emb.threadAO]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
     const palette = cut.rgba ? extractPalette(cut.rgba, cut.alpha) : [];
-    const entry = {map:t, mask:cut.mask, embNormal:emb.normalPuff, embNormalFlat:emb.normalFlat, embNormalPuff:emb.normalPuff, puffShadow:emb.puffShadow, puffBevel:emb.puffBevel, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
+    const entry = {map:t, mask:cut.mask, embNormal:emb.normalPuff, embNormalFlat:emb.normalFlat, embNormalPuff:emb.normalPuff, puffShadow:emb.puffShadow, puffDome:emb.puffDome, puffBevel:emb.puffDome, threadRough:emb.threadRough, threadAO:emb.threadAO, stitches:emb.stitches, alpha:cut.alpha, rgba:cut.rgba, palette, w, h, box:b, aspect:(b.x1 - b.x0) / (b.y1 - b.y0)};
     loadedLogoTex.set(src, entry); ok(entry);
   }, undefined, () => { logoTex.delete(src); no(new Error('could not load ' + src)); })));
   return logoTex.get(src);
@@ -3650,20 +3769,23 @@ function placeSlotDecal(slot, t){
   if (!baseGeos.length) return;
 
   if (!isPuff){
-    // Authentic flat stitch embroidery: tight subtle contact shadow + crisp directional flat stitch surface
-    const flatLift = capDim * 0.0022;
+    // Authentic flat stitch embroidery: tight fabric-tuck shadow + crisp directional satin/tatami thread surface
+    const flatLift = capDim * 0.0024;
     const shadowMat = new THREE.MeshBasicMaterial({
-      color:0x07090d, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.22,
+      color:0x06080c, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.20,
       depthWrite:false, polygonOffset:true, polygonOffsetFactor:basePolyOff,
     });
     const topMat = new THREE.MeshPhysicalMaterial({
-      map, alphaMap:t.mask, normalMap:t.embNormalFlat || t.embNormal || null,
-      normalScale:new THREE.Vector2(1.2, 1.2), alphaTest:0.04, transparent:true, depthWrite:false,
+      map, alphaMap:t.mask, alphaTest:0.08, transparent:false, depthWrite:true,
+      normalMap:t.embNormalFlat || t.embNormal || null,
+      normalScale:new THREE.Vector2(1.35, 1.35),
+      roughness:1.0, roughnessMap:t.threadRough || null,
+      aoMap:t.threadAO || null, aoMapIntensity:0.52,
+      metalness:0.02, sheen:0.55, sheenRoughness:0.42, sheenColor:new THREE.Color(0xffffff),
       polygonOffset:true, polygonOffsetFactor:basePolyOff - 1,
-      roughness:0.54, metalness:0.04, sheen:0.35, sheenRoughness:0.55, sheenColor:new THREE.Color(0xffffff),
     });
     for (const g of baseGeos){
-      const sm = new THREE.Mesh(liftDecalGeo(g, flatLift * 0.25, -capDim * 0.0012), shadowMat);
+      const sm = new THREE.Mesh(liftDecalGeo(g, flatLift * 0.20, -capDim * 0.0005), shadowMat);
       sm.userData.slot = slot; sm.renderOrder = baseOrder; decals.add(sm);
       const dm = new THREE.Mesh(liftDecalGeo(g, flatLift), topMat);
       dm.name = slot + ' logo'; dm.userData.slot = slot; dm.userData.exportBase = true;
@@ -3674,58 +3796,65 @@ function placeSlotDecal(slot, t){
     return;
   }
 
-  // Physical multi-shell 3D Puff Embroidery stack (~3mm real EVA foam height off the curved cap crown)
-  const maxLift = capDim * 0.0165;
+  // Photorealistic tapered-dome 3D Puff Embroidery (~2.8mm real EVA foam height sculpted via EDT dome heightfield)
+  const maxLift = capDim * 0.0155;
+  // Tight grounded ambient-occlusion crevice where puff stitches press into the wool twill (no detached drop shadow)
   const shadowMat = new THREE.MeshBasicMaterial({
-    color:0x04060a, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.46,
+    color:0x05070b, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.36,
     depthWrite:false, polygonOffset:true, polygonOffsetFactor:basePolyOff,
   });
-  const wallSteps = [
-    {t:0.18, shade:0.66},
-    {t:0.38, shade:0.74},
-    {t:0.58, shade:0.83},
-    {t:0.78, shade:0.92},
-  ];
-  const wallMats = wallSteps.map(st => new THREE.MeshLambertMaterial({
-    map, alphaMap:t.mask, alphaTest:0.16, transparent:false, depthWrite:true,
-    color:new THREE.Color(st.shade, st.shade, st.shade),
-  }));
-  // Crisp full-outline raised satin surface (preserves thin outlines & fine logo details cleanly)
-  const topMat = new THREE.MeshPhysicalMaterial({
-    map, alphaMap:t.mask, alphaTest:0.05, transparent:true, depthWrite:true,
+  // Full-footprint tucked base skirt (keeps ultra-thin details & perimeter edges anchored cleanly + serves as exportBase/drag target)
+  const baseMat = new THREE.MeshPhysicalMaterial({
+    map, alphaMap:t.mask, alphaTest:0.10, transparent:false, depthWrite:true,
+    color:new THREE.Color(0.68, 0.68, 0.68),
     normalMap:t.embNormalPuff || t.embNormal || null,
-    normalScale:new THREE.Vector2(1.65, 1.65),
-    roughness:0.36, metalness:0.02,
-    sheen:0.65, sheenRoughness:0.38, sheenColor:new THREE.Color(0xffffff),
+    normalScale:new THREE.Vector2(1.45, 1.45),
+    roughness:1.0, roughnessMap:t.threadRough || null,
+    aoMap:t.threadAO || null, aoMapIntensity:0.62,
+    metalness:0.02, sheen:0.45, sheenRoughness:0.48, sheenColor:new THREE.Color(0xffffff),
   });
-  // Pillowy central puff-dome crest layer (raises bold satin columns into a rounded foam crown)
-  const domeMat = t.puffBevel ? new THREE.MeshStandardMaterial({
-    map, alphaMap:t.puffBevel, alphaTest:0.56, transparent:false, depthWrite:true,
-    color:new THREE.Color(1.03, 1.03, 1.03),
+  // 9 progressively tapered curved-dome foam shells: alphaTest climbs along the circular EDT dome profile so every edge rounds over smoothly in true 3D
+  const domeMap = t.puffDome || t.mask;
+  const puffShells = domeMap ? [
+    {t:0.16, cut:0.14, shade:0.75, nScale:1.55},
+    {t:0.27, cut:0.25, shade:0.81, nScale:1.60},
+    {t:0.38, cut:0.36, shade:0.86, nScale:1.65},
+    {t:0.49, cut:0.47, shade:0.90, nScale:1.65},
+    {t:0.60, cut:0.57, shade:0.94, nScale:1.65},
+    {t:0.70, cut:0.66, shade:0.97, nScale:1.60},
+    {t:0.80, cut:0.75, shade:1.00, nScale:1.55},
+    {t:0.90, cut:0.83, shade:1.02, nScale:1.45},
+    {t:1.00, cut:0.90, shade:1.04, nScale:1.35},
+  ] : [
+    {t:0.30, cut:0.14, shade:0.80, nScale:1.50},
+    {t:0.65, cut:0.14, shade:0.92, nScale:1.55},
+    {t:1.00, cut:0.12, shade:1.02, nScale:1.50},
+  ];
+  const shellMats = puffShells.map(st => new THREE.MeshPhysicalMaterial({
+    map, alphaMap:domeMap, alphaTest:st.cut, transparent:false, depthWrite:true,
+    color:new THREE.Color(st.shade, st.shade, st.shade),
     normalMap:t.embNormalPuff || t.embNormal || null,
-    normalScale:new THREE.Vector2(1.50, 1.50),
-    roughness:0.32, metalness:0.02,
-  }) : null;
+    normalScale:new THREE.Vector2(st.nScale, st.nScale),
+    roughness:1.0, roughnessMap:t.threadRough || null,
+    aoMap:t.threadAO || null, aoMapIntensity:0.58,
+    metalness:0.02,
+    sheen:0.85, sheenRoughness:0.32, sheenColor:new THREE.Color(0xffffff),
+    clearcoat:0.18, clearcoatRoughness:0.40,
+  }));
 
   for (const g of baseGeos){
-    // 0. Grounded contact drop shadow on the crown twill underneath
-    const sm = new THREE.Mesh(liftDecalGeo(g, maxLift * 0.04, -maxLift * 0.22), shadowMat);
+    // 0. Tight fabric-tuck contact AO shadow on crown twill
+    const sm = new THREE.Mesh(liftDecalGeo(g, maxLift * 0.02, -maxLift * 0.06), shadowMat);
     sm.userData.slot = slot; sm.renderOrder = baseOrder; decals.add(sm);
-    // 1..4. Extruded 3D foam/stitch side-wall shells
-    for (let si = 0; si < wallSteps.length; si++){
-      const wm = new THREE.Mesh(liftDecalGeo(g, maxLift * wallSteps[si].t), wallMats[si]);
-      wm.userData.slot = slot; wm.receiveShadow = true; wm.renderOrder = baseOrder + 1 + si;
-      decals.add(wm);
-    }
-    // 5. Primary top satin crown layer (also acts as clean exportBase & drag-raycast target)
-    const dm = new THREE.Mesh(liftDecalGeo(g, maxLift * 0.94), topMat);
+    // 1. Anchored base satin skirt (exportBase for lossless GLB & full-footprint drag target)
+    const dm = new THREE.Mesh(liftDecalGeo(g, maxLift * 0.07), baseMat);
     dm.name = slot + ' logo'; dm.userData.slot = slot; dm.userData.exportBase = true;
-    dm.receiveShadow = true; dm.renderOrder = baseOrder + 1 + wallSteps.length; decals.add(dm);
-    // 6. Pillowy domed puff crest over wide satin columns
-    if (domeMat){
-      const cm = new THREE.Mesh(liftDecalGeo(g, maxLift * 1.10), domeMat);
-      cm.userData.slot = slot; cm.receiveShadow = true; cm.renderOrder = baseOrder + 2 + wallSteps.length;
-      decals.add(cm);
+    dm.receiveShadow = true; dm.renderOrder = baseOrder + 1; decals.add(dm);
+    // 2..10. Progressively tapered curved EVA-foam dome shells
+    for (let si = 0; si < puffShells.length; si++){
+      const pm = new THREE.Mesh(liftDecalGeo(g, maxLift * puffShells[si].t), shellMats[si]);
+      pm.userData.slot = slot; pm.receiveShadow = true; pm.renderOrder = baseOrder + 2 + si;
+      decals.add(pm);
     }
     g.dispose();
   }

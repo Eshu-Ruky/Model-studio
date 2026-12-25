@@ -4,6 +4,10 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
+- [ ] **Hybrid Vectorization (Option 1 — all teams' current logos as sidecar SVGs + live VTracer in Cloud Run)**:
+  - Wire sidecar `svg` support into `src/logo-catalog.mjs`, `src/editor.html`, and `src/vector/studio.mjs` so Embroidery Studio & `.DST`/`.PES`/Ink/Stitch prefer clean vector SVGs over raster tracing while keeping all original lossless PNG/GIF assets untouched.
+  - Pre-convert every active team's current primary & cap logos (MLB/NBA/NHL) to clean embroidery-ready sidecar SVGs.
+  - Add fast Rust `vtracer` inside `services/inkstitch-api/` so any historical logo or custom user upload is vectorized on demand in ~150 ms.
 - [ ] **Deploy hosted Ink/Stitch CLI API to Google Cloud Run + custom domain**: Deploy `services/inkstitch-api/` to Google Cloud Run, configure custom domain, and set the live service URL as the default `DEFAULT_INKSTITCH_API` in `src/vector/studio.mjs` so `⚡ Ink/Stitch` works out-of-the-box for every visitor.
 
 ## Completed
