@@ -1155,6 +1155,12 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
         </div>
         <label class="f"><span>Exposure</span><input type="range" id="pExp" min="0.5" max="1.8" step="0.05" value="1.10"><output id="oExp">1.10</output></label>
         <label class="ck" style="margin-top:4px"><input type="checkbox" id="pAo" checked> <span>Crevice AO (Studio Depth)</span></label>
+        <span class="pop-lbl" style="margin-top:10px">Real Stitch Textures</span>
+        <div class="rig-grid" id="stitchDetailGroup" role="group" aria-label="Real stitch texture quality" style="grid-template-columns:repeat(3,1fr)">
+          <button class="rig-btn" data-stitch-q="0" aria-pressed="false" title="Fast procedural thread relief">Fast</button>
+          <button class="rig-btn" data-stitch-q="512" aria-pressed="true" title="Real individual stitched threads (512px PBR)">512px</button>
+          <button class="rig-btn" data-stitch-q="768" aria-pressed="false" title="Ultra macro individual stitched threads (768px PBR)">Ultra</button>
+        </div>
       </div>
       <div class="pop-sec">
         <span class="pop-lbl">Turntable &amp; Backdrop</span>
@@ -2082,7 +2088,7 @@ function applyRig(name){
   keyLight.intensity = r.key; keyLight.color.setHex(r.keyCol);
   rimLight.intensity = r.rim; rimLight.color.setHex(r.rimCol);
   fillLight.intensity = r.fill;
-  for (const b of document.querySelectorAll('.rig-btn')) b.setAttribute('aria-pressed', String(b.dataset.rig === activeRig));
+  for (const b of document.querySelectorAll('#lightRig .rig-btn')) b.setAttribute('aria-pressed', String(b.dataset.rig === activeRig));
   requestRender();
 }
 const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
@@ -2865,6 +2871,7 @@ async function openVector(imageUrl, imageName, slot, extraOpts = null){
             inkstitchVerified: !!meta?.inkstitchVerified,
             inkstitchStats: meta?.inkstitchStats || null,
             inkstitchFiles: meta?.inkstitchFiles || null,
+            stitchPlan: meta?.stitchPlan || null,
             textSpec: meta?.textSpec || null,
           };
           loadedLogoTex.delete(dataUrl);
@@ -2956,7 +2963,7 @@ $('capStyleCards').onclick = e => {
 for (const b of document.querySelectorAll('.bg-pre')) b.addEventListener('click', () => {
   $('bg').value = $('bgHex').value = b.dataset.bg; $('clear').checked = false; syncScene();
 });
-for (const b of document.querySelectorAll('.rig-btn')) b.addEventListener('click', () => applyRig(b.dataset.rig));
+for (const b of document.querySelectorAll('#lightRig .rig-btn')) b.addEventListener('click', () => applyRig(b.dataset.rig));
 $('pExp').oninput = e => { renderer.toneMappingExposure = +e.target.value; $('oExp').textContent = (+e.target.value).toFixed(2); requestRender(); };
 
 // ---------- icon-based Part Selector & UI (Concept 01 Precision CAD Blueprint Schematics) ----------
@@ -3837,11 +3844,117 @@ function cutoutTex(im){
   return {mask:t, box:contentBox(a, w, h), alpha:a, rgba};
 }
 const decalRun = {front:0, side:0, back:0}, slotFrame = {front:0, side:0, back:0};
+let stitchPbrMod = null, stitchQuality = 512;
+const svgTextCache = new Map();
+const loadStitchPbr = () => stitchPbrMod ? Promise.resolve(stitchPbrMod) : import('./vector/stitch-pbr.mjs').then(m => (stitchPbrMod = m));
+function makeStitchDataTex(px, w, h, {srgb = false, maxAniso = false, channel0 = false} = {}){
+  const tex = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  if (maxAniso) tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (channel0) tex.channel = 0;
+  tex.needsUpdate = true;
+  return tex;
+}
+function disposeStitchPbr(pbr){
+  if (!pbr) return;
+  for (const k of ['albedoTex', 'normalFlatTex', 'normalPuffTex', 'roughTex', 'anisoTex', 'aoTex', 'domeTex', 'shadowTex', 'maskTex']){
+    if (pbr[k]) pbr[k].dispose();
+  }
+}
+function getActiveStitchPbr(entry, pick){
+  if (!stitchQuality || !entry?.stitchPbr) return null;
+  const pbr = entry.stitchPbr;
+  if (pbr.quality !== stitchQuality) return null;
+  if ((pick?.stitchPlan || null) !== (pbr.planRef || null)) return null;
+  if ((pick?.svg || null) !== (pbr.svgRef || null)) return null;
+  return pbr;
+}
+async function ensureStitchPBR(entry, pick, quality){
+  if (!quality || !entry?.rgba) return null;
+  const existing = getActiveStitchPbr(entry, pick);
+  if (existing) return existing;
+  const inflightKey = `${quality}|${pick?.svg || ''}|${pick?.stitchPlan ? 'plan' : ''}`;
+  if (entry.stitchPbrPending?.key === inflightKey) return entry.stitchPbrPending.promise;
+  const promise = (async () => {
+    const mod = await loadStitchPbr();
+    let svgText = null;
+    if (pick?.svg && !pick?.stitchPlan){
+      if (svgTextCache.has(pick.svg)) svgText = svgTextCache.get(pick.svg);
+      else {
+        try {
+          const res = await fetch(pick.svg);
+          if (res.ok){ svgText = await res.text(); svgTextCache.set(pick.svg, svgText); }
+        } catch {}
+      }
+    }
+    // Yield one task tick so instant Tier 1 decal & UI state paint smoothly before baking
+    await new Promise(r => setTimeout(r, 0));
+    const bake = mod.bakeStitchPBRForPatch({
+      rgba: entry.rgba,
+      alpha: entry.alpha,
+      w: entry.w,
+      h: entry.h,
+      cropBox: entry.box,
+      svgText,
+      stitchPlan: pick?.stitchPlan || null,
+      maxRes: quality,
+      embroideryStyle: pick?.embroideryStyle === 'flat' ? 'flat' : 'puff',
+    });
+    const {width: bw, height: bh} = bake;
+    const pbr = {
+      quality,
+      planRef: pick?.stitchPlan || null,
+      svgRef: pick?.svg || null,
+      sourceKind: bake.sourceKind,
+      stitches: bake.stitches,
+      bake,
+      albedoTex: makeStitchDataTex(bake.albedoGL, bw, bh, {srgb: true, maxAniso: true}),
+      normalFlatTex: makeStitchDataTex(bake.normalFlat, bw, bh),
+      normalPuffTex: makeStitchDataTex(bake.normalPuff, bw, bh),
+      roughTex: makeStitchDataTex(bake.roughness, bw, bh),
+      anisoTex: makeStitchDataTex(bake.anisotropy, bw, bh),
+      aoTex: makeStitchDataTex(bake.ao, bw, bh, {channel0: true}),
+      domeTex: makeStitchDataTex(bake.puffDome, bw, bh),
+      shadowTex: makeStitchDataTex(bake.puffShadow, bw, bh),
+      maskTex: makeStitchDataTex(bake.mask, bw, bh),
+    };
+    disposeStitchPbr(entry.stitchPbr);
+    entry.stitchPbr = pbr;
+    if (pbr.stitches > 0) entry.stitches = pbr.stitches;
+    return pbr;
+  })().finally(() => {
+    if (entry.stitchPbrPending?.key === inflightKey) entry.stitchPbrPending = null;
+  });
+  entry.stitchPbrPending = {key: inflightKey, promise};
+  return promise;
+}
+$('stitchDetailGroup')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-stitch-q]'); if (!b) return;
+  const q = +b.dataset.stitchQ || 0;
+  if (q === stitchQuality) return;
+  stitchQuality = q;
+  for (const btn of $('stitchDetailGroup').querySelectorAll('[data-stitch-q]'))
+    btn.setAttribute('aria-pressed', String(+btn.dataset.stitchQ === stitchQuality));
+  drawDecals();
+  toast(stitchQuality ? `Real Stitch Textures: ${stitchQuality === 768 ? 'Ultra (768px)' : '512px'}` : 'Fast procedural embroidery relief');
+});
 function clearRecolorTex(slot){
   for (const s of slot ? [slot] : SLOTS) if (recolorTex[s]){ recolorTex[s].dispose(); recolorTex[s] = null; }
 }
-function slotColorMap(slot, entry){
+function slotColorMap(slot, entry, pbr = null){
   const rc = recolor[slot];
+  if (pbr){
+    if (!isRecolored(rc) || !stitchPbrMod){ clearRecolorTex(slot); return pbr.albedoTex; }
+    const outGL = stitchPbrMod.recolorStitchBake(pbr.bake, recolorPixels, {
+      mode: rc.mode, color: rc.color, palette: entry.palette.map(p => p.hex), swaps: rc.swaps,
+    });
+    if (!outGL){ clearRecolorTex(slot); return pbr.albedoTex; }
+    clearRecolorTex(slot);
+    return recolorTex[slot] = makeStitchDataTex(outGL, pbr.bake.width, pbr.bake.height, {srgb: true, maxAniso: true});
+  }
   if (!entry.rgba || !isRecolored(rc)){ clearRecolorTex(slot); return entry.map; }
   const out = recolorPixels(entry.rgba, entry.alpha, {mode:rc.mode, color:rc.color, palette:entry.palette.map(p => p.hex), swaps:rc.swaps});
   if (!out){ clearRecolorTex(slot); return entry.map; }
@@ -3865,9 +3978,10 @@ function placeSlotDecal(slot, t){
   clearSlotDecals(slot); if (!cap || !t) return;
   const spot = slotSpot(slot); if (!spot) return;
   const isPuff = picks[slot]?.embroideryStyle !== 'flat';
+  const pbr = getActiveStitchPbr(t, picks[slot]);
   const {w, h, d} = decalBoxSize(slot, cap.size, t.aspect, scale[slot]), sz = new THREE.Vector3(w, h, d);
   const o = new THREE.Object3D(); o.position.copy(spot.p); o.lookAt(spot.p.clone().add(spot.n));
-  const map = slotColorMap(slot, t);
+  const map = slotColorMap(slot, t, pbr);
   const capDim = Math.max(cap.size.x, cap.size.y, cap.size.z);
   const baseOrder = (slot === 'back' ? 30 : slot === 'side' ? 20 : 10);
   const basePolyOff = slot === 'back' ? -6 : slot === 'side' ? -5 : -4;
@@ -3882,7 +3996,7 @@ function placeSlotDecal(slot, t){
     // Authentic flat stitch embroidery: tight fabric-tuck shadow + crisp directional satin/tatami thread surface
     const flatLift = capDim * 0.0024;
     const shadowMat = new THREE.MeshBasicMaterial({
-      color:0x06080c, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.20,
+      color:0x06080c, alphaMap:pbr ? pbr.shadowTex : (t.puffShadow || t.mask), transparent:true, opacity:0.20,
       depthWrite:false, polygonOffset:true, polygonOffsetFactor:basePolyOff,
     });
     const topMat = new THREE.MeshPhysicalMaterial({
@@ -3895,6 +4009,16 @@ function placeSlotDecal(slot, t){
       metalness:0.02, sheen:0.60, sheenRoughness:0.40, sheenColor:new THREE.Color(0xffffff),
       polygonOffset:true, polygonOffsetFactor:basePolyOff - 1,
     });
+    if (pbr){
+      topMat.alphaMap = pbr.maskTex;
+      topMat.normalMap = pbr.normalFlatTex;
+      topMat.normalScale.set(1.32, 1.32);
+      topMat.roughnessMap = pbr.roughTex;
+      topMat.aoMap = pbr.aoTex;
+      topMat.aoMapIntensity = 0.68;
+      topMat.anisotropy = 0.58;
+      topMat.anisotropyMap = pbr.anisoTex;
+    }
     for (const g of baseGeos){
       const sm = new THREE.Mesh(liftDecalGeo(g, flatLift * 0.20, -capDim * 0.0005), shadowMat);
       sm.userData.slot = slot; sm.renderOrder = baseOrder; decals.add(sm);
@@ -3911,7 +4035,7 @@ function placeSlotDecal(slot, t){
   const maxLift = capDim * 0.0155;
   // Tight grounded ambient-occlusion crevice where puff stitches press into the wool twill (no detached drop shadow)
   const shadowMat = new THREE.MeshBasicMaterial({
-    color:0x05070b, alphaMap:t.puffShadow || t.mask, transparent:true, opacity:0.36,
+    color:0x05070b, alphaMap:pbr ? pbr.shadowTex : (t.puffShadow || t.mask), transparent:true, opacity:0.36,
     depthWrite:false, polygonOffset:true, polygonOffsetFactor:basePolyOff,
   });
   // Full-footprint tucked base skirt (keeps ultra-thin details & perimeter edges anchored cleanly + serves as exportBase/drag target)
@@ -3925,8 +4049,18 @@ function placeSlotDecal(slot, t){
     anisotropy:0.55, anisotropyMap:t.threadAniso || null,
     metalness:0.02, sheen:0.50, sheenRoughness:0.46, sheenColor:new THREE.Color(0xffffff),
   });
+  if (pbr){
+    baseMat.alphaMap = pbr.maskTex;
+    baseMat.normalMap = pbr.normalPuffTex;
+    baseMat.normalScale.set(1.38, 1.38);
+    baseMat.roughnessMap = pbr.roughTex;
+    baseMat.aoMap = pbr.aoTex;
+    baseMat.aoMapIntensity = 0.72;
+    baseMat.anisotropy = 0.62;
+    baseMat.anisotropyMap = pbr.anisoTex;
+  }
   // 9 progressively tapered curved-dome foam shells: alphaTest climbs along the circular EDT dome profile so every edge rounds over smoothly in true 3D
-  const domeMap = t.puffDome || t.mask;
+  const domeMap = (pbr ? pbr.domeTex : t.puffDome) || t.mask;
   const puffShells = domeMap ? [
     {t:0.16, cut:0.14, shade:0.75, nScale:1.55},
     {t:0.27, cut:0.25, shade:0.81, nScale:1.60},
@@ -3942,18 +4076,30 @@ function placeSlotDecal(slot, t){
     {t:0.65, cut:0.14, shade:0.92, nScale:1.55},
     {t:1.00, cut:0.12, shade:1.02, nScale:1.50},
   ];
-  const shellMats = puffShells.map(st => new THREE.MeshPhysicalMaterial({
-    map, alphaMap:domeMap, alphaTest:st.cut, transparent:false, depthWrite:true,
-    color:new THREE.Color(st.shade, st.shade, st.shade),
-    normalMap:t.embNormalPuff || t.embNormal || null,
-    normalScale:new THREE.Vector2(st.nScale, st.nScale),
-    roughness:1.0, roughnessMap:t.threadRough || null,
-    aoMap:t.threadAO || null, aoMapIntensity:0.58,
-    anisotropy:0.74, anisotropyMap:t.threadAniso || null,
-    metalness:0.02,
-    sheen:0.88, sheenRoughness:0.30, sheenColor:new THREE.Color(0xffffff),
-    clearcoat:0.22, clearcoatRoughness:0.38,
-  }));
+  const shellMats = puffShells.map(st => {
+    const mat = new THREE.MeshPhysicalMaterial({
+      map, alphaMap:domeMap, alphaTest:st.cut, transparent:false, depthWrite:true,
+      color:new THREE.Color(st.shade, st.shade, st.shade),
+      normalMap:t.embNormalPuff || t.embNormal || null,
+      normalScale:new THREE.Vector2(st.nScale, st.nScale),
+      roughness:1.0, roughnessMap:t.threadRough || null,
+      aoMap:t.threadAO || null, aoMapIntensity:0.58,
+      anisotropy:0.74, anisotropyMap:t.threadAniso || null,
+      metalness:0.02,
+      sheen:0.88, sheenRoughness:0.30, sheenColor:new THREE.Color(0xffffff),
+      clearcoat:0.22, clearcoatRoughness:0.38,
+    });
+    if (pbr){
+      mat.normalMap = pbr.normalPuffTex;
+      mat.normalScale.set(st.nScale * 0.90, st.nScale * 0.90);
+      mat.roughnessMap = pbr.roughTex;
+      mat.aoMap = pbr.aoTex;
+      mat.aoMapIntensity = 0.70;
+      mat.anisotropy = 0.80;
+      mat.anisotropyMap = pbr.anisoTex;
+    }
+    return mat;
+  });
 
   for (const g of baseGeos){
     // 0. Tight fabric-tuck contact AO shadow on crown twill
@@ -3976,13 +4122,23 @@ function placeSlotDecal(slot, t){
 async function drawSlot(slot){
   const run = ++decalRun[slot], l = cap && picks[slot];
   if (!l){ clearSlotDecals(slot); return; }
-  const ready = loadedLogoTex.get(l.src);
-  if (ready){ placeSlotDecal(slot, ready); if (!$('lb').hidden && lb.slot === slot) renderThreadBench(); return; }
-  const t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
-  if (run === decalRun[slot]){
-    placeSlotDecal(slot, t);
-    if (t && recolor[slot].mode === 'swap') renderSlots();
-    if (!$('lb').hidden && lb.slot === slot) renderThreadBench();
+  let t = loadedLogoTex.get(l.src);
+  if (!t){
+    t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
+    if (run !== decalRun[slot]) return;
+  }
+  if (!t) return;
+  placeSlotDecal(slot, t);
+  if (recolor[slot].mode === 'swap') renderSlots();
+  if (!$('lb').hidden && lb.slot === slot) renderThreadBench();
+  // Progressive Tier 2 upgrade: bake real individual-thread PBR maps without blocking first paint
+  if (stitchQuality > 0 && !getActiveStitchPbr(t, l)){
+    ensureStitchPBR(t, l, stitchQuality).then(pbr => {
+      if (pbr && run === decalRun[slot] && picks[slot] === l){
+        placeSlotDecal(slot, t);
+        if (!$('lb').hidden && lb.slot === slot) renderThreadBench();
+      }
+    }).catch(() => {});
   }
 }
 const drawDecals = only => only ? drawSlot(only) : Promise.all(SLOTS.map(drawSlot));

@@ -1897,43 +1897,118 @@ function buildHeroPuffMaps(colorTex){
   } catch { return null; }
 }
 
-function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patchW, patchH, colorTex, normalTex){
+let heroStitchPbrMod = null;
+const heroPbrCache = new Map();
+const loadHeroStitchPbr = () => heroStitchPbrMod ? Promise.resolve(heroStitchPbrMod) : import('./vector/stitch-pbr.mjs').then(m => (heroStitchPbrMod = m));
+
+function mkHeroDataTex(px, w, h, {srgb = false, maxAniso = false, channel0 = false} = {}){
+  const tex = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  if (maxAniso) tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (channel0) tex.channel = 0;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+async function bakeHeroStitchPbr(cacheKey, img, logoUrl = null){
+  if (!img) return null;
+  if (heroPbrCache.has(cacheKey)) return heroPbrCache.get(cacheKey);
+  const p = (async () => {
+    const mod = await loadHeroStitchPbr();
+    const w = img.naturalWidth || img.width || 512;
+    const h = img.naturalHeight || img.height || 512;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', {willReadFrequently: true});
+    ctx.drawImage(img, 0, 0, w, h);
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+    let svgText = null;
+    if (logoUrl && /^assets\/logos\/.+\.(png|gif|jpe?g)$/i.test(logoUrl)){
+      const sidecar = logoUrl.replace(/^assets\/logos\//i, 'assets/logos-svg/').replace(/\.(png|gif|jpe?g)$/i, '.svg');
+      try {
+        const res = await fetch(sidecar);
+        if (res.ok) svgText = await res.text();
+      } catch {}
+    }
+    await new Promise(r => setTimeout(r, 0));
+    const bake = mod.bakeStitchPBRForPatch({
+      rgba,
+      alpha: null,
+      w,
+      h,
+      cropBox: null,
+      svgText,
+      maxRes: 512,
+      embroideryStyle: 'puff',
+    });
+    const {width: bw, height: bh} = bake;
+    return {
+      albedoTex: mkHeroDataTex(bake.albedoGL, bw, bh, {srgb: true, maxAniso: true}),
+      normalTex: mkHeroDataTex(bake.normalPuff, bw, bh),
+      roughTex: mkHeroDataTex(bake.roughness, bw, bh),
+      anisoTex: mkHeroDataTex(bake.anisotropy, bw, bh),
+      aoTex: mkHeroDataTex(bake.ao, bw, bh, {channel0: true}),
+      puffDome: mkHeroDataTex(bake.puffDome, bw, bh),
+      puffShadow: mkHeroDataTex(bake.puffShadow, bw, bh),
+      maskTex: mkHeroDataTex(bake.mask, bw, bh),
+    };
+  })().catch(() => null);
+  heroPbrCache.set(cacheKey, p);
+  return p;
+}
+
+function buildPatchDecals(crownMeshes, wBox, wSize, wCtr, posVec, lookDir, patchW, patchH, colorTex, normalTex, stitchPbr = null){
   const capDim = Math.max(wSize.x, wSize.y, wSize.z);
   const maxLift = capDim * 0.015;
-  const puff = buildHeroPuffMaps(colorTex);
-  const nMap = puff?.puffNormal || normalTex || null;
+  const puff = stitchPbr ? null : buildHeroPuffMaps(colorTex);
+  const mapTex = stitchPbr?.albedoTex || colorTex;
+  const maskTex = stitchPbr?.maskTex || null;
+  const domeTex = stitchPbr?.puffDome || puff?.puffDome || null;
+  const shadowAlpha = stitchPbr?.puffShadow || null;
+  const nMap = stitchPbr?.normalTex || puff?.puffNormal || normalTex || null;
+  const roughMap = stitchPbr?.roughTex || puff?.threadRough || null;
+  const aoMap = stitchPbr?.aoTex || puff?.threadAO || null;
+  const anisoMap = stitchPbr?.anisoTex || null;
+
   const shadowMat = new THREE.MeshBasicMaterial({
-    color:0x05070b, map:colorTex, alphaTest:0.06, transparent:true, opacity:0.32,
+    color:0x05070b,
+    map:shadowAlpha ? null : mapTex,
+    alphaMap:shadowAlpha,
+    alphaTest:shadowAlpha ? 0 : 0.06,
+    transparent:true, opacity:0.34,
     depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4,
   });
   const baseMat = new THREE.MeshPhysicalMaterial({
-    map:colorTex, alphaTest:0.10, transparent:false, depthWrite:true,
+    map:mapTex, alphaMap:maskTex, alphaTest:0.10, transparent:false, depthWrite:true,
     color:new THREE.Color(0.68, 0.68, 0.68),
-    normalMap:nMap, normalScale:new THREE.Vector2(1.45, 1.45),
-    roughness:1.0, roughnessMap:puff?.threadRough || null,
-    aoMap:puff?.threadAO || null, aoMapIntensity:0.60,
+    normalMap:nMap, normalScale:new THREE.Vector2(stitchPbr ? 1.38 : 1.45, stitchPbr ? 1.38 : 1.45),
+    roughness:1.0, roughnessMap:roughMap,
+    aoMap, aoMapIntensity:stitchPbr ? 0.72 : 0.60,
+    anisotropy:stitchPbr ? 0.62 : 0.45, anisotropyMap:anisoMap,
     metalness:0.02, sheen:0.45, sheenRoughness:0.48, sheenColor:new THREE.Color(0xffffff),
   });
-  const wallSteps = puff?.puffDome ? [
-    {t:0.18, cut:0.15, shade:0.76, nScale:1.55},
-    {t:0.30, cut:0.28, shade:0.83, nScale:1.60},
-    {t:0.44, cut:0.41, shade:0.88, nScale:1.65},
-    {t:0.58, cut:0.54, shade:0.93, nScale:1.65},
-    {t:0.72, cut:0.66, shade:0.97, nScale:1.60},
-    {t:0.86, cut:0.78, shade:1.01, nScale:1.50},
-    {t:1.00, cut:0.88, shade:1.04, nScale:1.35},
+  const wallSteps = domeTex ? [
+    {t:0.18, cut:0.15, shade:0.76, nScale:1.50},
+    {t:0.30, cut:0.28, shade:0.83, nScale:1.55},
+    {t:0.44, cut:0.41, shade:0.88, nScale:1.58},
+    {t:0.58, cut:0.54, shade:0.93, nScale:1.58},
+    {t:0.72, cut:0.66, shade:0.97, nScale:1.52},
+    {t:0.86, cut:0.78, shade:1.01, nScale:1.45},
+    {t:1.00, cut:0.88, shade:1.04, nScale:1.32},
   ] : [
     {t:0.25, cut:0.14, shade:0.76, nScale:1.45},
     {t:0.60, cut:0.14, shade:0.88, nScale:1.50},
     {t:1.00, cut:0.12, shade:1.00, nScale:1.50},
   ];
   const wallMats = wallSteps.map(st => new THREE.MeshPhysicalMaterial({
-    map:colorTex, alphaMap:puff?.puffDome || null, alphaTest:st.cut, transparent:false, depthWrite:true,
+    map:mapTex, alphaMap:domeTex, alphaTest:st.cut, transparent:false, depthWrite:true,
     color:new THREE.Color(st.shade, st.shade, st.shade),
-    normalMap:nMap, normalScale:new THREE.Vector2(st.nScale, st.nScale),
-    roughness:1.0, roughnessMap:puff?.threadRough || null,
-    aoMap:puff?.threadAO || null, aoMapIntensity:0.55,
-    anisotropy:0.72, anisotropyRotation:0.55,
+    normalMap:nMap, normalScale:new THREE.Vector2(stitchPbr ? st.nScale * 0.90 : st.nScale, stitchPbr ? st.nScale * 0.90 : st.nScale),
+    roughness:1.0, roughnessMap:roughMap,
+    aoMap, aoMapIntensity:stitchPbr ? 0.70 : 0.55,
+    anisotropy:stitchPbr ? 0.80 : 0.72, anisotropyMap:anisoMap, anisotropyRotation:anisoMap ? 0 : 0.55,
     metalness:0.02, sheen:0.88, sheenRoughness:0.30, sheenColor:new THREE.Color(0xffffff),
     clearcoat:0.22, clearcoatRoughness:0.38,
   }));
@@ -2029,8 +2104,24 @@ function loadShowcaseModel(url, isBaked){
         const defaultPatches = new THREE.Group();
         if (!isBaked && !hasBakedDecals && crownMeshes.length){
           const front = makeCrestTextures(false), side = makeCrestTextures(true);
-          for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, new THREE.Vector3(wCtr.x, wBox.min.y + wSize.y * 0.48, wCtr.z + wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), wSize.x * 0.46, wSize.x * 0.46, front.colorTex, front.normalTex)) defaultPatches.add(m);
-          for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, new THREE.Vector3(wCtr.x + wSize.x * 0.46, wBox.min.y + wSize.y * 0.36, wCtr.z - wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), wSize.x * 0.25, wSize.x * 0.25, side.colorTex, side.normalTex)) defaultPatches.add(m);
+          const fPos = new THREE.Vector3(wCtr.x, wBox.min.y + wSize.y * 0.48, wCtr.z + wSize.z * 0.36);
+          const fDir = new THREE.Vector3(0, 0.12, 1).normalize();
+          const sPos = new THREE.Vector3(wCtr.x + wSize.x * 0.46, wBox.min.y + wSize.y * 0.36, wCtr.z - wSize.z * 0.04);
+          const sDir = new THREE.Vector3(1, 0.1, 0).normalize();
+          const populateDefault = (fPbr = null, sPbr = null) => {
+            const mats = new Set();
+            for (const ch of [...defaultPatches.children]){ ch.geometry.dispose(); mats.add(ch.material); defaultPatches.remove(ch); }
+            mats.forEach(m => m.dispose());
+            for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, fPos, fDir, wSize.x * 0.46, wSize.x * 0.46, front.colorTex, front.normalTex, fPbr)) defaultPatches.add(m);
+            for (const m of buildPatchDecals(crownMeshes, wBox, wSize, wCtr, sPos, sDir, wSize.x * 0.25, wSize.x * 0.25, side.colorTex, side.normalTex, sPbr)) defaultPatches.add(m);
+            requestRender();
+          };
+          populateDefault();
+          // Progressive Tier 2 upgrade on default hero Cap Studio crests
+          Promise.all([
+            bakeHeroStitchPbr('hero-crest-front', front.colorTex.image),
+            bakeHeroStitchPbr('hero-crest-side', side.colorTex.image),
+          ]).then(([fPbr, sPbr]) => { if (fPbr || sPbr) populateDefault(fPbr, sPbr); }).catch(() => {});
         }
         resolve({holder, h, w, partMats, crownMeshes, wBox, wSize, wCtr, defaultPatches, hasBakedDecals});
       }, undefined, reject);
@@ -2040,7 +2131,9 @@ function loadShowcaseModel(url, isBaked){
 }
 
 function clearDynamicDecals(){
-  for (const m of dynamicDecals){ scene.remove(m); m.geometry.dispose(); }
+  const mats = new Set();
+  for (const m of dynamicDecals){ scene.remove(m); m.geometry.dispose(); mats.add(m.material); }
+  mats.forEach(m => m.dispose());
   dynamicDecals = [];
 }
 
@@ -2100,44 +2193,40 @@ async function showShowcaseDesign(idx){
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = renderer.capabilities.getMaxAnisotropy();
           const img = t.image, asp = (img?.width && img?.height) ? img.width / img.height : 1;
-          let normTex = null;
-          try {
-            const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
-            const g = c.getContext('2d'); g.drawImage(img, 0, 0, S, S);
-            const px = g.getImageData(0, 0, S, S).data, hgt = new Float32Array(S * S);
-            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
-              const p = (y * S + x) * 4, a = px[p + 3] / 255;
-              const ridge = Math.sin((x * 0.7 + y * 0.45) * 1.15) * 0.25 + 0.75;
-              hgt[y * S + x] = a * (0.65 + 0.35 * ridge);
-            }
-            const np = new Uint8Array(S * S * 4);
-            for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
-              const dx = (hgt[y * S + Math.min(S - 1, x + 1)] - hgt[y * S + Math.max(0, x - 1)]) * 2.4;
-              const dy = (hgt[Math.min(S - 1, y + 1) * S + x] - hgt[Math.max(0, y - 1) * S + x]) * 2.4;
-              const inv = 1 / Math.hypot(-dx, -dy, 1), o = ((S - 1 - y) * S + x) * 4;
-              np[o] = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
-              np[o + 1] = Math.round(((dy * inv) * 0.5 + 0.5) * 255);
-              np[o + 2] = Math.round((inv * 0.5 + 0.5) * 255);
-              np[o + 3] = 255;
-            }
-            normTex = new THREE.DataTexture(np, S, S); normTex.generateMipmaps = true; normTex.needsUpdate = true;
-          } catch {}
-          res({tex:t, normTex, asp});
+          res({tex:t, img, asp, url});
         }, undefined, rej));
         const fitDims = (maxS, asp) => asp >= 1 ? [maxS, maxS / asp] : [maxS * asp, maxS];
-        if (d.frontLogo){
-          const loaded = await loadLogo(d.frontLogo).catch(() => null);
-          if (loaded && run === activeRun){
-            const [pw, ph] = fitDims(entry.wSize.x * 0.46, loaded.asp);
-            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x, entry.wBox.min.y + entry.wSize.y * 0.48, entry.wCtr.z + entry.wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), pw, ph, loaded.tex, loaded.normTex)){ scene.add(m); dynamicDecals.push(m); }
+        const mountLogoSlot = async (url, posVec, dirVec, maxS) => {
+          const loaded = await loadLogo(url).catch(() => null);
+          if (!loaded || run !== activeRun) return;
+          const [pw, ph] = fitDims(maxS, loaded.asp);
+          // Immediate mount (or instant cached Tier 2 PBR)
+          const cachedPbr = heroPbrCache.has(url) ? await heroPbrCache.get(url) : null;
+          if (run !== activeRun) return;
+          let slotMeshes = buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, posVec, dirVec, pw, ph, loaded.tex, null, cachedPbr);
+          for (const m of slotMeshes){ scene.add(m); dynamicDecals.push(m); }
+          requestRender();
+          if (!cachedPbr){
+            const pbr = await bakeHeroStitchPbr(url, loaded.img, url);
+            if (pbr && run === activeRun){
+              const oldMats = new Set();
+              for (const m of slotMeshes){
+                scene.remove(m); m.geometry.dispose(); oldMats.add(m.material);
+                const idxM = dynamicDecals.indexOf(m);
+                if (idxM >= 0) dynamicDecals.splice(idxM, 1);
+              }
+              oldMats.forEach(m => m.dispose());
+              slotMeshes = buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, posVec, dirVec, pw, ph, loaded.tex, null, pbr);
+              for (const m of slotMeshes){ scene.add(m); dynamicDecals.push(m); }
+              requestRender();
+            }
           }
+        };
+        if (d.frontLogo){
+          mountLogoSlot(d.frontLogo, new THREE.Vector3(entry.wCtr.x, entry.wBox.min.y + entry.wSize.y * 0.48, entry.wCtr.z + entry.wSize.z * 0.36), new THREE.Vector3(0, 0.12, 1).normalize(), entry.wSize.x * 0.46);
         }
         if (d.sidePatch){
-          const loaded = await loadLogo(d.sidePatch).catch(() => null);
-          if (loaded && run === activeRun){
-            const [pw, ph] = fitDims(entry.wSize.x * 0.26, loaded.asp);
-            for (const m of buildPatchDecals(entry.crownMeshes, entry.wBox, entry.wSize, entry.wCtr, new THREE.Vector3(entry.wCtr.x + entry.wSize.x * 0.46, entry.wBox.min.y + entry.wSize.y * 0.36, entry.wCtr.z - entry.wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), pw, ph, loaded.tex, loaded.normTex)){ scene.add(m); dynamicDecals.push(m); }
-          }
+          mountLogoSlot(d.sidePatch, new THREE.Vector3(entry.wCtr.x + entry.wSize.x * 0.46, entry.wBox.min.y + entry.wSize.y * 0.36, entry.wCtr.z - entry.wSize.z * 0.04), new THREE.Vector3(1, 0.1, 0).normalize(), entry.wSize.x * 0.26);
         }
       } else {
         scene.add(entry.defaultPatches);

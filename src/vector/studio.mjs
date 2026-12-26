@@ -2351,6 +2351,8 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     const url = useInk
       ? state.inkstitchResult.preview_png
       : await renderToPngDataUrl(1024, state.viewMode !== 'vector');
+    const pxPerMm = CANVAS_W / Math.max(20, state.hoopMm || 70);
+    const livePlan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm, {autoRoute: true, centerOutCap: state.centerOutCap});
     const textLayer = state.layers.find(l => l.visible !== false && l.type === 'text');
     const textSpec = textLayer ? {
       text: textLayer.text,
@@ -2371,6 +2373,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
         inkstitchVerified: useInk,
         inkstitchStats: useInk ? state.inkstitchResult.stats : null,
         inkstitchFiles: useInk ? state.inkstitchResult.files : null,
+        stitchPlan: livePlan?.blocks?.length ? livePlan : null,
         textSpec,
       },
     );
