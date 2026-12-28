@@ -26,7 +26,7 @@ import {
   generateSatinBlockStitches,
   applyStitchEffects,
 } from '../src/vector/stitch.mjs';
-import {buildStandaloneSvg, serializeVectorProject, parseVectorProject, splitSvgSubpaths} from '../src/vector/studio.mjs';
+import {buildStandaloneSvg, inkRenderKey, serializeVectorProject, parseVectorProject, splitSvgSubpaths} from '../src/vector/studio.mjs';
 
 function makeSyntheticImage(w = 64, h = 64) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -439,4 +439,17 @@ test('Hybrid Vectorization: splitSvgSubpaths preserves VTracer relative holes an
   assert.ok(editorSrc.includes('svgUrl: !isRecolored(recolor[slot])') && editorSrc.includes('class="svg-tag"') && editorSrc.includes('studio.parseSvgToLayers('), 'Editor should pass sidecar svgUrl, show SVG badge, and prefer SVG in direct machine export');
   assert.ok(existsSync(new URL('../services/inkstitch-api/app/vectorizer.py', import.meta.url)), 'missing services/inkstitch-api/app/vectorizer.py');
   assert.ok(apiMain.includes('/api/vectorize') && apiEngine.includes('vectorize_data_url') && apiReqs.includes('vtracer'), 'Ink/Stitch API should expose /api/vectorize and pre-vectorize PNGs with vtracer');
+});
+
+test('inkRenderKey changes with every edit that changes the design, and only then', () => {
+  const layers = [{id: 'a', name: 'Crest', type: 'rect', x: 1, y: 1, w: 9, h: 9, fill: '#fff', stitch: {mode: 'satin', angle: 0}}];
+  const base = inkRenderKey(layers, {hoopMm: 70, embroideryStyle: 'puff'});
+  const edit = patch => inkRenderKey([{...layers[0], ...patch}], {hoopMm: 70, embroideryStyle: 'puff'});
+  assert.equal(edit({name: 'Renamed', locked: true}), base);
+  assert.notEqual(edit({tx: 2}), base);
+  assert.notEqual(edit({fill: '#000'}), base);
+  assert.notEqual(edit({stitch: {mode: 'satin', angle: 30}}), base);
+  assert.notEqual(edit({visible: false}), base);
+  assert.notEqual(inkRenderKey(layers, {hoopMm: 95, embroideryStyle: 'puff'}), base);
+  assert.notEqual(inkRenderKey(layers, {hoopMm: 70, embroideryStyle: 'flat'}), base);
 });
