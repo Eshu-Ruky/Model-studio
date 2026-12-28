@@ -102,6 +102,8 @@ def samples() -> dict[str, Sample]:
         "flat_text": lettering("Hats", "oswald", 600, style="flat", width_mm=100, height_mm=30),
         "flat_svg": Sample({"svg": BADGE_SVG, "style": "flat", **size}, art, (60, 40)),
         "flat_png": Sample({"png_b64": png_url(badge(10, colors=True)), "style": "flat", **size}, art, (60, 40)),
+        # downloaded from the cap page without opening the editor: no pictures, the CLI's own tracer
+        "direct_png": Sample({"png_b64": png_url(badge(10, colors=True)), "style": "flat", "preview": False, **size}, art, (60, 40)),
     }
 
 
@@ -168,7 +170,8 @@ def check(name: str, sample: Sample, out: Path) -> tuple[list[str], str]:
         path.write_bytes(base64.b64decode(result["files"][fmt]))
         if not pyembroidery.read(str(path)).stitches:
             wrong.append(f"the .{fmt} file is empty")
-    (out / f"{name}-preview.png").write_bytes(base64.b64decode(result["preview_png"].split(",", 1)[1]))
+    if spec.preview:
+        (out / f"{name}-preview.png").write_bytes(base64.b64decode(result["preview_png"].split(",", 1)[1]))
     if spec.style == "puff" and not result["stats"]["puff_columns"]:
         wrong.append("no puff columns")
     runs = thread_runs(out / f"{name}.dst") if "dst" in result["files"] else []
