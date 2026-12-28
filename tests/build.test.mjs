@@ -96,4 +96,6 @@ test('landing 360 showcase manifest is valid, copied into dist, and wired in lan
   }
   assert.ok(landing.includes('id="heroPrevBtn"') && landing.includes('id="heroNextBtn"') && landing.includes('id="heroAutoBtn"'));
   assert.ok(landing.includes("fetch('data/showcase.json')"));
+  assert.equal(readFileSync(p('dist/CNAME'), 'utf8').trim(), 'voidhats.com', 'dist/CNAME matches custom domain');
+  assert.ok(existsSync(p('dist/vector/stitch-pbr.mjs')), 'dist/vector/stitch-pbr.mjs copied by build.mjs');
 });

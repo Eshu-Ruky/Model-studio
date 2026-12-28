@@ -41,4 +41,5 @@ if (existsSync(new URL('./data/showcase.json', import.meta.url))){
   cpSync(new URL('./data/showcase.json', import.meta.url), new URL('./dist/data/showcase.json', import.meta.url));
 }
 for (const name of icons) cpSync(new URL(`./src/icons/${name}`, import.meta.url), new URL(`./dist/${name}`, import.meta.url));
+writeFileSync(new URL('./dist/CNAME', import.meta.url), 'voidhats.com\n');
 console.log('built dist/index.html and dist/studio.html');

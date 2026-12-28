@@ -468,7 +468,18 @@ export function mountVectorStudio(container, callbacks = {}) {
   } catch {}
 
   const INKSTITCH_API_KEY = 'cap-studio-inkstitch-api-v1';
-  const DEFAULT_INKSTITCH_API = '';
+  const DEFAULT_INKSTITCH_API = 'https://api.voidhats.com';
+  const FALLBACK_INKSTITCH_API = 'https://cap-studio-inkstitch-v4uffzwtza-ue.a.run.app';
+  const inkFetch = async (apiUrl, path, init) => {
+    try {
+      return await fetch(`${apiUrl}${path}`, init);
+    } catch (err) {
+      if (apiUrl === DEFAULT_INKSTITCH_API && FALLBACK_INKSTITCH_API) {
+        return await fetch(`${FALLBACK_INKSTITCH_API}${path}`, init);
+      }
+      throw err;
+    }
+  };
   const STUDIO_FONTS = [
     {id: 'archivo-black', family: 'Archivo Black, sans-serif', label: 'Archivo Black — Bold Block ★', variable: false, weights: [400], defaultWeight: 400},
     {id: 'alfa-slab-one', family: 'Alfa Slab One, serif', label: 'Alfa Slab One — Bold Slab ★', variable: false, weights: [400], defaultWeight: 400},
@@ -1280,7 +1291,7 @@ export function mountVectorStudio(container, callbacks = {}) {
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
       const pngDataUrl = c.toDataURL('image/png');
-      const res = await fetch(`${apiUrl}/api/vectorize`, {
+      const res = await inkFetch(apiUrl, '/api/vectorize', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({png_data_url: pngDataUrl}),
@@ -2134,7 +2145,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     inkStatus.textContent = 'CHECKING…';
     inkStatus.className = 'vs-ink-pill';
     try {
-      const r = await fetch(`${clean}/health`);
+      const r = await inkFetch(clean, '/health');
       const d = await r.json();
       if (r.ok && d.status === 'ok') {
         inkStatus.textContent = 'CLI ONLINE';
@@ -2185,7 +2196,7 @@ export function mountVectorStudio(container, callbacks = {}) {
         body.font_weight = Number(textLayer.fontWeight || fMeta.defaultWeight || 700);
         body.text_color = (textLayer.fill && textLayer.fill !== 'none') ? textLayer.fill : '#ffffff';
       }
-      const res = await fetch(`${apiUrl}/api/render`, {
+      const res = await inkFetch(apiUrl, '/api/render', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(body),

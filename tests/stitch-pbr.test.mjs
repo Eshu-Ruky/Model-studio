@@ -157,12 +157,14 @@ test('computeStitchTexDims preserves cropped aspect ratio cleanly', () => {
   assert.equal(tall.width, 256);
 });
 
-test('Tier 2 stitch-pbr module is wired in editor.html, landing.html, studio.mjs, and built to dist/vector/', () => {
+test('Tier 2 stitch-pbr module is wired in editor.html, landing.html, studio.mjs, and copied by build.mjs', () => {
+  const buildSrc = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   assert.ok(editor.includes("import('./vector/stitch-pbr.mjs')"), 'editor imports stitch-pbr.mjs');
   assert.ok(editor.includes('id="stitchDetailGroup"') && editor.includes('data-stitch-q="512"') && editor.includes('data-stitch-q="768"'), 'editor has Stitch Detail quality toggle');
   assert.ok(editor.includes('recolorStitchBake('), 'editor preserves Quick Recolour on stitch-baked textures');
   assert.ok(editor.includes('stitchPlan: meta?.stitchPlan || null'), 'editor accepts live stitchPlan from Embroidery Studio');
   assert.ok(studio.includes('stitchPlan: livePlan?.blocks?.length ? livePlan : null'), 'studio.mjs sends live stitchPlan on Apply to Cap');
   assert.ok(landing.includes("import('./vector/stitch-pbr.mjs')") && landing.includes('bakeHeroStitchPbr('), 'landing hero cap wires Tier 2 stitch PBR maps');
-  assert.ok(existsSync(new URL('../dist/vector/stitch-pbr.mjs', import.meta.url)), 'build.mjs copies stitch-pbr.mjs into dist/vector/');
+  assert.ok(existsSync(new URL('../src/vector/stitch-pbr.mjs', import.meta.url)), 'src/vector/stitch-pbr.mjs exists');
+  assert.ok(buildSrc.includes("'./src/vector/'") && buildSrc.includes("'./dist/vector/'"), 'build.mjs copies src/vector/ into dist/vector/');
 });
