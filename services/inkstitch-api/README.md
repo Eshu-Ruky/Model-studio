@@ -17,6 +17,10 @@ docker run -p 8080:8080 cap-studio-inkstitch
 
 Then click **Ink/Stitch API** inside Cap Studio's Embroidery Studio and enter `http://localhost:8080`.
 
+## Sample test
+
+`smoke/run.sh` builds the image and makes four designs with the real engine: puff lettering, flat lettering, an SVG badge and the same badge as a PNG. It fails when a CLI step fails, a machine file is missing, the size is off, artwork is left without thread, or thread lands where the artwork is open. Pictures go to `smoke-out/`. Run it before moving `CLI_REF` in the Dockerfile.
+
 ## Deploy to Google Cloud Run
 
 ```bash
