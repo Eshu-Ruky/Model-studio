@@ -12,8 +12,10 @@ Cap Studio is a static client-side 3D custom hat workshop (`59FIFTY` Fitted & `S
 | `design/CONTEXT.md` | Contract (UI + 3D) | Visual world, 6-screen concept layout spec, and 3D render realism rules |
 | `design/tokens.css` | Factory (Tokens) | Neutral obsidian charcoal surfaces, condensed display type, `#c8ff00` lime |
 | `src/landing.html` | Source (Landing) | "Engineer Your Crown" hero, 3D embroidered cap preview, 4-step workflow bar |
-| `src/editor.html` | Source (App) | Unified 3-pane Cap Studio, inline Patch Studio, Embroidery Studio, My Projects |
+| `src/editor.html` | Source (App) | Unified 3-pane Cap Studio, inline Patch Studio, My Projects |
 | `src/viewer.html` | Source (Export) | Standalone 360° interactive HTML preview template inlined by `build.mjs` |
+| `src/vector/patch-editor.mjs` | Source (Embroidery) | Opens the shared Embroidery Studio (from the CLI repo's `editor/`) in a frame and takes designs for the cap |
+| `tools/shared-editor/` | Pipeline | Site profile, install (`dist/embroidery/`) and browser check of the shared Embroidery Studio; edit the editor in the CLI repo, never here |
 | `src/logo-catalog.mjs` | Source (Data) | Builds `dist/data/logo-catalog.json` from `data/seed/*.json` |
 | `tools/cap-fitted/build.mjs` | Generator | Procedural 59FIFTY high-crown GLB builder -> `models/cap-fitted.glb` |
 | `tools/cap-repair/` | Pipeline | Scan repair pipeline -> `models/cap-strapback.glb` |

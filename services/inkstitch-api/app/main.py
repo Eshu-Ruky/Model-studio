@@ -4,12 +4,15 @@ from __future__ import annotations
 import os
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import Response
 
 from .engine import EngineError, RenderRequestSpec, doctor_status, render_patch
 from .fonts import FONTS
+from .studio import MAX_PARTS, Part, StudioError, check_project, save, slug
 from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
 app = FastAPI(title="Cap Studio Ink/Stitch CLI API", version="1.1.0")
@@ -23,6 +26,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "X-Sewn-By"],
 )
 
 
@@ -98,3 +102,53 @@ def api_render(body: RenderBody):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Ink/Stitch render error: {exc}") from exc
+
+
+MAX_UPLOAD = 25_000_000
+
+
+async def _bytes(f: UploadFile) -> bytes:
+    data = await f.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(status_code=413, detail="This design is too large to save.")
+    return data
+
+
+@app.post("/api/studio/export")
+async def api_studio_export(
+    design: UploadFile = File(...),
+    output_format: str = Form(...),
+    name: str = Form(default="design", max_length=200),
+    project: UploadFile | None = File(default=None),
+    hus: UploadFile | None = File(default=None),
+    hooping: list[UploadFile] = File(default=[]),
+    hooping_hus: list[UploadFile] = File(default=[]),
+    hooping_project: list[UploadFile] = File(default=[]),
+    team: list[UploadFile] = File(default=[]),
+    team_name: list[str] = Form(default=[]),
+    team_hus: list[UploadFile] = File(default=[]),
+    team_project: list[UploadFile] = File(default=[]),
+):
+    """The machine file for a design saved in the embroidery editor (editor/src/site.ts in the CLI)."""
+    if max(len(hooping), len(team)) > MAX_PARTS:
+        raise HTTPException(status_code=422, detail=f"At most {MAX_PARTS} files can be saved at once.")
+    try:
+        async def parts_of(files, projects, huses, names) -> list[Part]:
+            # Projects and HUS files come one for each stitch file, or not at all.
+            got = [None] * len(files) if len(projects) != len(files) else [check_project(await _bytes(p)) for p in projects]
+            own = [None] * len(files) if len(huses) != len(files) else [await _bytes(h) for h in huses]
+            return [Part(n, await _bytes(f), p, h) for f, p, h, n in zip(files, got, own, names)]
+
+        if hooping:
+            parts = await parts_of(hooping, hooping_project, hooping_hus, [f"hooping-{i + 1}" for i in range(len(hooping))])
+        elif team:
+            if len(team_name) != len(team):
+                raise StudioError("The names and files do not match.")
+            parts = await parts_of(team, team_project, team_hus, team_name)
+        else:
+            parts = await parts_of([design], [project] if project else [], [hus] if hus else [], [name])
+        data, file_name, by = await run_in_threadpool(save, parts, output_format.lower(), slug(name, "design"))
+    except StudioError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(data, media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{file_name}"', "X-Sewn-By": by})
