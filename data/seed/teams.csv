@@ -166,3 +166,5 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 167,1,Jets,Winnipeg,2011,2020,141,winnipeg-jets-2011,2026-12-11 06:08:41
 168,1,Thrashers,Atlanta,1999,2010,146,atlanta-thrashers,2026-12-11 06:09:41
 169,1,Jets,Winnipeg,1981,1998,146,winnipeg-jets-1990,2026-12-11 06:09:41
+170,5,Hardy Boyz,,1998,,,hardy-boyz,2026-12-28 22:05:00
+171,5,SummerSlam,WWE,1988,,,wwe-summerslam,2026-12-28 22:05:00

@@ -1835,5 +1835,27 @@
     "current_team_id": 146,
     "slug": "winnipeg-jets-1990",
     "created_at": "2026-12-11 06:09:41"
+  },
+  {
+    "id": 170,
+    "league_id": 5,
+    "name": "Hardy Boyz",
+    "city": null,
+    "active_from": 1998,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "hardy-boyz",
+    "created_at": "2026-12-28 22:05:00"
+  },
+  {
+    "id": 171,
+    "league_id": 5,
+    "name": "SummerSlam",
+    "city": "WWE",
+    "active_from": 1988,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "wwe-summerslam",
+    "created_at": "2026-12-28 22:05:00"
   }
 ]

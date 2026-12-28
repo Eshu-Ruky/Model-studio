@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS leagues (
   id            INTEGER PRIMARY KEY,
   name          TEXT    NOT NULL,
   abbreviation  TEXT    NOT NULL UNIQUE
-                CHECK (abbreviation IN ('NHL', 'NFL', 'MLB', 'NBA')),
+                CHECK (abbreviation IN ('NHL', 'NFL', 'MLB', 'NBA', 'WWE')),
   created_at    TEXT    NOT NULL DEFAULT (datetime('now'))   -- UTC
 );
 

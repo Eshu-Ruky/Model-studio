@@ -49,7 +49,7 @@ class Migrations(unittest.TestCase):
                 apply_file(db, f)
         for f in one_shot:
             apply_file(db, f)
-        self.assertEqual(db.execute('select count(*) from leagues').fetchone()[0], 4)
+        self.assertEqual(db.execute('select count(*) from leagues').fetchone()[0], 5)
         cols = [row[1] for row in db.execute('pragma table_info(logos)')]
         self.assertIn('placement', cols)
 
@@ -96,7 +96,7 @@ class Migrations(unittest.TestCase):
 
     def test_league_ids_match_collector_assumption(self):
         got = dict(db_row for db_row in fresh().execute('select abbreviation, id from leagues'))
-        self.assertEqual(got, {'NHL': 1, 'NFL': 2, 'MLB': 3, 'NBA': 4})
+        self.assertEqual(got, {'NHL': 1, 'NFL': 2, 'MLB': 3, 'NBA': 4, 'WWE': 5})
 
     def test_constraints_reject_bad_rows(self):
         db = fresh()

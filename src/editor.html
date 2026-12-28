@@ -2718,7 +2718,7 @@ function setTab(name){
   for (const p of document.querySelectorAll('.tab-pane')) p.classList.toggle('on', p.dataset.pane === name);
   for (const p of document.querySelectorAll('.insp-pane')) p.classList.toggle('on', p.dataset.insp === name);
   if ($('sheetTitle')) $('sheetTitle').textContent = name === 'logos' ? 'Patch Studio' : name === 'export' ? 'Export Cap' : 'Cap & Fabrics';
-  if ($('sheetSub')) $('sheetSub').textContent = name === 'logos' ? '4,252 logos' : name === 'export' ? 'Lossless' : ($('example')?.value === 'cap' ? 'Snapback' : '59FIFTY');
+  if ($('sheetSub')) $('sheetSub').textContent = name === 'logos' ? `${(catalog?.logos?.length ?? 4255).toLocaleString()} logos` : name === 'export' ? 'Lossless' : ($('example')?.value === 'cap' ? 'Snapback' : '59FIFTY');
   $('navStudio').classList.toggle('on', name !== 'logos');
   $('navPatches').classList.toggle('on', name === 'logos');
   $('navVector').classList.remove('on');
@@ -4643,7 +4643,7 @@ function openBrowser(slot, opener){
     for (const p of document.querySelectorAll('.tab-pane')) p.classList.toggle('on', p.dataset.pane === 'logos');
     for (const p of document.querySelectorAll('.insp-pane')) p.classList.toggle('on', p.dataset.insp === 'logos');
     if ($('sheetTitle')) $('sheetTitle').textContent = 'Patch Studio';
-    if ($('sheetSub')) $('sheetSub').textContent = '4,252 logos';
+    if ($('sheetSub')) $('sheetSub').textContent = `${(catalog?.logos?.length ?? 4255).toLocaleString()} logos`;
   }
   $('lb').hidden = false;
   $('navStudio').classList.remove('on'); $('navPatches').classList.add('on'); $('navProjects').classList.remove('on');
@@ -4652,7 +4652,7 @@ function openBrowser(slot, opener){
   faceSlot(lb.slot);
   if (!idx){
     showState('Loading logos…');
-    getCatalog().then(() => { idx || indexCatalog(); startBrowser(); }).catch(() => showState('The logo catalog could not be loaded. Check your connection and try again.', true));
+    getCatalog().then(() => { idx || indexCatalog(); if (activeTab === 'logos' && $('sheetSub')) $('sheetSub').textContent = `${catalog.logos.length.toLocaleString()} logos`; startBrowser(); }).catch(() => showState('The logo catalog could not be loaded. Check your connection and try again.', true));
   } else startBrowser();
 }
 function startBrowser(){
@@ -4700,7 +4700,8 @@ function renderDirectPatches(matchingFranchises, q){
     for (const f of matchingFranchises){
       const best = f.logos.filter(l => l.slot === wantSlot && (l.to == null || l.kind === 'cap' || l.kind === 'primary'))
         .sort((a, b) => (b.to == null ? 1 : 0) - (a.to == null ? 1 : 0) || (b.from ?? 0) - (a.from ?? 0));
-      for (const l of best.slice(0, 3)) pool.push(l);
+      const picksForFr = best.length ? best : [...f.logos].sort((a, b) => (b.to == null ? 1 : 0) - (a.to == null ? 1 : 0) || (b.from ?? 0) - (a.from ?? 0));
+      for (const l of picksForFr.slice(0, 3)) pool.push(l);
     }
   } else {
     for (const f of idx.list){
@@ -4708,7 +4709,7 @@ function renderDirectPatches(matchingFranchises, q){
       if (lb.league !== 'all' && f.league !== lb.league) continue;
       for (const l of f.logos){
         if (lb.commem && !isCommemorativeLogo(l)) continue;
-        if (!lb.commem && !q && l.slot !== wantSlot) continue;
+        if (!lb.commem && !q && l.slot !== wantSlot && f.n[wantSlot] > 0) continue;
         if (q && !teamHit){
           const txt = `${logoTeam(l)} ${kindLabel(l)} ${l.label || ''} ${years(l)}`.toLowerCase();
           if (!txt.includes(q)) continue;

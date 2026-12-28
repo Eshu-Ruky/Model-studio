@@ -123,3 +123,21 @@ test('sidecarSvgPath maps raster assets to assets/logos-svg and buildCatalog att
     assert.ok(existsSync(new URL(l.svg, root)), l.svg);
   }
 });
+
+test('WWE league and patches are exposed in the catalog while NFL remains excluded', () => {
+  assert.ok(real.leagues.some(l => l.abbr === 'WWE'), 'WWE league present');
+  assert.ok(!real.leagues.some(l => l.abbr === 'NFL'), 'NFL remains excluded');
+  const wweTeams = real.teams.filter(t => t.league === 'WWE');
+  assert.deepEqual(wweTeams.map(t => t.slug).sort(), ['hardy-boyz', 'wwe-summerslam']);
+  const wweTeamIds = new Set(wweTeams.map(t => t.id));
+  const wweLogos = real.logos.filter(l => wweTeamIds.has(l.team));
+  assert.equal(wweLogos.length, 3);
+  assert.deepEqual(
+    wweLogos.map(l => l.src).sort(),
+    [
+      'assets/logos/wwe/hardy-boyz/alternate-1998-present.jpg',
+      'assets/logos/wwe/hardy-boyz/primary-1998-present.png',
+      'assets/logos/wwe/wwe-summerslam/event-2000-2000.jpg',
+    ],
+  );
+});

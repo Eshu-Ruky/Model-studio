@@ -9,7 +9,7 @@ Target: SQLite (Postgres notes are in each file). `001`–`006` add objects and 
 | `002_create_teams.sql` | `teams` (with `current_team_id` for franchise history) |
 | `003_create_logos.sql` | `logos` (type CHECK, UNIQUE `image_hash`, repo-relative `image_path` under `assets/logos/`) |
 | `004_indexes.sql` | Indexes for the common queries |
-| `005_seed_leagues.sql` | Seeds NHL, NFL, MLB, NBA |
+| `005_seed_leagues.sql` | Seeds NHL, NFL, MLB, NBA, WWE |
 | `006_integrity.sql` | UNIQUE index on `logos.image_path` |
 | `007_logos_team_delete_restrict.sql` | **Table rebuild.** `logos.team_id` becomes ON DELETE RESTRICT. `image_hash` stays UNIQUE. `image_path` prefix check becomes case-sensitive. Aborts when `logos` has a column outside the copy list. Do not run without the owner's OK. Back up the database file first. |
 | `008_logos_placement.sql` | Nullable `logos.placement` (`front`, `side`, `back`): the logo's default spot on a cap. Additive, one-shot. Do not run without the owner's OK. |
