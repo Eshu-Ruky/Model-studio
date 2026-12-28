@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import base64
 import io
+import os
 import sys
 import tempfile
 import threading
@@ -33,7 +34,7 @@ import pyembroidery
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 sys.path[:0] = ["/srv/api", str(Path(__file__).resolve().parents[1])]  # image, checkout
-from app import engine  # noqa: E402
+from app import engine, redraw  # noqa: E402
 from app.fonts import resolve_font_path  # noqa: E402
 
 PX_PER_MM = 20
@@ -71,6 +72,19 @@ M20 10A10 10 0 1 0 20 30A10 10 0 1 0 20 10Z"/>
 <rect fill="#14213d" x="44" y="26" width="16" height="14"/></svg>"""
 
 
+# What the AI service answers for the badge on a white page: its square canvas, the badge in the middle.
+BADGE_REDRAWN = """<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect id="background" fill="#ffffff" width="1024" height="1024"/><g transform="translate(0 170.67) scale(17.0667)">
+<circle cx="20" cy="20" r="20" fill="#d22630"/><circle cx="20" cy="20" r="10" fill="#ffffff"/>
+<rect fill="#14213d" x="44" y="0" width="16" height="14"/><rect fill="#14213d" x="44" y="26" width="16" height="14"/></g></svg>"""
+
+
+def redrawn_svg(img: Image.Image) -> str:
+    """/api/redraw with the AI's answer written down, so that only the graphics card is left out."""
+    os.environ["VECTORIZER_URL"], redraw._ask = "http://saved-answer", lambda png: BADGE_REDRAWN
+    return redraw.redraw(png_url(img))["svg"]
+
+
 def png_url(img: Image.Image) -> str:
     buf = io.BytesIO()
     img.save(buf, "PNG")
@@ -104,6 +118,8 @@ def samples() -> dict[str, Sample]:
         "flat_png": Sample({"png_b64": png_url(badge(10, colors=True)), "style": "flat", **size}, art, (60, 40)),
         # downloaded from the cap page without opening the editor: no pictures, the CLI's own tracer
         "direct_png": Sample({"png_b64": png_url(badge(10, colors=True)), "style": "flat", "preview": False, **size}, art, (60, 40)),
+        # the shared AI redraw: its drawing is cleaned and checked by the CLI, then sewn
+        "redrawn_png": Sample({"svg": redrawn_svg(badge(10, colors=True)), "redrawn": True, "style": "flat", "preview": False, **size}, art, (60, 40)),
     }
 
 

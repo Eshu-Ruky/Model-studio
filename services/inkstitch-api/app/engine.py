@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -44,6 +45,7 @@ class RenderRequestSpec:
     height_mm: float = 52.0
     cap_style: str = "structured"  # "structured" | "trucker" | "unstructured"
     formats: list[str] = field(default_factory=lambda: ["dst", "pes", "jef"])
+    redrawn: bool = False  # svg is an answer of /api/redraw: stacked shapes, each letter its own
     preview: bool = True  # False: machine files only, about half the time
 
 
@@ -111,6 +113,14 @@ def _in_time(cli: CliRunner, label: str, args: list[str], files: list[Path], sec
         cli.timeout = normal
 
 
+def lettering_lines(svg: str) -> list[list[str]]:
+    """The ids of the letters `artwork redraw` rebuilt, one list for each line of lettering."""
+    lines: dict[str, list[str]] = {}
+    for line, letter in re.findall(r'\bid="(redraw-lettering-\d+)(-\d+)"', svg):
+        lines.setdefault(line, []).append(line + letter)
+    return list(lines.values())
+
+
 def _fills(width: float, height: float, spec: RenderRequestSpec, slack: float = 2.0) -> bool:
     """Is the file as big as asked: touching the box on one side at least, and not past it?"""
     over = max(width - spec.width_mm, height - spec.height_mm)
@@ -151,6 +161,12 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
             cli.run("document open", ["document", "open", "--project", proj, "--svg", str(svg_path)])
             cli.run("document prep", ["document", "prep", "--project", proj, "--illustrator-rings", "satin"], allow_fail=True)
             cli.run("document resize", ["document", "resize", "--project", proj, "--fit", f"{spec.width_mm:g}x{spec.height_mm:g}"], allow_fail=True)
+            if spec.redrawn:
+                # Thin letters would sew as one line, and shapes that lie on others would sew twice.
+                for ids in lettering_lines(svg_source):
+                    cli.run("tools thicken", ["tools", "thicken", "--project", proj, "--ids", ",".join(ids)], allow_fail=True)
+                cli.run("tools auto-knockout", ["tools", "auto-knockout", "--project", proj, "--min-area-mm2", "25",
+                                                "--min-width-mm", "7"], allow_fail=True)
         elif spec.png_b64:
             raw_b64 = spec.png_b64.split(",", 1)[-1]
             img_path = work / "input.png"
@@ -206,7 +222,7 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
 
         # 4. Auto-convert eligible shapes to satin columns, cap sequence (bottom-up center-out), optimize trims
         if spec.svg or spec.png_b64:
-            args = ["tools", "shapes-to-satin", "--project", proj]
+            args = ["tools", "shapes-to-satin", "--project", proj, *(["--keep-order"] if spec.redrawn else [])]
             if spec.preview:
                 cli.run("tools shapes-to-satin", args, allow_fail=True)
             elif not _in_time(cli, "tools shapes-to-satin", args, [svg_path, Path(proj)], SATIN_SECONDS):
