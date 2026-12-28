@@ -12,6 +12,7 @@ from starlette.responses import Response
 
 from .engine import EngineError, RenderRequestSpec, doctor_status, render_patch
 from .fonts import FONTS
+from .redraw import RedrawError, redraw, service_url
 from .studio import MAX_PARTS, Part, StudioError, check_project, save, slug
 from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
@@ -43,6 +44,7 @@ class RenderBody(BaseModel):
     cap_style: Literal["structured", "trucker", "unstructured"] = "structured"
     formats: list[str] = Field(default_factory=lambda: ["dst", "pes", "jef"])
     preview: bool = True
+    redrawn: bool = False
 
 
 class VectorizeBody(BaseModel):
@@ -55,7 +57,8 @@ class VectorizeBody(BaseModel):
 @app.get("/health")
 def health():
     doc = doctor_status()
-    return {"status": "ok" if doc.get("ok") else "degraded", "fonts": len(FONTS), "vtracer": vtracer_available(), **doc}
+    return {"status": "ok" if doc.get("ok") else "degraded", "fonts": len(FONTS), "vtracer": vtracer_available(),
+            "redraw": bool(service_url()), **doc}
 
 
 @app.get("/fonts")
@@ -79,6 +82,21 @@ def api_vectorize(body: VectorizeBody):
         raise HTTPException(status_code=500, detail=f"VTracer vectorization error: {exc}") from exc
 
 
+class RedrawBody(BaseModel):
+    png_data_url: str = Field(..., max_length=8_000_000)
+
+
+@app.post("/api/redraw")
+def api_redraw(body: RedrawBody):
+    """The picture drawn again as clean shapes by the shared AI service (app/redraw.py)."""
+    try:
+        return {"ok": True, **redraw(body.png_data_url)}
+    except RedrawError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    except EngineError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.post("/api/render")
 def api_render(body: RenderBody):
     if not body.svg and not body.png_data_url and not (body.text and body.text.strip()):
@@ -98,6 +116,7 @@ def api_render(body: RenderBody):
                 cap_style=body.cap_style,
                 formats=body.formats,
                 preview=body.preview,
+                redrawn=body.redrawn,
             )
         )
     except EngineError as exc:

@@ -44,7 +44,7 @@ ENV VIRTUAL_ENV=/home/app/venv PATH=/home/app/venv/bin:$PATH
 RUN python -m venv "$VIRTUAL_ENV"
 
 RUN pip install --no-cache-dir \
-    "cli-anything-inkstitch[trace,satin] @ git+https://github.com/Eshu-Ruky/cli-anything-inkstitch@${CLI_REF}"
+    "cli-anything-inkstitch[trace,satin,artwork] @ git+https://github.com/Eshu-Ruky/cli-anything-inkstitch@${CLI_REF}"
 
 # Extract exact param schemas from matching Ink/Stitch engine source
 RUN git clone -q --depth 1 --branch "v${INKSTITCH_VERSION}" https://github.com/inkstitch/inkstitch /tmp/inkstitch-src \
