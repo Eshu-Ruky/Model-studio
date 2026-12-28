@@ -43,7 +43,7 @@ def width(data: bytes, fmt: str) -> float:
     with tempfile.TemporaryDirectory() as td:
         f = Path(td) / f"x.{fmt}"
         f.write_bytes(data)
-        return studio._size_mm(studio._read(f))[0]
+        return studio.size_mm(studio._read(f))[0]
 
 
 class Engine:

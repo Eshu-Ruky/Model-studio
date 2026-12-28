@@ -15,6 +15,7 @@ Cap Studio is a static client-side 3D custom hat workshop (`59FIFTY` Fitted & `S
 | `src/editor.html` | Source (App) | Unified 3-pane Cap Studio, inline Patch Studio, My Projects |
 | `src/viewer.html` | Source (Export) | Standalone 360° interactive HTML preview template inlined by `build.mjs` |
 | `src/vector/patch-editor.mjs` | Source (Embroidery) | Opens the shared Embroidery Studio (from the CLI repo's `editor/`) in a frame and takes designs for the cap |
+| `src/vector/sew.mjs` | Source (Embroidery) | Machine files of a logo or name placed without opening the editor: Ink/Stitch sews its picture (`/api/render`) |
 | `tools/shared-editor/` | Pipeline | Site profile, install (`dist/embroidery/`) and browser check of the shared Embroidery Studio; edit the editor in the CLI repo, never here |
 | `src/logo-catalog.mjs` | Source (Data) | Builds `dist/data/logo-catalog.json` from `data/seed/*.json` |
 | `tools/cap-fitted/build.mjs` | Generator | Procedural 59FIFTY high-crown GLB builder -> `models/cap-fitted.glb` |

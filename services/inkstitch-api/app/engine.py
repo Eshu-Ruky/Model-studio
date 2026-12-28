@@ -11,11 +11,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import pyembroidery
+from PIL import Image
+
 from .fonts import resolve_font_path
 from .puff_relief import add_puff_relief_rgba, recover_rgba_from_wb
 from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
 SUPPORTED_FORMATS = ("dst", "pes", "jef", "exp")
+# Finding the satin strokes of a very detailed logo can take minutes; the person is waiting for a file.
+SATIN_SECONDS = 40
 BLANK_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="377.95" height="377.95" '
     'viewBox="0 0 377.95 377.95"></svg>'
@@ -39,6 +44,7 @@ class RenderRequestSpec:
     height_mm: float = 52.0
     cap_style: str = "structured"  # "structured" | "trucker" | "unstructured"
     formats: list[str] = field(default_factory=lambda: ["dst", "pes", "jef"])
+    preview: bool = True  # False: machine files only, about half the time
 
 
 class CliRunner:
@@ -84,6 +90,41 @@ def doctor_status() -> dict[str, Any]:
     return {"ok": proc.returncode == 0, "doctor": data}
 
 
+def size_mm(pattern: pyembroidery.EmbPattern) -> tuple[float, float]:
+    sewn = [s for s in pattern.stitches if s[2] & 0xFF == pyembroidery.STITCH]
+    xs, ys = [s[0] for s in sewn], [s[1] for s in sewn]
+    return (max(xs) - min(xs)) / 10, (max(ys) - min(ys)) / 10
+
+
+def _in_time(cli: CliRunner, label: str, args: list[str], files: list[Path], seconds: int) -> bool:
+    """Run a step that may be left out. After `seconds` it stops and `files` are put back."""
+    before = {f: f.read_bytes() for f in files}
+    normal, cli.timeout = cli.timeout, seconds
+    try:
+        cli.run(label, args, allow_fail=True)
+        return True
+    except subprocess.TimeoutExpired:
+        for f, data in before.items():
+            f.write_bytes(data)
+        return False
+    finally:
+        cli.timeout = normal
+
+
+def _fills(width: float, height: float, spec: RenderRequestSpec, slack: float = 2.0) -> bool:
+    """Is the file as big as asked: touching the box on one side at least, and not past it?"""
+    over = max(width - spec.width_mm, height - spec.height_mm)
+    return abs(over) <= slack
+
+
+def _fit_width(image: Path, spec: RenderRequestSpec) -> float:
+    """Width in mm of the picture when it fills the asked size. Its empty edges don't count."""
+    with Image.open(image) as im:
+        box = im.convert("RGBA").getchannel("A").getbbox() or (0, 0, *im.size)
+        w, h = box[2] - box[0], box[3] - box[1]
+        return min(spec.width_mm / w, spec.height_mm / h) * im.width
+
+
 def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
     """Run cli-anything-inkstitch end-to-end and return transparent realistic PNG, stats, and machine files."""
     with tempfile.TemporaryDirectory(prefix="capstudio-ink-") as td:
@@ -97,7 +138,7 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
 
         # 1. Load source artwork or blank canvas for lettering-only patches
         svg_source = spec.svg if (spec.svg and spec.svg.strip()) else None
-        if not svg_source and spec.png_b64 and vtracer_available():
+        if not svg_source and spec.png_b64 and spec.preview and vtracer_available():
             try:
                 vec = vectorize_data_url(spec.png_b64)
                 if vec.get("svg"):
@@ -114,13 +155,13 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
             raw_b64 = spec.png_b64.split(",", 1)[-1]
             img_path = work / "input.png"
             img_path.write_bytes(base64.b64decode(raw_b64))
-            svg_path.write_text(BLANK_SVG, encoding="utf-8")
-            cli.run("document open", ["document", "open", "--project", proj, "--svg", str(svg_path)])
             cli.run(
                 "document import-image",
-                ["document", "import-image", "--project", proj, "--image", str(img_path), "--width-mm", f"{spec.width_mm:g}"],
+                ["document", "import-image", "--project", proj, "--image", str(img_path), "--svg-out", str(svg_path),
+                 "--width-mm", f"{_fit_width(img_path, spec):g}"],
             )
             cli.run("document prep", ["document", "prep", "--project", proj], allow_fail=True)
+            cli.run("document resize", ["document", "resize", "--project", proj, "--fit", f"{spec.width_mm:g}x{spec.height_mm:g}"], allow_fail=True)
         else:
             svg_path.write_text(BLANK_SVG, encoding="utf-8")
             cli.run("document open", ["document", "open", "--project", proj, "--svg", str(svg_path)])
@@ -165,7 +206,11 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
 
         # 4. Auto-convert eligible shapes to satin columns, cap sequence (bottom-up center-out), optimize trims
         if spec.svg or spec.png_b64:
-            cli.run("tools shapes-to-satin", ["tools", "shapes-to-satin", "--project", proj], allow_fail=True)
+            args = ["tools", "shapes-to-satin", "--project", proj]
+            if spec.preview:
+                cli.run("tools shapes-to-satin", args, allow_fail=True)
+            elif not _in_time(cli, "tools shapes-to-satin", args, [svg_path, Path(proj)], SATIN_SECONDS):
+                warnings.append("This artwork is very detailed, so its shapes sew as fills instead of satin.")
         cli.run("tools sequence", ["tools", "sequence", "--project", proj, "--cap"], allow_fail=True)
         cli.run("tools optimize-trims", ["tools", "optimize-trims", "--project", proj], allow_fail=True)
 
@@ -197,16 +242,17 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
         png_b = out_dir / "realistic-black.png"
         preview_bytes: bytes | None = None
         try:
-            cli.run("preview realistic (white)", [
-                "preview", "realistic", "--project", proj, "--out", str(png_w), "--dpi", "200", "--fabric-color", "#ffffff",
-            ])
-            cli.run("preview realistic (black)", [
-                "preview", "realistic", "--project", proj, "--out", str(png_b), "--dpi", "200", "--fabric-color", "#000000",
-            ])
-            if png_w.is_file() and png_b.is_file():
-                preview_bytes = recover_rgba_from_wb(png_w.read_bytes(), png_b.read_bytes())
-                if spec.style == "puff":
-                    preview_bytes = add_puff_relief_rgba(preview_bytes, px_per_mm=200 / 25.4)
+            if spec.preview:
+                cli.run("preview realistic (white)", [
+                    "preview", "realistic", "--project", proj, "--out", str(png_w), "--dpi", "200", "--fabric-color", "#ffffff",
+                ])
+                cli.run("preview realistic (black)", [
+                    "preview", "realistic", "--project", proj, "--out", str(png_b), "--dpi", "200", "--fabric-color", "#000000",
+                ])
+                if png_w.is_file() and png_b.is_file():
+                    preview_bytes = recover_rgba_from_wb(png_w.read_bytes(), png_b.read_bytes())
+                    if spec.style == "puff":
+                        preview_bytes = add_puff_relief_rgba(preview_bytes, px_per_mm=200 / 25.4)
         except EngineError as exc:
             warnings.append(f"Realistic Inkscape preview fallback used: {exc}")
 
@@ -214,7 +260,7 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
         files: dict[str, str] = {}
         primary_dst: Path | None = None
         req_fmts = [f.lower() for f in (spec.formats or ["dst", "pes"]) if f.lower() in SUPPORTED_FORMATS]
-        if "dst" not in req_fmts:
+        if "dst" not in req_fmts and (spec.preview or not req_fmts):
             req_fmts.insert(0, "dst")
         for fmt in req_fmts:
             out_file = out_dir / f"patch.{fmt}"
@@ -231,7 +277,7 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
 
         # Fallback to stitch-sim PNG if realistic render failed
         stitch_sim_b64: str | None = None
-        if primary_dst is not None:
+        if primary_dst is not None and spec.preview:
             sim_png = out_dir / "stitch-sim.png"
             cli.run("preview stitch-sim", ["preview", "stitch-sim", "--dst", str(primary_dst), "--out", str(sim_png)], allow_fail=True)
             if sim_png.is_file():
@@ -240,19 +286,30 @@ def render_patch(spec: RenderRequestSpec) -> dict[str, Any]:
                 if preview_bytes is None:
                     preview_bytes = sim_bytes
 
-        stats = cli.run("preview stats", ["preview", "stats", "--project", proj], allow_fail=True)
-        if preview_bytes is None:
+        # The numbers come from the machine file itself: it is what gets sewn.
+        made = next((out_dir / f"patch.{fmt}" for fmt in req_fmts if fmt in files), None)
+        if made is None:
+            raise EngineError("Ink/Stitch did not make the machine file.")
+        pattern = pyembroidery.read(str(made))
+        stitches = sum(1 for s in pattern.stitches if s[2] & 0xFF == pyembroidery.STITCH)
+        if not stitches:
+            raise EngineError("There is nothing to sew in this artwork.")
+        width, height = size_mm(pattern)
+        if not spec.preview and not text_puff_ids and not _fills(width, height, spec):
+            raise EngineError(f"The file came out {width:.0f} x {height:.0f} mm instead of the size asked for.")
+        stats = cli.run("preview stats", ["preview", "stats", "--project", proj], allow_fail=True) if spec.preview else {}
+        if preview_bytes is None and spec.preview:
             raise EngineError("Ink/Stitch engine did not produce a preview image.")
 
         return {
             "ok": True,
-            "preview_png": "data:image/png;base64," + base64.b64encode(preview_bytes).decode("ascii"),
+            "preview_png": "data:image/png;base64," + base64.b64encode(preview_bytes).decode("ascii") if preview_bytes else None,
             "stitch_sim_png": stitch_sim_b64,
             "stats": {
-                "stitches": stats.get("stitches") or stats.get("total_stitches") or 0,
+                "stitches": stitches,
                 "color_changes": stats.get("color_changes") or len(stats.get("color_stops") or []),
-                "width_mm": round(float(stats.get("width_mm") or spec.width_mm), 1),
-                "height_mm": round(float(stats.get("height_mm") or spec.height_mm), 1),
+                "width_mm": round(width, 1),
+                "height_mm": round(height, 1),
                 "color_stops": stats.get("color_stops") or [],
                 "puff_columns": puff_applied,
                 "style": spec.style,

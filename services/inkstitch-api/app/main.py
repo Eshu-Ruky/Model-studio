@@ -42,6 +42,7 @@ class RenderBody(BaseModel):
     height_mm: float = Field(default=52.0, ge=10.0, le=90.0)
     cap_style: Literal["structured", "trucker", "unstructured"] = "structured"
     formats: list[str] = Field(default_factory=lambda: ["dst", "pes", "jef"])
+    preview: bool = True
 
 
 class VectorizeBody(BaseModel):
@@ -96,6 +97,7 @@ def api_render(body: RenderBody):
                 height_mm=body.height_mm,
                 cap_style=body.cap_style,
                 formats=body.formats,
+                preview=body.preview,
             )
         )
     except EngineError as exc:

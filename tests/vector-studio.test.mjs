@@ -389,7 +389,7 @@ test('Hybrid Vectorization: splitSvgSubpaths preserves VTracer relative holes an
   const apiEngine = readFileSync(new URL('../services/inkstitch-api/app/engine.py', import.meta.url), 'utf8');
   const apiReqs = readFileSync(new URL('../services/inkstitch-api/requirements.txt', import.meta.url), 'utf8');
 
-  assert.ok(editorSrc.includes('class="svg-tag"') && editorSrc.includes('shapes.parseSvgToLayers('), 'Editor should show the SVG badge and prefer SVG in direct machine export');
+  assert.ok(editorSrc.includes('class="svg-tag"') && editorSrc.includes('svg: await res.text()'), 'Editor should show the SVG badge and open the SVG in the Embroidery Studio');
   assert.ok(existsSync(new URL('../services/inkstitch-api/app/vectorizer.py', import.meta.url)), 'missing services/inkstitch-api/app/vectorizer.py');
   assert.ok(apiMain.includes('/api/vectorize') && apiEngine.includes('vectorize_data_url') && apiReqs.includes('vtracer'), 'Ink/Stitch API should expose /api/vectorize and pre-vectorize PNGs with vtracer');
 });

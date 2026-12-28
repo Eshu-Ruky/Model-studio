@@ -1428,7 +1428,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <button type="button" class="ex-mach-btn" id="exAllDst" hidden><b>Export All Slots (.DST)</b><small>Every placed patch</small></button>
                 <button type="button" class="ex-mach-btn" id="exTechPack"><b>Production Tech-Pack</b><small>Spec Sheet .HTML</small></button>
               </div>
-              <p class="ex-patch-note" id="exPatchNote">100% client-side digitizing (width in mm). Uses exact Ink/Stitch bytes automatically when rendered.</p>
+              <p class="ex-patch-note" id="exPatchNote">Sewn by Ink/Stitch.</p>
             </div>
           </div>
           <details class="embed-det">
@@ -4255,6 +4255,7 @@ const EMBROIDERY_FONTS = [
   {id:'pacifico', family:'Pacifico', style:'Script', weights:[400], defaultWeight:400, puff:false},
 ];
 const getEmbFont = id => EMBROIDERY_FONTS.find(f => f.id === id) || EMBROIDERY_FONTS[0];
+let plainNamePicture = null; // set by initNameBuilder
 function initNameBuilder(){
   const sel = $('nameFont'); if (!sel) return;
   sel.innerHTML = EMBROIDERY_FONTS.map(f => `<option value="${f.id}">${f.family} — ${f.style}${f.variable ? ' (Variable)' : ''}${f.puff ? ' ★' : ''}</option>`).join('');
@@ -4320,7 +4321,7 @@ function initNameBuilder(){
       embroideryStyle: $('nameStyle').value === 'flat' ? 'flat' : 'puff',
     };
   };
-  const renderNameToPng = async spec => {
+  const renderNameToPng = async (spec, plain = false) => {
     try { await Promise.race([document.fonts.load(`${spec.fontWeight} 140px "${spec.fontFamily}"`), new Promise(r => setTimeout(r, 250))]); } catch {}
     const W = 1024, H = 512;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -4363,6 +4364,7 @@ function initNameBuilder(){
     }
     // Primary thread body + subtle satin stitch texture overlay
     drawTextPass(spec.color, spec.color, boostPx);
+    if (plain) return c.toDataURL('image/png'); // for sewing: the drawn thread lines are only a look
     g.globalCompositeOperation = 'source-atop';
     g.strokeStyle = 'rgba(255,255,255,0.16)';
     g.lineWidth = 2;
@@ -4377,6 +4379,8 @@ function initNameBuilder(){
     g.globalCompositeOperation = 'source-over';
     return c.toDataURL('image/png');
   };
+
+  plainNamePicture = spec => renderNameToPng(spec, true);
 
   const NAME_PRESETS = {
     'varsity':     {slot:'front', style:'puff', font:'alfa-slab-one', weight:400, boost:0.4, curve:0,  outline:true,  olHex:'#FF5500'},
@@ -5113,7 +5117,7 @@ $('copyEmbed').onclick = async () => { try { await navigator.clipboard.writeText
 // ---- Direct one-click Embroidery Machine Export (.DST / .PES / .EXP / .JEF) inside Export tab ----
 const SLOT_DEFAULT_MM = {front: 70, side: 50, back: 55};
 const defaultPatchMm = slot => Math.max(35, Math.min(120, Math.round((SLOT_DEFAULT_MM[slot] || 70) * (scale[slot] || 1))));
-let patchExportMods = null;
+const sewNote = (pick, mm) => `Sewn by Ink/Stitch, up to ${mm} mm wide and high. Takes about half a minute, a detailed logo up to a few.${pick?.embroideryStyle === 'flat' ? '' : ' Sews flat: for real foam, open the patch in the Embroidery Studio and use Puff.'}`;
 function renderExportPatchBox(){
   const badge = $('exPatchBadge'), empty = $('exPatchEmpty'), ready = $('exPatchReady'), sel = $('exPatchSlot'), mm = $('exPatchMm'), note = $('exPatchNote');
   if (!badge || !sel) return;
@@ -5152,8 +5156,7 @@ function renderExportPatchBox(){
   } else {
     badge.textContent = `${active.length} PATCH${active.length > 1 ? 'ES' : ''} READY`;
     badge.classList.remove('ink');
-    const srcTag = (cur?.svg && !isRecolored(recolor[chosen])) ? 'Crisp SVG vector' : '100% client-side';
-    if (note) note.textContent = `${srcTag} ${cur?.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${mm?.value || defaultPatchMm(chosen)}mm wide).`;
+    if (note) note.textContent = sewNote(cur, mm?.value || defaultPatchMm(chosen));
   }
 }
 $('exOpenPatches')?.addEventListener('click', () => { if (cap) setTab('logos'); else toast('Load a cap first to add patches'); });
@@ -5166,20 +5169,21 @@ $('exPatchMm')?.addEventListener('input', () => {
   const s = $('exPatchSlot')?.value, cur = picks[s], note = $('exPatchNote');
   if (cur && !cur.design && note){
     const w = Math.max(35, Math.min(120, +$('exPatchMm').value || defaultPatchMm(s)));
-    const srcTag = (cur.svg && !isRecolored(recolor[s])) ? 'Crisp SVG vector' : '100% client-side';
-    note.textContent = `${srcTag} ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
+    note.textContent = sewNote(cur, w);
   }
 });
-async function loadPatchExportMods(){
-  if (!patchExportMods){
-    const [tracer, stitch, shapes] = await Promise.all([
-      import('./vector/tracer.mjs'),
-      import('./vector/stitch.mjs'),
-      import('./vector/layers.mjs'),
-    ]);
-    patchExportMods = {tracer, stitch, shapes};
-  }
-  return patchExportMods;
+// The artwork of a slot as it shows on the cap: a picture with a clear background.
+async function sewArtOf(slot){
+  const pick = picks[slot], changed = isRecolored(recolor[slot]);
+  if (pick.textSpec && !changed) return plainNamePicture(pick.textSpec);
+  // Not the SVG some logos have: it still holds the card and the small TM that the cap hides.
+  const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src);
+  if (changed) return getRecoloredLogoUrl(slot);
+  const rgba = new Uint8ClampedArray(entry.rgba);
+  if (entry.alpha) for (let i = 0; i < entry.alpha.length; i++) rgba[i * 4 + 3] = Math.min(rgba[i * 4 + 3], entry.alpha[i]);
+  const c = document.createElement('canvas'); c.width = entry.w; c.height = entry.h;
+  c.getContext('2d').putImageData(new ImageData(rgba, entry.w, entry.h), 0, 0);
+  return c.toDataURL('image/png');
 }
 async function exportCapPatchMachine(slot, fmt, overrideMm = null){
   const pick = picks[slot];
@@ -5197,103 +5201,17 @@ async function exportCapPatchMachine(slot, fmt, overrideMm = null){
     return;
   }
 
-  toast(`Digitizing ${SLOT_TEXT[slot].name.toLowerCase()} to .${cleanFmt.toUpperCase()}…`);
-  const {tracer, stitch, shapes} = await loadPatchExportMods();
-  const ART = 512;
-  let layers = null;
-  let usedSvg = false;
-
-  // Vector fast path: use pre-converted sidecar SVG directly (zero raster tracing!) when not recoloured
-  if (pick.svg && !isRecolored(recolor[slot]) ){
-    try {
-      const res = await fetch(pick.svg);
-      if (res.ok){
-        const parsed = shapes.parseSvgToLayers(await res.text());
-        if (parsed.length){
-          layers = parsed;
-          usedSvg = true;
-        }
-      }
-    } catch {}
-  }
-
-  if (!layers){
-    const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src).catch(() => null);
-    const srcUrl = getRecoloredLogoUrl(slot) || pick.src;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not read patch image')); img.src = srcUrl; });
-
-    const maxDim = 384;
-    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-    const sc = Math.min(maxDim / Math.max(1, nw), maxDim / Math.max(1, nh), 1);
-    const cw = Math.max(16, Math.round(nw * sc)), ch = Math.max(16, Math.round(nh * sc));
-    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    const ctx = c.getContext('2d', {willReadFrequently: true});
-    if (entry?.alpha && !isRecolored(recolor[slot])){
-      const tmp = document.createElement('canvas'); tmp.width = entry.w; tmp.height = entry.h;
-      const tg = tmp.getContext('2d', {willReadFrequently: true});
-      const masked = new Uint8ClampedArray(entry.rgba);
-      for (let i = 0; i < entry.alpha.length; i++) masked[i * 4 + 3] = Math.min(masked[i * 4 + 3], entry.alpha[i]);
-      tg.putImageData(new ImageData(masked, entry.w, entry.h), 0, 0);
-      ctx.drawImage(tmp, 0, 0, cw, ch);
-    } else {
-      ctx.drawImage(img, 0, 0, cw, ch);
-    }
-    const imgData = ctx.getImageData(0, 0, cw, ch);
-
-    const pad = 28;
-    const fit = Math.min((ART - pad * 2) / cw, (ART - pad * 2) / ch);
-    const tw = Math.round(cw * fit), th = Math.round(ch * fit);
-    const ox = (ART - tw) * 0.5, oy = (ART - th) * 0.5;
-    const traced = tracer.traceImageData(imgData, {
-      colorCount: 6,
-      removeBg: true,
-      minArea: 24,
-      simplify: 1.35,
-      smoothing: 0.45,
-      targetWidth: tw,
-      targetHeight: th,
-    });
-    if (!traced.layers.length) throw new Error('No stitchable shapes detected in patch');
-    for (const l of traced.layers){
-      l.tx = ox;
-      l.ty = oy;
-    }
-    layers = traced.layers;
-  }
-
-  const isPuff = pick.embroideryStyle !== 'flat';
-  for (const l of layers){
-    l.stitch = {
-      ...(l.stitch || {}),
-      mode: 'tatami_satin',
-      density: isPuff ? 5.5 : 4.4,
-      satinWidth: isPuff ? 3.4 : 2.6,
-      underlay: isPuff ? 'contour' : 'edge',
-      pullComp: isPuff ? 0.35 : 0.2,
-    };
-  }
-  const pxPerMm = ART / hoopMm;
-  const plan = stitch.buildStitchPlan(layers, pxPerMm, {autoRoute: true, centerOutCap: true});
-  if (!plan.totalStitches) throw new Error('Could not generate stitches for this patch');
-
-  const label = baseName.toUpperCase().slice(0, 16);
-  const exporters = {
-    dst: {fn: () => stitch.exportDST(plan, {label, pxPerMm}), name: 'Tajima .DST'},
-    pes: {fn: () => stitch.exportPES(plan, {label, pxPerMm}), name: 'Brother .PES'},
-    exp: {fn: () => stitch.exportEXP(plan, {pxPerMm}), name: 'Melco .EXP'},
-    jef: {fn: () => stitch.exportJEF(plan, {pxPerMm}), name: 'Janome .JEF'},
-  };
-  const exp = exporters[cleanFmt];
-  saveFile(`${baseName}-${slot}-${hoopMm}mm.${cleanFmt}`, new Blob([exp.fn()], {type: 'application/octet-stream'}));
-  toast(`Exported ${hoopMm}mm ${exp.name}${usedSvg ? ' (SVG)' : ''} (${plan.totalStitches.toLocaleString()} stitches · ${isPuff ? '3D Puff' : 'Flat'})`);
+  toast(`Ink/Stitch is sewing your ${SLOT_TEXT[slot].name.toLowerCase()} patch…`);
+  const {sewArtwork} = await import('./vector/sew.mjs');
+  const made = await sewArtwork(await sewArtOf(slot), cleanFmt, hoopMm);
+  saveFile(`${baseName}-${slot}-${hoopMm}mm.${cleanFmt}`, made.file);
+  toast(`Exported ${Math.round(made.widthMm)} × ${Math.round(made.heightMm)} mm .${cleanFmt.toUpperCase()} (${made.stitches.toLocaleString()} stitches)`);
 }
 async function exportProductionTechPack(){
   const active = SLOTS.filter(s => !!picks[s]);
   if (!active.length){ toast('Place at least one patch on the cap first'); return; }
   toast('Building Production Tech-Pack…');
-  const {stitch} = await loadPatchExportMods();
+  const stitch = await import('./vector/stitch.mjs');
   const snap = captureThumbnail();
   const capTitle = ($('title')?.value || (currentStyle === 'cap' ? 'Snapback Custom' : '59FIFTY Fitted')).trim();
   const sil = currentStyle === 'cap' ? 'Snapback (5-Panel · Curved Visor)' : '59FIFTY Fitted (6-Panel · High Crown)';
@@ -5330,14 +5248,18 @@ $('exMachGrid')?.addEventListener('click', async e => {
   if (!slot) return toast('Place a patch on the cap first');
   const fmt = btn.dataset.exMach;
   btn.disabled = true;
+  $('exPatchBadge').textContent = 'SEWING…';
+  let failed = '';
   try { await exportCapPatchMachine(slot, fmt); }
-  catch (err){ toast('Stitch export failed: ' + (err?.message || err)); }
-  finally { btn.disabled = false; }
+  catch (err){ failed = `No file was made: ${err?.message || err}. Try again, or open the patch in the Embroidery Studio.`; toast('Stitch export failed'); }
+  finally { btn.disabled = false; renderExportPatchBox(); }
+  if (failed) $('exPatchNote').textContent = failed;
 });
 $('exAllDst')?.addEventListener('click', async () => {
   const active = SLOTS.filter(s => !!picks[s]);
   if (!active.length) return toast('Place patches on the cap first');
   const btn = $('exAllDst'); btn.disabled = true;
+  $('exPatchBadge').textContent = 'SEWING…';
   try {
     for (const s of active){
       await exportCapPatchMachine(s, 'dst', defaultPatchMm(s));
@@ -5345,7 +5267,7 @@ $('exAllDst')?.addEventListener('click', async () => {
     }
     toast(`Exported all ${active.length} placed patches (.DST)`);
   } catch (err){ toast('Batch export failed: ' + (err?.message || err)); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = false; renderExportPatchBox(); }
 });
 $('exTechPack')?.addEventListener('click', async () => {
   const btn = $('exTechPack'); btn.disabled = true;
