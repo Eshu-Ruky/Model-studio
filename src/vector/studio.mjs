@@ -183,6 +183,15 @@ export function serializeVectorProject(layers, hoopMm = 70) {
   }, null, 2);
 }
 
+/** What an Ink/Stitch render depends on. When it differs from the key kept with a render,
+ *  the drawing has changed since and that render's files are out of date. */
+export function inkRenderKey(layers, {hoopMm = 70, embroideryStyle = 'puff', capStyle = 'structured'} = {}) {
+  const drawn = (Array.isArray(layers) ? layers : [])
+    .filter(l => l.visible !== false)
+    .map(({name, locked, visible, ...rest}) => rest);
+  return JSON.stringify([hoopMm, embroideryStyle, capStyle, drawn]);
+}
+
 export function parseVectorProject(jsonText) {
   const parsed = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
   if (!parsed || !Array.isArray(parsed.layers)) throw new Error('Invalid Cap Studio vector project file');
@@ -532,6 +541,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     brushPts: [],
     stitchPlan: null,
     inkstitchApiUrl: savedInkApi,
+    inkstitchKey: '', // inkRenderKey of the drawing inkstitchResult was made from
     inkstitchResult: null, // { preview_png, stitch_sim_png, stats, warnings, files }
     showInkRender: false,
   };
@@ -888,6 +898,22 @@ export function mountVectorStudio(container, callbacks = {}) {
     renderAll();
   }
 
+  const currentInkKey = () => inkRenderKey(state.layers, {
+    hoopMm: state.hoopMm,
+    embroideryStyle: state.embroideryStyle,
+    capStyle: callbacks.getCapStyle?.() || 'structured',
+  });
+  // Every edit ends in renderStitches or an export: drop a render made before the edit.
+  function dropStaleInkRender() {
+    if (!state.inkstitchResult || state.inkstitchKey === currentInkKey()) return;
+    state.inkstitchResult = null;
+    state.showInkRender = false;
+    syncInkPreview();
+    inkStatus.textContent = 'EDITED';
+    inkStatus.className = 'vs-ink-pill';
+    toast('Design changed: press ⚡ Ink/Stitch again for new machine files');
+  }
+
   function renderVectorSvg() {
     svgEl.innerHTML = state.layers.map(layerToSvgElementString).filter(Boolean).join('');
     svgEl.style.opacity = state.viewMode === 'stitch' ? '0' : state.viewMode === 'split' ? '0.28' : '1';
@@ -972,6 +998,7 @@ export function mountVectorStudio(container, callbacks = {}) {
   }
 
   function renderStitches() {
+    dropStaleInkRender();
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     state.stitchPlan = buildStitchPlan(state.layers, pxPerMm, {autoRoute: true, centerOutCap: state.centerOutCap});
     q('#vsStatCount').textContent = state.stitchPlan.totalStitches.toLocaleString();
@@ -2175,6 +2202,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     inkStatus.textContent = 'INK/STITCH…';
     inkStatus.className = 'vs-ink-pill';
     try {
+      const sentKey = currentInkKey();
       const textLayer = state.layers.find(l => l.visible !== false && l.type === 'text');
       const nonTextLayers = state.layers.filter(l => l.visible !== false && l.type !== 'text');
       const body = {
@@ -2205,6 +2233,13 @@ export function mountVectorStudio(container, callbacks = {}) {
       if (!res.ok || !data.preview_png) {
         throw new Error(data.detail || `HTTP ${res.status}`);
       }
+      if (sentKey !== currentInkKey()) {
+        inkStatus.textContent = 'EDITED';
+        inkStatus.className = 'vs-ink-pill';
+        toast('Design changed while rendering: press ⚡ Ink/Stitch again');
+        return;
+      }
+      state.inkstitchKey = sentKey;
       state.inkstitchResult = data;
       state.showInkRender = true;
       syncInkPreview();
@@ -2277,6 +2312,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     toast('Saved Vector & Stitch project (.json)');
   };
   q('#vsDlSvg').onclick = () => {
+    dropStaleInkRender();
     if (state.inkstitchResult?.files?.svg) {
       downloadBase64(state.inkstitchResult.files.svg, `cap-studio-inkstitch-${state.hoopMm}mm.svg`, 'image/svg+xml');
       toast('Downloaded Ink/Stitch production .SVG');
@@ -2287,6 +2323,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     toast('Downloaded editable .SVG');
   };
   q('#vsDlMach').onclick = () => {
+    dropStaleInkRender();
     const fmt = q('#vsMachFmt').value || 'dst';
     if (state.inkstitchResult?.files?.[fmt]) {
       downloadBase64(state.inkstitchResult.files[fmt], `cap-studio-inkstitch-${state.hoopMm}mm.${fmt}`);
@@ -2307,6 +2344,7 @@ export function mountVectorStudio(container, callbacks = {}) {
     toast(`Downloaded ${state.hoopMm}mm ${exp.name} (${plan.totalStitches.toLocaleString()} stitches)`);
   };
   q('#vsWorksheet').onclick = async () => {
+    dropStaleInkRender();
     const pxPerMm = CANVAS_W / Math.max(25, state.hoopMm || 70);
     const plan = state.stitchPlan || buildStitchPlan(state.layers, pxPerMm);
     const previewUrl = (state.inkstitchResult?.preview_png && state.showInkRender)
@@ -2350,6 +2388,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
     toast('Opened Production Worksheet');
   };
   q('#vsDlPng').onclick = async () => {
+    dropStaleInkRender();
     const url = (state.inkstitchResult?.preview_png && state.showInkRender)
       ? state.inkstitchResult.preview_png
       : await renderToPngDataUrl(2048, state.viewMode !== 'vector');
@@ -2358,6 +2397,7 @@ th{background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#444}
   };
   q('#vsSlotSel').onchange = e => { syncCapSlots(e.target.value); };
   q('#vsApplyCap').onclick = async () => {
+    dropStaleInkRender();
     const useInk = Boolean(state.inkstitchResult?.preview_png);
     const url = useInk
       ? state.inkstitchResult.preview_png
