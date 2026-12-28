@@ -4,6 +4,7 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
+- [ ] **Real-time Ink/Stitch render progress overlay & progress bar**: When sending a patch to **⚡ Ink/Stitch**, display a compact live progress overlay with real-time stage status updates (e.g., *Vectorizing artwork → Converting satin columns → Cap stitch sequencing → 3D Puff relief → Rendering stitched preview & machine files*), elapsed timer, and progress bar (backed by SSE/streaming or job-status polling in `services/inkstitch-api/`, plus fixing `stats.stitches` total fallback from `color_stops` and optional `4 vCPU` Cloud Run speedup).
 - [ ] **Web Worker off-thread Ultra (768px) stitch PBR baking**: Move `stitch-pbr.mjs` texture rasterization into a Web Worker so Ultra macro baking never blocks 60fps camera orbit/zoom.
 - [ ] **Metallic / Neon / Matte thread finish presets in Patch Studio**: Wire thread material finishes (metallic gold/silver specular sheen, neon, matte cotton) directly into `stitch-pbr.mjs` PBR roughness/metalness maps.
 - [ ] **Direct `.DST` / `.PES` drag-and-drop onto 3D cap**: Allow dropping a machine embroidery file straight onto the 3D crown to preview and position real stitches immediately.
