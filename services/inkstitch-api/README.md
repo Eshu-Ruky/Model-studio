@@ -19,7 +19,7 @@ Then click **Ink/Stitch API** inside Cap Studio's Embroidery Studio and enter `h
 
 ## Sample test
 
-`smoke/run.sh` builds the image and makes four designs with the real engine: puff lettering, flat lettering, an SVG badge and the same badge as a PNG. It fails when a CLI step fails, a machine file is missing, the size is off, artwork is left without thread, or thread lands where the artwork is open. Pictures go to `smoke-out/`. Run it before moving `CLI_REF` in the Dockerfile.
+`smoke/run.sh` builds the image and makes four designs with the real engine: puff lettering, flat lettering, an SVG badge and the same badge as a PNG. It fails when a CLI step fails, a machine file is missing, the size is off, artwork is left without thread, or thread lands where the artwork is open. Pictures go to `smoke-out/`. Then it opens the Embroidery Studio of the same CLI commit in a browser, draws a shape, saves it, and sews it through `/api/studio/export` (`tools/shared-editor/check.sh`, `smoke/smoke_editor.py`). Run it before moving `CLI_REF` in the Dockerfile.
 
 ## Deploy to Google Cloud Run
 

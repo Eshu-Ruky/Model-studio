@@ -3,6 +3,7 @@
 # they fail, it opens an issue and CLI_REF stays. Google Cloud Run deploys main by itself
 # once the service is connected to this repository (Cloud Run > Source > Connect to repo).
 # To undo an update, revert its commit: that version is not taken again.
+# The Embroidery Studio comes from the same commit, so the site is published again too.
 # How it works: https://github.com/Eshu-Ruky/cli-anything-inkstitch/blob/main/docs/auto-update/README.md
 name: Update the embroidery CLI
 
@@ -15,6 +16,7 @@ permissions:
   contents: write
   pull-requests: write  # to look up and close update pull requests
   issues: write
+  actions: write  # to start pages.yml: a push by this workflow does not
 
 jobs:
   update:
@@ -24,3 +26,4 @@ jobs:
       test-command: bash services/inkstitch-api/smoke/run.sh
       sample-files: services/inkstitch-api/smoke-out/*.png
       go-live: true
+      deploy-workflow: pages.yml

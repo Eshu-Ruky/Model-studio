@@ -26,7 +26,7 @@ import {
   generateSatinBlockStitches,
   applyStitchEffects,
 } from '../src/vector/stitch.mjs';
-import {buildStandaloneSvg, inkRenderKey, serializeVectorProject, parseVectorProject, splitSvgSubpaths} from '../src/vector/studio.mjs';
+import {splitSvgSubpaths} from '../src/vector/layers.mjs';
 
 function makeSyntheticImage(w = 64, h = 64) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -130,17 +130,6 @@ test('encodeDstRecord sets mandatory lower bits and jump flag cleanly', () => {
   assert.equal(jump[2] & 0x83, 0x83);
 });
 
-test('buildStandaloneSvg emits valid standalone SVG XML for shapes, text, and paths', () => {
-  const svg = buildStandaloneSvg([
-    {id: 's1', type: 'shield', cx: 256, cy: 256, w: 200, h: 240, fill: '#1c2538', stroke: '#c8ff00', strokeWidth: 6, visible: true},
-    {id: 't1', type: 'text', cx: 256, cy: 260, text: 'CAP & CO', fontSize: 42, curve: 30, fill: '#ffffff', visible: true},
-  ]);
-  assert.ok(svg.startsWith('<?xml version="1.0"'));
-  assert.ok(svg.includes('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"'));
-  assert.ok(svg.includes('CAP &amp; CO'));
-  assert.ok(svg.includes('<textPath'));
-});
-
 test('editor wires #navVector, #vectorOverlay, Patch->Vector bridge, Showcase JSON export, and landing #vector link', () => {
   const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
   const landingSrc = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
@@ -149,24 +138,11 @@ test('editor wires #navVector, #vectorOverlay, Patch->Vector bridge, Showcase JS
   assert.ok(editorSrc.includes('id="psVectorBtn"'));
   assert.ok(editorSrc.includes('id="exShowcase"'));
   assert.ok(editorSrc.includes("h === 'vector'"));
-  assert.ok(editorSrc.includes("import('./vector/studio.mjs')"));
+  assert.ok(editorSrc.includes("import('./vector/patch-editor.mjs')"));
   assert.ok(landingSrc.includes('href="studio.html#vector"'));
-  for (const f of ['tracer.mjs', 'stitch.mjs', 'studio.mjs']) {
+  for (const f of ['tracer.mjs', 'stitch.mjs', 'layers.mjs', 'draft.mjs', 'patch-editor.mjs']) {
     assert.ok(existsSync(new URL(`../src/vector/${f}`, import.meta.url)), `missing src/vector/${f}`);
   }
-});
-
-test('serializeVectorProject and parseVectorProject round-trip layers and hoopMm cleanly', () => {
-  const layers = [
-    {id: 'l1', name: 'Crest', type: 'shield', cx: 256, cy: 256, w: 200, h: 240, fill: '#1c2538', stitch: {mode: 'tatami_satin', underlay: 'edge', angle: 45}},
-  ];
-  const json = serializeVectorProject(layers, 95);
-  const parsed = parseVectorProject(json);
-  assert.equal(parsed.hoopMm, 95);
-  assert.equal(parsed.layers.length, 1);
-  assert.equal(parsed.layers[0].fill, '#1c2538');
-  assert.equal(parsed.layers[0].stitch.underlay, 'edge');
-  assert.throws(() => parseVectorProject('{"bad":true}'));
 });
 
 test('Ember stitch modes (faux_merrow, triple, zigzag, double_zigzag, e_stitch) and underlays generate valid stitches', () => {
@@ -300,9 +276,6 @@ test('Phase 3 Satin Blocks (dual-rail variable-width) and Feathering / Hand Stit
   assert.equal(plan.blocks[0].mode, 'satin_block');
   assert.ok(plan.totalStitches > 60, `expected >60 stitches for satin_block, got ${plan.totalStitches}`);
 
-  const svg = buildStandaloneSvg([sbLayer]);
-  assert.ok(svg.includes('<polygon points='), 'satin_block should emit closed SVG polygon');
-
   const raw = [[[100, 100], [150, 100], [200, 100]]];
   const effected = applyStitchEffects(raw, {featherPx: 10, handStitch: 0.8});
   assert.ok(effected[0][0][0] < 100, 'feathering should extend start point outward');
@@ -379,24 +352,11 @@ test('renderStitchPlanToCanvas renders distinct Flat and 3D Puff passes and UI e
   assert.ok(puffCtx.calls.strokes.length > flatCtx.calls.strokes.length, '3D Puff should add foam crown highlight pass');
   assert.ok(Math.max(...puffCtx.calls.shadowBlurs) > Math.max(...flatCtx.calls.shadowBlurs), '3D Puff should cast deeper shadow than Flat');
 
-  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
   const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
-  assert.ok(studioSrc.includes('data-emb-style="flat"') && studioSrc.includes('data-emb-style="puff"'), 'Vector Studio should expose Flat / 3D Puff toggle');
   assert.ok(editorSrc.includes('data-emb-relief="flat"') && editorSrc.includes('data-emb-relief="puff"'), 'Cap logo slots should expose Flat / 3D Puff toggle');
 });
 
-test('Embroidery Studio receives quick-recoloured patch pixels and exposes Front/Side/Back cap patch switcher', () => {
-  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
-  const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
-
-  assert.ok(editorSrc.includes('function getRecoloredLogoUrl(') && editorSrc.includes('recolorPixels(entry.rgba, entry.alpha') && editorSrc.includes('putImageData(new ImageData(rgba, w, h)'), 'getRecoloredLogoUrl should bake recolorPixels onto an offscreen canvas');
-  assert.ok(editorSrc.includes('function getCapSlotPatch(') && editorSrc.includes('getCapSlotPatch:') && editorSrc.includes('getCapSlotsStatus:'), 'editor should wire getCapSlotPatch and getCapSlotsStatus callbacks');
-  assert.ok(studioSrc.includes('id="vsCapSlots"') && studioSrc.includes('data-cap-slot="front"') && studioSrc.includes('data-cap-slot="side"') && studioSrc.includes('data-cap-slot="back"'), 'Embroidery Studio should expose Front/Side/Back patch switcher');
-  assert.ok(studioSrc.includes('syncCapSlots'), 'Embroidery Studio should sync slot indicators and target slot');
-});
-
 test('3D caps default to physical raised 3D Puff shells, support Custom Name variable-thickness fonts, and wire hosted Ink/Stitch CLI API', () => {
-  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
   const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
   const landingSrc = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
   const apiMain = readFileSync(new URL('../services/inkstitch-api/app/main.py', import.meta.url), 'utf8');
@@ -406,15 +366,12 @@ test('3D caps default to physical raised 3D Puff shells, support Custom Name var
   assert.ok(editorSrc.includes("const isPuff = picks[slot]?.embroideryStyle !== 'flat'"), 'Custom Studio patches default to 3D Puff');
   assert.ok(editorSrc.includes('function liftDecalGeo(') && editorSrc.includes('new THREE.BufferGeometry().copy(baseGeo)') && !/=\s*baseGeo\.clone\s*\(/.test(editorSrc) && editorSrc.includes('dm.userData.exportBase = true'), 'Custom Studio lifts DecalGeometry via BufferGeometry.copy (never baseGeo.clone) while preserving single exportBase');
   assert.ok(landingSrc.includes('function liftHeroDecal(') && landingSrc.includes('new THREE.BufferGeometry().copy(baseGeo)') && !/=\s*baseGeo\.clone\s*\(/.test(landingSrc) && landingSrc.includes('wallSteps'), 'Homepage hero 3D cap lifts DecalGeometry via BufferGeometry.copy (never baseGeo.clone)');
-  assert.ok(studioSrc.includes("embroideryStyle: 'puff'"), 'Embroidery Studio defaults to 3D Puff');
 
   // Custom Name / Monogram builder + variable-thickness fonts + border thread + quick presets
   assert.ok(editorSrc.includes('id="nameBuilder"') && editorSrc.includes('id="nameWeight"') && editorSrc.includes('id="nameBoost"') && editorSrc.includes('id="nameOutlineOn"') && editorSrc.includes('id="namePresets"'), 'Patch Studio exposes Custom Name, variable Thickness, Boldness, Border Thread, and quick presets');
-  assert.ok(studioSrc.includes('id="vsFontWeight"') && studioSrc.includes('id="vsFontBoost"') && studioSrc.includes('openWithTextSpec'), 'Embroidery Studio exposes variable font weight, thickness boost, and openWithTextSpec');
 
   // Hosted Ink/Stitch CLI integration, direct Export panel machine files (.DST/.PES/.EXP/.JEF), batch export & Tech-Pack
-  assert.ok(studioSrc.includes('id="vsInkRender"') && studioSrc.includes('/api/render') && studioSrc.includes('inkstitchVerified'), 'Embroidery Studio wires hosted Ink/Stitch CLI render & apply handoff');
-  assert.ok(editorSrc.includes('data-ink-dl=') && editorSrc.includes('INK/STITCH RENDER'), 'Custom Studio slot cards surface Ink/Stitch Verified production stitch downloads');
+  assert.ok(editorSrc.includes('data-ink-dl=') && editorSrc.includes('designSize(l.design)'), 'Custom Studio slot cards offer the machine files of a placed design');
   assert.ok(editorSrc.includes('id="exPatchSection"') && editorSrc.includes('data-ex-mach="dst"') && editorSrc.includes('data-ex-mach="pes"') && editorSrc.includes('data-ex-mach="exp"') && editorSrc.includes('data-ex-mach="jef"') && editorSrc.includes('async function exportCapPatchMachine(') && editorSrc.includes('async function exportProductionTechPack('), 'Main Export tab provides direct .DST/.PES/.EXP/.JEF, batch All .DST, and Production Tech-Pack export');
   assert.ok(apiMain.includes('/api/render') && apiEngine.includes('cli-anything-inkstitch') && apiEngine.includes('tools", "puff"'), 'Hosted Ink/Stitch API wraps cli-anything-inkstitch with 3D puff support');
 });
@@ -427,29 +384,12 @@ test('Hybrid Vectorization: splitSvgSubpaths preserves VTracer relative holes an
   assert.ok(subs[1].startsWith('M501,768'), `expected M501,768 (519-18), got ${subs[1]}`);
   assert.ok(subs[2].startsWith('M498,786'), `expected M498,786 (501-3, 768+18), got ${subs[2]}`);
 
-  const studioSrc = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
   const editorSrc = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
   const apiMain = readFileSync(new URL('../services/inkstitch-api/app/main.py', import.meta.url), 'utf8');
   const apiEngine = readFileSync(new URL('../services/inkstitch-api/app/engine.py', import.meta.url), 'utf8');
   const apiReqs = readFileSync(new URL('../services/inkstitch-api/requirements.txt', import.meta.url), 'utf8');
 
-  assert.ok(studioSrc.includes('export function parseSvgToLayers('), 'parseSvgToLayers should be exported');
-  assert.ok(studioSrc.includes('async function loadSvgUrl(') && studioSrc.includes('opts.svgUrl'), 'Embroidery Studio should prefer sidecar svgUrl');
-  assert.ok(studioSrc.includes('id="vsVtraceBtn"') && studioSrc.includes('/api/vectorize'), 'Embroidery Studio should expose Cloud VTracer SVG button');
-  assert.ok(editorSrc.includes('svgUrl: !isRecolored(recolor[slot])') && editorSrc.includes('class="svg-tag"') && editorSrc.includes('studio.parseSvgToLayers('), 'Editor should pass sidecar svgUrl, show SVG badge, and prefer SVG in direct machine export');
+  assert.ok(editorSrc.includes('class="svg-tag"') && editorSrc.includes('shapes.parseSvgToLayers('), 'Editor should show the SVG badge and prefer SVG in direct machine export');
   assert.ok(existsSync(new URL('../services/inkstitch-api/app/vectorizer.py', import.meta.url)), 'missing services/inkstitch-api/app/vectorizer.py');
   assert.ok(apiMain.includes('/api/vectorize') && apiEngine.includes('vectorize_data_url') && apiReqs.includes('vtracer'), 'Ink/Stitch API should expose /api/vectorize and pre-vectorize PNGs with vtracer');
-});
-
-test('inkRenderKey changes with every edit that changes the design, and only then', () => {
-  const layers = [{id: 'a', name: 'Crest', type: 'rect', x: 1, y: 1, w: 9, h: 9, fill: '#fff', stitch: {mode: 'satin', angle: 0}}];
-  const base = inkRenderKey(layers, {hoopMm: 70, embroideryStyle: 'puff'});
-  const edit = patch => inkRenderKey([{...layers[0], ...patch}], {hoopMm: 70, embroideryStyle: 'puff'});
-  assert.equal(edit({name: 'Renamed', locked: true}), base);
-  assert.notEqual(edit({tx: 2}), base);
-  assert.notEqual(edit({fill: '#000'}), base);
-  assert.notEqual(edit({stitch: {mode: 'satin', angle: 30}}), base);
-  assert.notEqual(edit({visible: false}), base);
-  assert.notEqual(inkRenderKey(layers, {hoopMm: 95, embroideryStyle: 'puff'}), base);
-  assert.notEqual(inkRenderKey(layers, {hoopMm: 70, embroideryStyle: 'flat'}), base);
 });

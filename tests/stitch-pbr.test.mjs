@@ -1,6 +1,6 @@
 // node --test tests/*.test.mjs   (no dependencies)
 // Verifies Tier 2 Real Stitch-Rendered Logo Textures (src/vector/stitch-pbr.mjs) and its wiring
-// in src/editor.html, src/landing.html, and src/vector/studio.mjs.
+// in src/editor.html and src/landing.html.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
@@ -18,7 +18,6 @@ import {buildStitchPlan, exportDST} from '../src/vector/stitch.mjs';
 
 const editor = readFileSync(new URL('../src/editor.html', import.meta.url), 'utf8');
 const landing = readFileSync(new URL('../src/landing.html', import.meta.url), 'utf8');
-const studio = readFileSync(new URL('../src/vector/studio.mjs', import.meta.url), 'utf8');
 const recolorCode = editor.match(/\/\/ <logo-recolor>[^\n]*\n([\s\S]*?)\/\/ <\/logo-recolor>/)[1];
 const {recolorPixels} = new Function(recolorCode + '\nreturn {recolorPixels};')();
 
@@ -157,13 +156,12 @@ test('computeStitchTexDims preserves cropped aspect ratio cleanly', () => {
   assert.equal(tall.width, 256);
 });
 
-test('Tier 2 stitch-pbr module is wired in editor.html, landing.html, studio.mjs, and copied by build.mjs', () => {
+test('Tier 2 stitch-pbr module is wired in editor.html, landing.html, and copied by build.mjs', () => {
   const buildSrc = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8');
   assert.ok(editor.includes("import('./vector/stitch-pbr.mjs')"), 'editor imports stitch-pbr.mjs');
   assert.ok(editor.includes('id="stitchDetailGroup"') && editor.includes('data-stitch-q="512"') && editor.includes('data-stitch-q="768"'), 'editor has Stitch Detail quality toggle');
   assert.ok(editor.includes('recolorStitchBake('), 'editor preserves Quick Recolour on stitch-baked textures');
-  assert.ok(editor.includes('stitchPlan: meta?.stitchPlan || null'), 'editor accepts live stitchPlan from Embroidery Studio');
-  assert.ok(studio.includes('stitchPlan: livePlan?.blocks?.length ? livePlan : null'), 'studio.mjs sends live stitchPlan on Apply to Cap');
+  assert.ok(editor.includes('stitchPlan: patchEditorMod.stitchPlanOf(m)'), 'editor bakes the stitches of a design from the Embroidery Studio');
   assert.ok(landing.includes("import('./vector/stitch-pbr.mjs')") && landing.includes('bakeHeroStitchPbr('), 'landing hero cap wires Tier 2 stitch PBR maps');
   assert.ok(existsSync(new URL('../src/vector/stitch-pbr.mjs', import.meta.url)), 'src/vector/stitch-pbr.mjs exists');
   assert.ok(buildSrc.includes("'./src/vector/'") && buildSrc.includes("'./dist/vector/'"), 'build.mjs copies src/vector/ into dist/vector/');

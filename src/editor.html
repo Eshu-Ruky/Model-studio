@@ -813,104 +813,16 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
   .hud-btn span{display:none}
   .top-actions .btn-settings span{display:none}
 }
-/* ---- Vector & Stitch Studio Overlay (DORFic x Asiimov Embroidery CAD) ---- */
+/* ---- Embroidery Studio: the shared editor in a frame (src/vector/patch-editor.mjs) ---- */
 #vectorOverlay{position:absolute;inset:0;z-index:16;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 #vectorOverlay[hidden]{display:none}
-.vs-shell{display:flex;flex-direction:column;height:100%;min-height:0}
-.vs-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--surface);border-bottom:1.5px solid var(--line);flex-wrap:wrap}
-.vs-top-left,.vs-top-mid,.vs-top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.vs-title{font:800 13.5px/1 var(--font-mono);letter-spacing:.06em;color:var(--ink);margin-right:6px;padding:5px 9px;background:var(--surface-2);border-left:3px solid var(--acc)}
-.vs-btn{min-height:32px;height:32px;padding:0 10px;font-size:12px}
-.vs-icon-btn{min-height:30px;height:30px;min-width:30px;padding:0 8px;font-size:13px}
-.vs-seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px;gap:2px}
-.vs-seg button{border:0;background:transparent;color:var(--mute);font-size:11.5px;min-height:26px;height:26px;padding:0 9px;border-radius:4px}
-.vs-seg button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}
-.vs-cap-slots button{display:inline-flex;align-items:center;gap:5px}
-.vs-slot-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:inline-block;flex:none}
-.vs-slot-dot[hidden]{display:none}
-.vs-mini-group{display:inline-flex;align-items:center;gap:4px}
-.vs-zoom-lbl{font:600 11px var(--font-mono);color:var(--mute);min-width:38px;text-align:center}
-.vs-select{width:auto;height:32px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:0 8px;font-size:12px}
-.vs-body{flex:1;min-height:0;display:grid;grid-template-columns:64px minmax(0,1fr) 310px;overflow:hidden}
-.vs-tools{background:var(--surface);border-right:1.5px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
-.vs-tool{flex-direction:column;gap:2px;min-height:46px;padding:4px 2px;font-size:15px;border:1px solid transparent;background:transparent;color:var(--mute);border-radius:var(--r-sm)}
-.vs-tool span{font:600 9px/1 var(--font-mono);letter-spacing:.03em;text-transform:uppercase}
-.vs-tool:hover{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
-.vs-tool[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
-.vs-tool-sep{height:1px;background:var(--line);margin:4px 2px}
-.vs-canvas-wrap{
-  position:relative;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;
-  background-color:var(--bg);
-  background-image:
-    linear-gradient(to right,#DCE3EE 1px,transparent 1px),
-    linear-gradient(to bottom,#DCE3EE 1px,transparent 1px);
-  background-size:36px 36px;
-}
-.vs-canvas-wrap.drag{outline:2px dashed var(--acc);outline-offset:-8px}
-.vs-artboard{position:relative;width:512px;height:512px;flex:none;border-radius:6px;border:1.5px solid var(--ink);box-shadow:var(--shadow);background-color:#FFFFFF;background-image:linear-gradient(to right,rgba(17,19,21,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(17,19,21,.06) 1px,transparent 1px);background-size:24px 24px;transform-origin:center center;touch-action:none;user-select:none}
-.vs-artboard.no-grid{background-image:none}
-.vs-artboard svg,.vs-artboard canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#vsStitchCanvas{pointer-events:none}
-#vsOverlaySvg{pointer-events:none}
-.vs-statusbar{position:absolute;left:16px;bottom:12px;background:rgba(17,19,21,.92);border:1px solid var(--ink);border-left:3px solid var(--acc);border-radius:var(--r-xs);padding:5px 12px;font:500 11px var(--font-mono);color:#E2E8F0;pointer-events:none}
-.vs-inspector{background:var(--surface);border-left:1.5px solid var(--line);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
-.vs-panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;display:flex;flex-direction:column;gap:8px}
-.vs-panel-hd{font:700 10.5px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
-.vs-trace-empty{font-size:11.5px;color:var(--mute);line-height:1.4}
-.vs-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute)}
-.vs-row span:first-child{min-width:46px}
-.vs-row input[type=range]{flex:1;accent-color:var(--acc)}
-.vs-row b{font:600 11px var(--font-mono);color:var(--ink);min-width:34px;text-align:right}
-.vs-row input[type=color]{width:28px;height:26px;border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:1px;cursor:pointer}
-.vs-num{width:54px;height:28px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:12px}
-.vs-input{flex:1;height:28px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 8px;font-size:12px}
-.vs-chk{display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;color:var(--ink)}
-.vs-full{width:100%;min-height:32px;height:32px;font-size:12px}
-.vs-xs{min-height:26px;height:26px;padding:0 8px;font-size:11px}
-.vs-danger{color:var(--danger);border-color:rgba(220,38,38,.35)}
-.vs-swatches{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.vs-sw{width:100%;aspect-ratio:1;min-height:0;padding:0;border-radius:3px;border:1px solid rgba(17,19,21,.22)}
-.vs-btn-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.vs-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xs);padding:7px 6px;text-align:center}
-.vs-stats small{display:block;font:600 9px/1 var(--font-mono);letter-spacing:.07em;color:var(--mute)}
-.vs-stats b{font:700 13px var(--font-mono);color:var(--acc)}
-.vs-layers{display:flex;flex-direction:column;gap:4px;max-height:210px;overflow-y:auto}
-.vs-layer-row{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:5px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:11.5px}
-.vs-layer-row.on{border-color:var(--acc);background:var(--acc-soft)}
-.vs-l-dot{width:12px;height:12px;border-radius:3px;border:1px solid rgba(17,19,21,.22);flex:none}
-.vs-l-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
-.vs-l-badge{font:700 9.5px var(--font-mono);color:var(--acc);text-transform:uppercase;padding:2px 5px;border-radius:3px;background:var(--acc-soft)}
-.vs-l-btn{min-height:22px;height:22px;min-width:22px;padding:0;font-size:11px;border:0;background:transparent;color:var(--mute)}
-.vs-l-btn:hover{color:var(--ink);background:var(--surface-3)}
-.vs-backing-bar{position:absolute;top:12px;left:16px;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.94);border:1px solid var(--ink);border-radius:var(--r-xs);padding:4px 9px;font:600 10px var(--font-mono);color:var(--ink);z-index:2;box-shadow:var(--shadow-sm)}
-.vs-bg-dot{width:16px;height:16px;min-height:16px;padding:0;border-radius:3px;border:1.5px solid rgba(17,19,21,.28);cursor:pointer}
-.vs-bg-dot[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
-.vs-align-row{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
-.vs-thread-list{display:flex;flex-wrap:wrap;gap:4px}
-.vs-thread-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 7px;font:600 10px var(--font-mono);color:var(--ink)}
-.vs-thread-chip i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(17,19,21,.25);display:inline-block}
-.vs-sim-bar{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xs);padding:5px 7px}
-.vs-sim-bar input[type=range]{flex:1;accent-color:var(--acc)}
-.vs-sim-bar b{font:700 10px var(--font-mono);color:var(--acc);min-width:34px;text-align:right}
-.vs-mode-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);border:1.5px solid var(--acc);border-radius:var(--r-xs);padding:5px 14px;font:600 11px var(--font-mono);color:#fff;z-index:3;pointer-events:none;white-space:nowrap;box-shadow:var(--shadow)}
-.vs-xs[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-@media(max-width:960px){
-  .vs-body{grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(300px,1fr) auto}
-  .vs-inspector{grid-column:1/-1;border-left:0;border-top:1.5px solid var(--line);max-height:42vh}
-}
-@media(max-width:720px){
-  .vs-topbar{padding:6px 8px;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .vs-topbar::-webkit-scrollbar{display:none}
-  .vs-top-left,.vs-top-mid,.vs-top-right{flex-wrap:nowrap;flex:none;gap:4px}
-  .vs-title{display:none}
-  .vs-btn{min-height:28px;height:28px;padding:0 8px;font-size:11px;white-space:nowrap}
-  .vs-select{height:28px;font-size:11px;padding:0 5px}
-  .vs-seg button{min-height:24px;height:24px;padding:0 7px;font-size:11px;white-space:nowrap}
-  .vs-canvas-wrap{padding:44px 8px 40px;overflow:hidden}
-  .vs-artboard{width:min(512px,calc(100vw - 72px));height:min(512px,calc(100vw - 72px))}
-  .vs-backing-bar{top:8px;left:8px;right:8px;max-width:calc(100% - 16px);overflow-x:auto;padding:3px 7px;gap:4px}
-  .vs-statusbar{left:8px;right:8px;bottom:8px;max-width:calc(100% - 16px);font-size:10.5px;padding:4px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-}
+#vectorOverlay iframe{flex:1;width:100%;min-height:0;border:0;background:var(--surface)}
+.vec-busy{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:rgba(244,246,249,.86);font:600 14px/1 var(--font-ui);color:var(--ink)}
+.vec-busy[hidden]{display:none}
+.vec-slots{display:flex;position:relative;z-index:2;align-items:center;gap:6px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);font:600 12px/1 var(--font-ui);color:var(--mute)}
+.vec-slots[hidden]{display:none}
+.vec-slots button{min-height:32px;padding:0 12px;font-size:12px}
+.vec-slots button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 /* ---- Custom Name / Monogram Builder & Ink/Stitch Badge ---- */
 .name-card{
   margin-top:12px;padding:12px;border-radius:var(--r-sm);
@@ -950,15 +862,6 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
 .ink-slot-dl{display:flex;flex-wrap:wrap;gap:4px}
 .ink-slot-dl button{min-height:24px;height:24px;padding:0 7px;font:700 10px/1 var(--font-mono);border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .ink-slot-dl button:hover{border-color:var(--acc);color:var(--acc)}
-/* ---- Ink/Stitch Engine Bar inside Embroidery Studio ---- */
-.vs-ink-bar{display:flex;align-items:center;gap:5px;padding-left:4px;border-left:1px solid var(--line)}
-.vs-ink-btn{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important;font-weight:700!important}
-.vs-ink-btn:hover{background:var(--acc)!important;border-color:var(--acc)!important}
-.vs-ink-btn[disabled]{opacity:.55;cursor:wait}
-.vs-ink-pill{font:700 10px/1 var(--font-mono);padding:4px 7px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
-.vs-ink-pill.ok{background:rgba(6,182,212,.12);border-color:rgba(6,182,212,.45);color:#0E7490}
-.vs-ink-pill.err{background:rgba(220,38,38,.08);border-color:rgba(220,38,38,.35);color:#B91C1C}
-.vs-ink-preview-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:3;padding:24px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Bungee&family=Dancing+Script:wght@400;500;600;700&family=Graduate&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Lobster&family=Oswald:wght@300;400;500;600;700&family=Pacifico&family=Playfair+Display:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -1653,7 +1556,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
               </div>
               <div class="name-actions">
                 <button type="button" class="pri" id="btnApplyName">Apply to Cap</button>
-                <button type="button" id="btnEditNameEmb">Ink/Stitch Edit →</button>
+                <button type="button" id="btnEditNameEmb">Edit in Studio →</button>
               </div>
             </div>
           </div>
@@ -1774,7 +1677,10 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
     </div>
   </section>
 
-  <section id="vectorOverlay" role="region" aria-label="Vector and Stitch Studio" hidden></section>
+  <section id="vectorOverlay" role="region" aria-label="Embroidery Studio" hidden>
+    <div class="vec-slots" id="vecSlots" role="group" aria-label="Patches on the cap" hidden></div>
+    <div class="vec-busy" id="vecBusy" role="status" hidden>Opening…</div>
+  </section>
 </main>
 <div id="toast" role="status"></div>
 <script type="module">
@@ -2788,17 +2694,6 @@ function getRecoloredLogoUrl(slot){
   }
   return picks[s].src;
 }
-function getCapSlotPatch(slot){
-  if (!SLOTS.includes(slot) || !picks[slot]) return null;
-  return {
-    slot,
-    url: getRecoloredLogoUrl(slot),
-    svgUrl: !isRecolored(recolor[slot]) ? (picks[slot].svg || null) : null,
-    label: describe(picks[slot]),
-    embroideryStyle: picks[slot].embroideryStyle === 'flat' ? 'flat' : 'puff',
-    textSpec: picks[slot].textSpec || null,
-  };
-}
 function syncInspectorHeader(){
   const tEl = $('inspTitle'), sEl = $('inspSub');
   if (!tEl || !sEl) return;
@@ -2832,7 +2727,32 @@ function setTab(name){
   if (name === 'logos' && cap) openBrowser(lb.slot || 'front');
   if (name === 'export' && typeof renderExportPatchBox === 'function') renderExportPatchBox();
 }
-let vectorApi = null;
+// ---------- Embroidery Studio (the editor shared with Digitize Studio) ----------
+let patchEditor = null, patchEditorMod = null;
+const editorIds = new Map(); // what was opened in this visit -> its design in the editor
+const editorIdFor = key => editorIds.get(key) || editorIds.set(key, 'cap-' + crypto.randomUUID()).get(key);
+async function getPatchEditor(){
+  patchEditorMod ||= await import('./vector/patch-editor.mjs');
+  patchEditor ||= patchEditorMod.createPatchEditor($('vectorOverlay'), {onPlace: placeFromEditor});
+  return patchEditor;
+}
+function placeFromEditor(m){
+  if (!cap){ toast('Load a cap first to apply the patch'); return; }
+  const s = SLOTS.includes(m.place) ? m.place : 'front';
+  setPick(s, {
+    id: -1,
+    src: m.picture,
+    label: m.name || 'Embroidered Patch',
+    embroideryStyle: m.look === 'flat' ? 'flat' : 'puff',
+    stitchPlan: patchEditorMod.stitchPlanOf(m),
+    design: {project: m.project, widthMm: m.widthMm, heightMm: m.heightMm, stitches: m.stitchCount, puff: patchEditorMod.sewsPuff(m.project)},
+  });
+  lb.slot = s;
+  closeVector();
+  setTab('logos');
+  if (s === 'back') faceBack(); else faceSlot(s);
+  toast(`Applied ${m.look === 'flat' ? 'Flat' : '3D Puff'} patch to ${s} slot`);
+}
 function closeVector(){
   const el = $('vectorOverlay');
   if (!el || el.hidden) return;
@@ -2840,82 +2760,94 @@ function closeVector(){
   $('navVector').classList.remove('on');
   $('railEmbroid')?.classList.remove('on');
 }
-async function openVector(imageUrl, imageName, slot, extraOpts = null){
+const asDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+// A placed design as it shows on the cap, with its quick recolour on the threads.
+async function placedProject(slot){
+  const project = picks[slot].design.project;
+  if (!isRecolored(recolor[slot])) return project;
+  patchEditorMod ||= await import('./vector/patch-editor.mjs');
+  return patchEditorMod.recolorProject(project, recolor[slot], (loadedLogoTex.get(picks[slot].src)?.palette || []).map(p => p.hex));
+}
+// What to open for a slot: its own design, else its lettering, else its logo as SVG or picture.
+async function editorRequest(slot, textSpec){
+  const pick = picks[slot], widthMm = defaultPatchMm(slot);
+  const text = textSpec || (isRecolored(recolor[slot]) ? null : pick?.textSpec);
+  const look = (textSpec || pick)?.embroideryStyle === 'flat' ? 'flat' : 'puff';
+  const req = {place: slot, look, widthMm};
+  if (text) return {...req, id: editorIdFor(slot + JSON.stringify(text)), name: text.text, text: patchEditorMod.letteringRequest(text, widthMm)};
+  if (!pick) return null;
+  req.name = describe(pick);
+  const changed = isRecolored(recolor[slot]);
+  if (pick.design){
+    const project = await placedProject(slot);
+    return {...req, project, ...(changed ? {id: editorIdFor(project.id + JSON.stringify(recolor[slot]))} : {})};
+  }
+  const url = getRecoloredLogoUrl(slot);
+  req.id = editorIdFor(slot + url);
+  if (pick.svg && !changed){
+    const res = await fetch(pick.svg).catch(() => null);
+    if (res?.ok) return {...req, svg: await res.text()};
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('the logo picture did not load');
+  return {...req, picture: await asDataUrl(await res.blob())};
+}
+// The one drawing the first Embroidery Studio kept: into the shared editor, once. The old copy stays.
+const OLD_DRAFT = 'capStudio.vector.autosave.v1', OLD_DRAFT_MOVED = 'capStudio.vector.moved.v1';
+async function moveOldDraft(ed){
+  let saved = null;
+  try { if (!localStorage.getItem(OLD_DRAFT_MOVED)) saved = localStorage.getItem(OLD_DRAFT); } catch {}
+  if (!saved) return false;
+  let project = null;
+  try { project = (await import('./vector/draft.mjs')).draftToProject(saved, {id: 'cap-earlier-patch'}); }
+  catch (e){ console.warn('The earlier drawing could not be read', e); }
+  if (project) await ed.open({project});
+  try { localStorage.setItem(OLD_DRAFT_MOVED, '1'); } catch {}
+  return !!project;
+}
+function renderVecSlots(slot){
+  const placed = SLOTS.filter(s => picks[s]);
+  $('vecSlots').hidden = placed.length < 2;
+  $('vecSlots').innerHTML = '<span>Edit patch:</span>' + placed.map(s => `<button type="button" data-vec-slot="${s}" aria-pressed="${s === slot}">${SLOT_TEXT[s].name.split(' ')[0]}</button>`).join('');
+}
+$('vecSlots').addEventListener('click', e => { const b = e.target.closest('[data-vec-slot]'); if (b){ lb.slot = b.dataset.vecSlot; openVector(lb.slot); } });
+let vectorAsk = 0;
+async function openVector(slot = null, textSpec = null){
+  const ask = ++vectorAsk;
   closeProjects();
-  const el = $('vectorOverlay');
-  el.hidden = false;
+  $('vectorOverlay').hidden = false;
   $('navStudio').classList.remove('on');
   $('navPatches').classList.remove('on');
   $('navProjects').classList.remove('on');
   $('navVector').classList.add('on');
   for (const b of document.querySelectorAll('.rail-btn')) b.classList.toggle('on', b.id === 'railEmbroid');
-  if (!vectorApi){
-    try {
-      const mod = await import('./vector/studio.mjs');
-      vectorApi = mod.mountVectorStudio(el, {
-        toast,
-        onClose: () => { closeVector(); setTab(activeTab || 'design'); },
-        getActiveCapLogoUrl: () => getRecoloredLogoUrl(lb.slot) || getRecoloredLogoUrl(),
-        getCapSlotPatch: s => getCapSlotPatch(s),
-        getCapSlotsStatus: () => ({front: !!picks.front, side: !!picks.side, back: !!picks.back}),
-        getCapStyle: () => $('example')?.value === 'cap' ? 'trucker' : 'structured',
-        onApplyToCap: (dataUrl, applySlot, label, meta) => {
-          if (!cap){ toast('Load a cap first to apply the patch'); return; }
-          const s = SLOTS.includes(applySlot) ? applySlot : 'front';
-          const embroideryStyle = meta?.embroideryStyle === 'flat' ? 'flat' : 'puff';
-          picks[s] = {
-            id: -1,
-            src: dataUrl,
-            label: label || 'Embroidered Patch',
-            embroideryStyle,
-            inkstitchVerified: !!meta?.inkstitchVerified,
-            inkstitchStats: meta?.inkstitchStats || null,
-            inkstitchFiles: meta?.inkstitchFiles || null,
-            stitchPlan: meta?.stitchPlan || null,
-            textSpec: meta?.textSpec || null,
-          };
-          loadedLogoTex.delete(dataUrl);
-          recolor[s] = defaultRecolor();
-          closeVector();
-          setTab('logos');
-          renderSlots();
-          drawSlot(s);
-          syncInspectorHeader();
-          const tag = meta?.inkstitchVerified ? 'Ink/Stitch ' : '';
-          toast(`Applied ${tag}${embroideryStyle === 'puff' ? '3D Puff' : 'Flat'} patch to ${s} slot`);
-        },
-      });
-    } catch (e){
-      toast('Could not load Embroidery Studio: ' + e.message);
-      closeVector();
-      return;
-    }
+  const target = SLOTS.includes(slot) ? slot : picks[lb.slot] ? lb.slot : SLOTS.find(s => picks[s]) || 'front';
+  renderVecSlots(target);
+  $('vecBusy').hidden = false; // the design before this one must not be put on the cap by mistake
+  let ed;
+  try {
+    ed = await getPatchEditor();
+    await ed.load();
+  } catch (e){
+    if (ask !== vectorAsk) return;
+    toast('Could not load Embroidery Studio: ' + e.message);
+    closeVector();
+    return;
   }
-  const targetSlot = SLOTS.includes(slot) ? slot : (picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : 'front'));
-  vectorApi.syncCapSlots?.(targetSlot);
-  const srcToLoad = imageUrl || getRecoloredLogoUrl(targetSlot) || getRecoloredLogoUrl();
-  const svgToLoad = extraOpts?.svgUrl ?? (!isRecolored(recolor[targetSlot]) ? (picks[targetSlot]?.svg || null) : null);
-  const style = extraOpts?.embroideryStyle || (picks[targetSlot]?.embroideryStyle === 'flat' ? 'flat' : 'puff');
-  if (extraOpts?.textSpec && vectorApi.openWithTextSpec){
-    vectorApi.openWithTextSpec(extraOpts.textSpec, {slot: targetSlot, embroideryStyle: style});
-  } else if (srcToLoad || svgToLoad) {
-    vectorApi.openWithImageUrl(srcToLoad, imageName || (picks[targetSlot] ? describe(picks[targetSlot]) : 'Active Patch'), {slot: targetSlot, embroideryStyle: style, svgUrl: svgToLoad});
-  }
+  const moved = await moveOldDraft(ed).catch(e => { toast('Your earlier patch could not be opened: ' + e.message); return false; });
+  if (moved) toast('Your earlier patch is in the Embroidery Studio as "My earlier patch"');
+  try {
+    const req = await editorRequest(target, textSpec);
+    if (req && ask === vectorAsk) await ed.open(req);
+  } catch (e){ toast('Could not open this patch: ' + e.message); }
+  if (ask === vectorAsk) $('vecBusy').hidden = true;
 }
 for (const b of document.querySelectorAll('.sheet-tab, .rail-btn[data-tab]')) b.addEventListener('click', () => { closeVector(); closeProjects(); setTab(b.dataset.tab); });
-$('railEmbroid')?.addEventListener('click', () => {
-  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
-  const pick = s ? picks[s] : null;
-  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch', s);
-});
+$('railEmbroid')?.addEventListener('click', () => openVector());
 $('railSaved')?.addEventListener('click', () => { closeVector(); openProjects(); });
 $('navStudio').onclick = () => { closeVector(); closeProjects(); setTab('design'); };
 $('navPatches').onclick = () => { closeVector(); closeProjects(); setTab('logos'); setWorkflowActive('patch'); };
-$('navVector').onclick = () => {
-  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
-  const pick = s ? picks[s] : null;
-  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Active Patch', s);
-};
+$('navVector').onclick = () => openVector();
 $('navProjects').onclick = () => { closeVector(); openProjects(); };
 $('topExport').onclick = $('sheetExportBtn').onclick = () => { closeVector(); closeProjects(); setTab('export'); };
 $('sheetSaveBtn').onclick = () => saveCurrentProject($('title').value);
@@ -4207,6 +4139,7 @@ function renderRecolorHTML(slot, l){
     + [['none', 'Original'], ['solid', 'Solid'], ['swap', 'Swap']].map(([m, t]) => `<button data-rc-mode="${m}" aria-pressed="${rc.mode === m}">${t}</button>`).join('')
     + `</div></div>${body}`;
 }
+const designSize = d => `${Math.round(d.widthMm)} × ${Math.round(d.heightMm)} mm`;
 function renderSlots(){
   for (const el of document.querySelectorAll('.slot')){
     const slot = el.dataset.slot, l = picks[slot], T = SLOT_TEXT[slot];
@@ -4217,9 +4150,9 @@ function renderSlots(){
       <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
       <div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle === 'flat'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle !== 'flat'}">3D Puff</button></div></div>
-      ${l.inkstitchVerified ? `<div class="ink-slot-badge"><span>✓ INK/STITCH RENDER${l.inkstitchStats?.stitches ? ` · ${Number(l.inkstitchStats.stitches).toLocaleString()} st` : ''}</span><div class="ink-slot-dl">${['dst','pes','jef','svg'].filter(f => l.inkstitchFiles?.[f]).map(f => `<button type="button" class="ghost" data-ink-dl="${f}">↓ .${f.toUpperCase()}</button>`).join('')}</div></div>` : ''}
+      ${l.design ? `<div class="ink-slot-badge"><span>${esc(designSize(l.design))} · ${Number(l.design.stitches).toLocaleString()} stitches</span>${l.embroideryStyle !== 'flat' && !l.design.puff ? '<span>Files sew flat: for foam, turn on 3D puff for a satin shape in the Embroidery Studio.</span>' : ''}<div class="ink-slot-dl">${['dst','pes','jef','exp'].map(f => `<button type="button" class="ghost" data-ink-dl="${f}">↓ .${f.toUpperCase()}</button>`).join('')}</div></div>` : ''}
       ${renderRecolorHTML(slot, l)}
-      <button type="button" class="send-emb-btn" data-send-embroid>${l.inkstitchVerified ? 'Re-Edit in Embroidery Studio →' : 'Edit & Ink/Stitch Render →'}</button>
+      <button type="button" class="send-emb-btn" data-send-embroid>Edit in Embroidery Studio →</button>
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
   }
   syncInspectorHeader();
@@ -4241,12 +4174,6 @@ function setPick(slot, l){
   else if (changed) recolor[slot] = defaultRecolor();
   renderSlots(); drawDecals(slot); renderPicked();
 }
-function downloadBase64File(b64Data, filename, mime = 'application/octet-stream'){
-  const bin = atob(b64Data);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  saveFile(filename, new Blob([bytes], {type: mime}));
-}
 $('logoBody').addEventListener('click', e => {
   const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
   if (e.target.closest('[data-open]')) openBrowser(slot, e.target.closest('[data-open]'));
@@ -4257,12 +4184,11 @@ $('logoBody').addEventListener('click', e => {
     const m = e.target.closest('[data-rc-mode]').dataset.rcMode;
     if (recolor[slot].mode !== m){ recordHistory(); recolor[slot].mode = m; renderSlots(); scheduleSlot(slot); }
   } else if (e.target.closest('[data-ink-dl]')){
-    const fmt = e.target.closest('[data-ink-dl]').dataset.inkDl;
-    const b64File = picks[slot]?.inkstitchFiles?.[fmt];
-    if (!b64File) return;
-    const base = (describe(picks[slot]) || 'cap-patch').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 48);
-    downloadBase64File(b64File, `${base}.${fmt}`, fmt === 'svg' ? 'image/svg+xml' : 'application/octet-stream');
-    toast(`Exported Ink/Stitch ${fmt.toUpperCase()} patch file`);
+    const btn = e.target.closest('[data-ink-dl]');
+    btn.disabled = true;
+    exportCapPatchMachine(slot, btn.dataset.inkDl)
+      .catch(err => toast('Stitch export failed: ' + (err?.message || err)))
+      .finally(() => { btn.disabled = false; });
   } else if (e.target.closest('[data-emb-relief]')){
     const style = e.target.closest('[data-emb-relief]').dataset.embRelief === 'flat' ? 'flat' : 'puff';
     const curStyle = picks[slot]?.embroideryStyle === 'flat' ? 'flat' : 'puff';
@@ -4274,10 +4200,9 @@ $('logoBody').addEventListener('click', e => {
       toast(`${SLOT_TEXT[slot].name}: ${style === 'puff' ? '3D Puff' : 'Flat'} embroidery`);
     }
   } else if (e.target.closest('[data-send-embroid]')){
-    const pick = picks[slot];
-    if (!pick) return;
+    if (!picks[slot]) return;
     lb.slot = slot;
-    openVector(getRecoloredLogoUrl(slot), describe(pick), slot, pick.textSpec ? {textSpec: pick.textSpec, embroideryStyle: pick.embroideryStyle === 'flat' ? 'flat' : 'puff'} : null);
+    openVector(slot);
   }
 });
 $('logoBody').addEventListener('input', e => {
@@ -4499,7 +4424,7 @@ function initNameBuilder(){
     const spec = currentTextSpec();
     const slot = $('nameSlot').value || 'front';
     lb.slot = slot;
-    openVector(null, `"${spec.text}"`, slot, {textSpec: spec, embroideryStyle: spec.embroideryStyle});
+    openVector(slot, spec);
   });
   syncFontUI();
 }
@@ -4926,11 +4851,7 @@ $('psApply').onclick = () => {
   setTab('design');
   toast(picks[lb.slot] ? '3D embroidered patch applied to cap' : 'Returned to Custom Studio');
 };
-$('psVectorBtn').onclick = () => {
-  const s = picks[lb.slot] ? lb.slot : (picks.front ? 'front' : picks.side ? 'side' : picks.back ? 'back' : null);
-  const pick = s ? picks[s] : null;
-  openVector(s ? getRecoloredLogoUrl(s) : null, pick ? describe(pick) : 'Patch');
-};
+$('psVectorBtn').onclick = () => openVector();
 $('psThreadsBtn').onclick = () => {
   closeBrowser(false);
   setTab('logos');
@@ -5222,10 +5143,12 @@ function renderExportPatchBox(){
     allBtn.hidden = active.length < 2;
     tpBtn.style.gridColumn = active.length < 2 ? '1/-1' : '';
   }
-  if (cur?.inkstitchVerified){
-    badge.textContent = `INK/STITCH · ${active.length} READY`;
+  if (mm) mm.disabled = !!cur?.design;
+  if (cur?.design){
+    badge.textContent = `${active.length} PATCH${active.length > 1 ? 'ES' : ''} READY`;
     badge.classList.add('ink');
-    if (note) note.textContent = `Using verified Ink/Stitch machine files${cur.inkstitchStats?.stitches ? ` (${Number(cur.inkstitchStats.stitches).toLocaleString()} stitches)` : ''}.`;
+    if (mm) mm.value = String(Math.round(cur.design.widthMm));
+    if (note) note.textContent = `Sewn by Ink/Stitch at the size set in the Embroidery Studio: ${designSize(cur.design)}, about ${Number(cur.design.stitches).toLocaleString()} stitches.`;
   } else {
     badge.textContent = `${active.length} PATCH${active.length > 1 ? 'ES' : ''} READY`;
     badge.classList.remove('ink');
@@ -5241,7 +5164,7 @@ $('exPatchSlot')?.addEventListener('change', () => {
 });
 $('exPatchMm')?.addEventListener('input', () => {
   const s = $('exPatchSlot')?.value, cur = picks[s], note = $('exPatchNote');
-  if (cur && !cur.inkstitchVerified && note){
+  if (cur && !cur.design && note){
     const w = Math.max(35, Math.min(120, +$('exPatchMm').value || defaultPatchMm(s)));
     const srcTag = (cur.svg && !isRecolored(recolor[s])) ? 'Crisp SVG vector' : '100% client-side';
     note.textContent = `${srcTag} ${cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff'} digitizing (${w}mm wide).`;
@@ -5249,12 +5172,12 @@ $('exPatchMm')?.addEventListener('input', () => {
 });
 async function loadPatchExportMods(){
   if (!patchExportMods){
-    const [tracer, stitch, studio] = await Promise.all([
+    const [tracer, stitch, shapes] = await Promise.all([
       import('./vector/tracer.mjs'),
       import('./vector/stitch.mjs'),
-      import('./vector/studio.mjs'),
+      import('./vector/layers.mjs'),
     ]);
-    patchExportMods = {tracer, stitch, studio};
+    patchExportMods = {tracer, stitch, shapes};
   }
   return patchExportMods;
 }
@@ -5265,25 +5188,27 @@ async function exportCapPatchMachine(slot, fmt, overrideMm = null){
   const hoopMm = Math.max(35, Math.min(120, Math.round(overrideMm || +$('exPatchMm')?.value || defaultPatchMm(slot))));
   const baseName = (describe(pick) || `${fileBase}-${slot}`).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '').slice(0, 44) || 'cap-patch';
 
-  // Fast path: if this patch was rendered via Ink/Stitch CLI, download the exact production file
-  if (pick.inkstitchFiles?.[cleanFmt]){
-    downloadBase64File(pick.inkstitchFiles[cleanFmt], `${baseName}-${slot}.${cleanFmt}`, 'application/octet-stream');
-    toast(`Exported Ink/Stitch .${cleanFmt.toUpperCase()}${pick.inkstitchStats?.stitches ? ` (${Number(pick.inkstitchStats.stitches).toLocaleString()} stitches)` : ''}`);
+  // A design from the Embroidery Studio: Ink/Stitch sews it (/api/studio/export)
+  if (pick.design){
+    toast(`Making your .${cleanFmt.toUpperCase()} with Ink/Stitch…`);
+    const {file} = await (await getPatchEditor()).save(await placedProject(slot), cleanFmt, baseName);
+    saveFile(`${baseName}-${slot}.${cleanFmt}`, file);
+    toast(`Exported ${designSize(pick.design)} .${cleanFmt.toUpperCase()}`);
     return;
   }
 
   toast(`Digitizing ${SLOT_TEXT[slot].name.toLowerCase()} to .${cleanFmt.toUpperCase()}…`);
-  const {tracer, stitch, studio} = await loadPatchExportMods();
+  const {tracer, stitch, shapes} = await loadPatchExportMods();
   const ART = 512;
   let layers = null;
   let usedSvg = false;
 
   // Vector fast path: use pre-converted sidecar SVG directly (zero raster tracing!) when not recoloured
-  if (pick.svg && !isRecolored(recolor[slot]) && typeof studio?.parseSvgToLayers === 'function'){
+  if (pick.svg && !isRecolored(recolor[slot]) ){
     try {
       const res = await fetch(pick.svg);
       if (res.ok){
-        const parsed = studio.parseSvgToLayers(await res.text());
+        const parsed = shapes.parseSvgToLayers(await res.text());
         if (parsed.length){
           layers = parsed;
           usedSvg = true;
@@ -5384,15 +5309,15 @@ async function exportProductionTechPack(){
     const entry = loadedLogoTex.get(p.src) || await loadLogoTex(p.src).catch(() => null);
     const preview = getRecoloredLogoUrl(s) || p.src;
     const isPuff = p.embroideryStyle !== 'flat';
-    const wMm = s === $('exPatchSlot')?.value ? Math.max(35, Math.min(120, +$('exPatchMm')?.value || defaultPatchMm(s))) : defaultPatchMm(s);
+    const wMm = p.design ? Math.round(p.design.widthMm) : s === $('exPatchSlot')?.value ? Math.max(35, Math.min(120, +$('exPatchMm')?.value || defaultPatchMm(s))) : defaultPatchMm(s);
     const rc = recolor[s];
     const pal = (entry?.palette || []).map(c => {
       const hex = rc?.mode === 'solid' ? rc.color : (rc?.mode === 'swap' && rc.swaps?.[c.hex] ? rc.swaps[c.hex] : c.hex);
       const ti = stitch.matchThreadInfo ? stitch.matchThreadInfo(hex) : {brand:'Thread', code:'', name:hex};
       return `<li><span class="sw" style="background:${esc(hex)}"></span><b>${esc(ti.brand)} ${esc(ti.code)}</b> ${esc(ti.name)} <code>${esc(hex.toUpperCase())}</code></li>`;
     }).join('') || '<li>Original artwork thread palette</li>';
-    const stitches = p.inkstitchStats?.stitches || entry?.stitches || 12400;
-    patchCards.push(`<div class="pcard"><div class="pthumb"><img src="${esc(preview)}" alt="${esc(SLOT_TEXT[s].name)}"></div><div class="pinfo"><div class="ptop"><b>${esc(SLOT_TEXT[s].name)}</b><span class="tag">${isPuff ? '3D PUFF FOAM (3MM)' : 'FLAT SATIN'}</span>${p.inkstitchVerified ? '<span class="tag ink">INK/STITCH VERIFIED</span>' : ''}</div><p class="pname">${esc(describe(p) || p.label || 'Custom Patch')}</p><p class="pspec">Width: <b>${wMm} mm</b> · Scale: <b>${fmtPct(scale[s])}</b> · Offset: <b>X ${fmtOff(pos[s].x)} / Y ${fmtOff(pos[s].y)}</b> · Est. Stitches: <b>~${Number(stitches).toLocaleString()}</b></p><ul class="tlist">${pal}</ul></div></div>`);
+    const stitches = p.design?.stitches || entry?.stitches || 12400;
+    patchCards.push(`<div class="pcard"><div class="pthumb"><img src="${esc(preview)}" alt="${esc(SLOT_TEXT[s].name)}"></div><div class="pinfo"><div class="ptop"><b>${esc(SLOT_TEXT[s].name)}</b><span class="tag">${isPuff ? '3D PUFF FOAM (3MM)' : 'FLAT SATIN'}</span></div><p class="pname">${esc(describe(p) || p.label || 'Custom Patch')}</p><p class="pspec">Width: <b>${wMm} mm</b> · Scale: <b>${fmtPct(scale[s])}</b> · Offset: <b>X ${fmtOff(pos[s].x)} / Y ${fmtOff(pos[s].y)}</b> · Est. Stitches: <b>~${Number(stitches).toLocaleString()}</b></p><ul class="tlist">${pal}</ul></div></div>`);
   }
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(capTitle)} — Cap Studio Production Tech-Pack</title><style>body{font:14px/1.45 "Inter",system-ui,sans-serif;color:#111315;background:#F4F6F9;margin:0;padding:28px}.sheet{max-width:860px;margin:0 auto;background:#fff;border:2px solid #111315;padding:28px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FF5500;padding-bottom:14px;margin-bottom:20px}h1{margin:0;font-size:24px;letter-spacing:-.02em}header small{font:700 11px/1 ui-monospace,monospace;color:#64748B;text-transform:uppercase}.grid{display:grid;grid-template-columns:280px 1fr;gap:20px;margin-bottom:22px}.hero{border:1px solid #CBD5E1;background:#F4F6F9;border-radius:6px;overflow:hidden;display:grid;place-items:center;padding:8px}.hero img{max-width:100%;height:auto;display:block}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #E2E8F0}th{font:700 11px/1 ui-monospace,monospace;text-transform:uppercase;color:#475569}.sw{display:inline-block;width:13px;height:13px;border-radius:2px;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;margin-right:6px}h2{font:800 13px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;color:#111315}.pcard{display:grid;grid-template-columns:120px 1fr;gap:14px;border:1.5px solid #111315;padding:12px;margin-bottom:12px;background:#F8FAFC}.pthumb{background:#E2E8F0;display:grid;place-items:center;padding:8px}.pthumb img{max-width:100%;max-height:104px;object-fit:contain}.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tag{font:700 10px/1 ui-monospace,monospace;padding:3px 6px;background:#FF5500;color:#fff}.tag.ink{background:#0E7490}.pname{margin:6px 0 4px;font-weight:600}.pspec{margin:0 0 8px;font-size:12px;color:#475569}.tlist{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}code{font-family:ui-monospace,monospace;font-size:11.5px;color:#334155}footer{margin-top:18px;padding-top:10px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;font:600 11px/1 ui-monospace,monospace;color:#64748B}@media print{body{background:#fff;padding:0}.sheet{border:0;padding:0}}</style></head><body><div class="sheet"><header><div><small>CAP STUDIO // PRODUCTION TECH-PACK</small><h1>${esc(capTitle)}</h1></div><small>${esc(sil)} · ${new Date().toISOString().slice(0, 10)}</small></header><div class="grid"><div class="hero">${snap ? `<img src="${snap}" alt="3D Cap Preview">` : '<span>3D Preview</span>'}</div><div><h2>Cap Fabric &amp; Colourway BOM</h2><table><thead><tr><th>Component</th><th>Fabric / Colour</th><th>Hex</th></tr></thead><tbody>${partRows}</tbody></table></div></div><h2>Embroidery Placement &amp; Thread Spec (${active.length} Slot${active.length > 1 ? 's' : ''})</h2>${patchCards.join('')}<footer><span>Generated by Cap Studio</span><span>Print or Save PDF for Embroidery Shop</span></footer></div></body></html>`;
@@ -5528,11 +5453,13 @@ const ProjectStore = {
 };
 
 let savedProjects = [], activeProjectId = null;
+// A patch as My Projects keeps it: with its design and stitches, so it can be edited and exported again.
+const savedPick = p => ({id:p.id, src:p.src, label:describe(p), embroideryStyle:p.embroideryStyle, textSpec:p.textSpec || null, design:p.design || null, stitchPlan:p.stitchPlan || null});
 function captureProjectSnapshot(){
   return {
     mats: parts.map(p => ({name:p.mat.name, ...look(p.mat)})),
     separate: $('split').checked,
-    picks: Object.fromEntries(SLOTS.map(s => [s, picks[s] ? {id:picks[s].id, src:picks[s].src, label:describe(picks[s])} : null])),
+    picks: Object.fromEntries(SLOTS.map(s => [s, picks[s] ? savedPick(picks[s]) : null])),
     scale: Object.fromEntries(SLOTS.map(s => [s, scale[s]])),
     pos: Object.fromEntries(SLOTS.map(s => [s, {...pos[s]}])),
     recolor: Object.fromEntries(SLOTS.map(s => [s, {mode:recolor[s].mode, color:recolor[s].color, swaps:{...recolor[s].swaps}}])),
@@ -5573,7 +5500,7 @@ function applyProjectSnapshot(st){
     const applyLogos = () => {
       for (const s of SLOTS){
         const p = st.picks[s];
-        const found = p ? (idx?.logos?.get(p.id) || {id:p.id, src:p.src, label:p.label}) : null;
+        const found = p ? {...(idx?.logos?.get(p.id) || p), ...(p.embroideryStyle ? {embroideryStyle:p.embroideryStyle} : {})} : null;
         picks[s] = found;
         scale[s] = st.scale?.[s] ?? 1;
         pos[s] = st.pos?.[s] ? {...st.pos[s]} : {x:0, y:0};

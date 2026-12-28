@@ -31,6 +31,8 @@ jobs:
       # assets/logos/ when that folder exists). The upload below publishes
       # that directory. Checkout does not need a prebuilt dist/.
       - run: node build.mjs
+      # The Embroidery Studio, from the CLI at the pinned commit. Without it nothing is published.
+      - run: bash tools/shared-editor/install.sh
       - uses: actions/configure-pages@v5
         with:
           enablement: true

@@ -1,0 +1,36 @@
+{
+  "name": "Cap Studio",
+  "product": "Embroidery Studio",
+  "url": "https://voidhats.com",
+  "title": "Embroidery Studio — Cap Studio",
+  "description": "Draw, letter and digitize a patch in the browser, see it in real thread and put it on a 3D cap.",
+  "logo": "logo.svg",
+  "api": "https://api.voidhats.com",
+  "upload": false,
+  "download": "here",
+  "place": {
+    "label": "Put on cap",
+    "spots": [
+      {"id": "front", "label": "Front"},
+      {"id": "side", "label": "Side"},
+      {"id": "back", "label": "Back"}
+    ]
+  },
+  "theme": {
+    "--sb-bg-app": "#F4F6F9",
+    "--sb-bg-canvas": "#F4F6F9",
+    "--sb-border": "#D6DCE6",
+    "--sb-accent": "#FF5500",
+    "--sb-accent-hover": "#E04B00",
+    "--sb-handle": "#FF5500",
+    "--sb-hoop-objects-bg": "#D3DAE4",
+    "--sb-hoop-grid": "#C3CBD8"
+  },
+  "notes": {
+    "home": "Saved in this browser. Free to design, edit and download.",
+    "saving": "Machine files are free.",
+    "tour": "Put your design on the 3D cap, or download a machine file.",
+    "tourChip": "Free",
+    "about": "When you download a machine file, the design goes to our Ink/Stitch service, which sews it and sends the file back."
+  }
+}
