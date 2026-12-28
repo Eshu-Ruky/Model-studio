@@ -1,0 +1,24 @@
+# Keeps the Ink/Stitch API on the newest cli-anything-inkstitch. Once a day it looks for a
+# new CLI, makes the sample designs with it, and opens a pull request that moves CLI_REF.
+# Merging that does not deploy the API: run `gcloud run deploy` after it (see
+# services/inkstitch-api/README.md).
+# How it works: https://github.com/Eshu-Ruky/cli-anything-inkstitch/blob/main/docs/auto-update/README.md
+name: Update the embroidery CLI
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * *"  # UTC
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  update:
+    uses: Eshu-Ruky/cli-anything-inkstitch/.github/workflows/update-cli.yml@main
+    with:
+      pin-file: services/inkstitch-api/Dockerfile
+      test-command: bash services/inkstitch-api/smoke/run.sh
+      sample-files: services/inkstitch-api/smoke-out/*.png
