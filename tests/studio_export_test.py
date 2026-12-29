@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -63,6 +64,45 @@ class Engine:
 
 
 @unittest.skipUnless(DEPS_OK, "pyembroidery is not installed")
+class SewTest(unittest.TestCase):
+    def sew(self, engine):
+        with mock.patch.object(studio, "CliRunner", engine):
+            return list(studio.sew_steps(PROJECT))
+
+    def test_the_steps_come_first_then_the_thread(self):
+        *steps, last = self.sew(Engine(30))
+        self.assertEqual([s["stage"] for s in steps], ["shapes", "sewing", "checking"])
+        [block] = last["sewn"]["blocks"]
+        self.assertEqual(block["color"], "#c02020")
+        xs, ys = block["runs"][0][::2], block["runs"][0][1::2]
+        self.assertEqual((max(xs) - min(xs), max(ys) - min(ys)), (300, 200))
+
+    def test_a_failure_says_so_and_shows_no_other_stitches(self):
+        self.assertEqual(self.sew(Engine())[-1], {"error": "Ink/Stitch could not sew this design."})
+        slow = Engine(30)
+        slow.run = mock.Mock(side_effect=subprocess.TimeoutExpired("cli", 120))
+        self.assertIn("too detailed", self.sew(slow)[-1]["error"])
+
+    def test_a_jump_is_not_drawn_as_thread(self):
+        p = pyembroidery.EmbPattern()
+        for color, x in (("#c02020", 0), ("#2020c0", 1000)):
+            p.add_thread(color)
+            if x:
+                p.color_change()
+            for at in (x, x + 300):
+                p.add_stitch_absolute(pyembroidery.JUMP, at, 0)
+                for i in range(4):
+                    p.add_stitch_absolute(pyembroidery.STITCH, at + i * 20, 0)
+        p.end()
+        with tempfile.TemporaryDirectory() as td:
+            pyembroidery.write(p, str(Path(td) / "x.csv"))
+            blocks = studio._threads(Path(td) / "x.csv")
+        self.assertEqual([b["color"] for b in blocks], ["#c02020", "#2020c0"])
+        for b in blocks:
+            self.assertEqual([max(r[::2]) - min(r[::2]) for r in b["runs"]], [60, 60])
+
+
+@unittest.skipUnless(DEPS_OK, "pyembroidery is not installed")
 class SaveTest(unittest.TestCase):
     def save(self, engine, parts=None, fmt="dst"):
         with mock.patch.object(studio, "CliRunner", engine):
@@ -114,6 +154,15 @@ class RouteTest(unittest.TestCase):
         self.assertIn('filename="My-Crest.dst"', res.headers["content-disposition"])
         self.assertEqual(res.headers["x-sewn-by"], "engine")
         self.assertIn("Content-Disposition", res.headers["access-control-expose-headers"])
+
+    def test_sewing_for_the_cap_answers_line_by_line(self):
+        with mock.patch.object(studio, "CliRunner", Engine(30)):
+            res = TestClient(app).post("/api/studio/sew", files={"project": ("p.json", PROJECT)})
+        self.assertEqual(res.status_code, 200, res.text[:200])
+        lines = [json.loads(line) for line in res.text.splitlines()]
+        self.assertEqual(lines[0], {"stage": "shapes"})
+        self.assertIn("sewn", lines[-1])
+        self.assertEqual(TestClient(app).post("/api/studio/sew", files={"project": ("p.json", b"{}")}).status_code, 422)
 
     def test_a_broken_design_is_a_clear_refusal(self):
         res = TestClient(app).post("/api/studio/export", data={"output_format": "dst"}, files={"design": ("d.vp3", b"x")})

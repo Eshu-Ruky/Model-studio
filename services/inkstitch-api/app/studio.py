@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import subprocess
 import tempfile
 import zipfile
 from dataclasses import dataclass
@@ -110,6 +111,56 @@ def save(parts: list[Part], fmt: str, stem: str) -> tuple[bytes, str, str]:
         for i, (part, (data, _)) in enumerate(zip(parts, made), start=1):
             z.writestr(f"{stem}-{i:02d}-{slug(part.name, 'part')}.{fmt}", data)
     return buf.getvalue(), f"{stem}-{fmt}.zip", by
+
+
+def _threads(path: Path) -> list[dict]:
+    """The sewn thread by colour, in 0.1 mm: [{color, runs: [[x, y, x, y, ...]]}]. A run ends where
+    the needle moves without sewing."""
+    pattern = pyembroidery.read(str(path))
+    colors = [t.hex_color() for t in pattern.threadlist]
+    blocks, run, at = [{"color": colors[0] if colors else "#888888", "runs": []}], [], None
+    for x, y, command in pattern.stitches:
+        command &= 0xFF
+        if command == pyembroidery.STITCH:
+            if not run and at:
+                run += at
+            run += [round(x, 1), round(y, 1)]
+            continue
+        if len(run) > 2:
+            blocks[-1]["runs"].append(run)
+        run, at = [], [round(x, 1), round(y, 1)] if command == pyembroidery.JUMP else None
+        if command == pyembroidery.COLOR_CHANGE:
+            blocks.append({"color": colors[len(blocks)] if len(blocks) < len(colors) else "#888888", "runs": []})
+    if len(run) > 2:
+        blocks[-1]["runs"].append(run)
+    return [b for b in blocks if b["runs"]]
+
+
+def sew_steps(project: bytes):
+    """Sew a design with Ink/Stitch to show it, saying what is going on: yields {"stage": ...} and at
+    last {"sewn": {"blocks": [...]}} or {"error": ...}. The elements are the ones a saved file sews."""
+    with tempfile.TemporaryDirectory(prefix="capstudio-sew-") as td:
+        work = Path(td)
+        proj, out = str(work / "p.inkstitch-cli.json"), work / "sewn.csv"
+        design = work / "design.tatami.json"
+        design.write_bytes(project)
+        cli = CliRunner(work)
+        try:
+            yield {"stage": "shapes"}
+            cli.run("document import-design", ["document", "import-design", "--project", proj, "--design", str(design),
+                                               "--svg-out", str(work / "design.svg")])
+            yield {"stage": "sewing"}
+            cli.run("export file", ["export", "file", "--project", proj, "--format", "csv", "--out", str(out)])
+            yield {"stage": "checking"}
+            blocks = _threads(out)
+            if not blocks:
+                raise EngineError("no stitches")
+            yield {"sewn": {"blocks": blocks}}
+        except subprocess.TimeoutExpired:
+            yield {"error": "This design is too detailed: Ink/Stitch took longer than two minutes."}
+        except Exception as exc:  # noqa: BLE001 - the answer has begun, so the failure goes in it
+            print(f"studio sew: {exc}", flush=True)
+            yield {"error": "Ink/Stitch could not sew this design."}
 
 
 def check_project(data: bytes) -> bytes:

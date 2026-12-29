@@ -161,7 +161,7 @@ test('Tier 2 stitch-pbr module is wired in editor.html, landing.html, and copied
   assert.ok(editor.includes("import('./vector/stitch-pbr.mjs')"), 'editor imports stitch-pbr.mjs');
   assert.ok(editor.includes('id="stitchDetailGroup"') && editor.includes('data-stitch-q="512"') && editor.includes('data-stitch-q="768"'), 'editor has Stitch Detail quality toggle');
   assert.ok(editor.includes('recolorStitchBake('), 'editor preserves Quick Recolour on stitch-baked textures');
-  assert.ok(editor.includes('stitchPlan: patchEditorMod.stitchPlanOf(m)'), 'editor bakes the stitches of a design from the Embroidery Studio');
+  assert.ok(editor.includes('stitchPlan:patchEditorMod.stitchPlanOf(sewn)'), 'editor bakes the stitches of a design from the Embroidery Studio');
   assert.ok(landing.includes("import('./vector/stitch-pbr.mjs')") && landing.includes('bakeHeroStitchPbr('), 'landing hero cap wires Tier 2 stitch PBR maps');
   assert.ok(existsSync(new URL('../src/vector/stitch-pbr.mjs', import.meta.url)), 'src/vector/stitch-pbr.mjs exists');
   assert.ok(buildSrc.includes("'./src/vector/'") && buildSrc.includes("'./dist/vector/'"), 'build.mjs copies src/vector/ into dist/vector/');

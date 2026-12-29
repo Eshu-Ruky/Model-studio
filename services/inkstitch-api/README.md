@@ -9,6 +9,7 @@ Dockerized FastAPI wrapper around [`Eshu-Ruky/cli-anything-inkstitch`](https://g
 - `POST /api/render` — Runs `cli-anything-inkstitch` on SVG artwork, raster PNG, or custom lettering (`tools text-to-satin` + `tools shapes-to-satin` + `tools sequence --cap` + `tools puff`), returns a transparent realistic stitched PNG (with 3D puff relief), exact stitch statistics, and base64 production files (`.dst`, `.pes`, `.jef`, `.exp`, `.svg`). With `preview: false` it makes only the machine files asked for: pictures go through the CLI's own tracer (at most 6 colours), a very detailed logo keeps its fills instead of satin, and a file of the wrong size is refused.
 - `POST /api/redraw` — An AI model draws a picture again as clean shapes, then the CLI checks that it is still the same picture (`artwork redraw`). Send the `svg` it returns to `/api/render` with `redrawn: true`. Off until `VECTORIZER_URL` is set (see below); refused pictures answer 422, and the caller sews the picture itself instead.
 - `POST /api/studio/export` — The machine file of a design saved in the Embroidery Studio, sewn by Ink/Stitch.
+- `POST /api/studio/sew` — The same design sewn to show on the cap: one JSON object per line, `{"stage": "shapes" | "sewing" | "checking"}` as it goes on, then `{"sewn": {"blocks": [{"color", "runs"}]}}` (0.1 mm) or `{"error"}`.
 
 ## Local Docker Test
 

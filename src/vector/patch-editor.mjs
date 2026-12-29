@@ -20,9 +20,10 @@ export function createPatchEditor(box, {src = './embroidery/', onPlace, win = wi
     if (m.editor === 'ready') ready.ok();
     else if (m.editor === 'place') onPlace(m);
     else if (waiting.has(m.ref)) {
-      const {ok, no} = waiting.get(m.ref);
+      const {ok, no, onStage} = waiting.get(m.ref);
+      if (m.editor === 'sewing') { onStage?.(m.stage); return; }
       waiting.delete(m.ref);
-      if (m.editor === 'open-failed' || m.editor === 'save-failed') no(new Error(m.message));
+      if (/-failed$/.test(m.editor)) no(new Error(m.message));
       else ok(m);
     }
   });
@@ -42,17 +43,19 @@ export function createPatchEditor(box, {src = './embroidery/', onPlace, win = wi
     return ready.promise;
   }
 
-  async function ask(message) {
+  async function ask(message, onStage) {
     await load();
     const ref = `cap-${++count}`;
     return new Promise((ok, no) => {
-      waiting.set(ref, {ok, no});
+      waiting.set(ref, {ok, no, onStage});
       frame.contentWindow.postMessage({...message, ref}, win.location.origin);
     });
   }
 
   return {
     load,
+    /** A placed design sewn by Ink/Stitch: its picture, size and stitches. onStage hears what it is doing. */
+    sew: (project, onStage) => ask({editor: 'sew', project}, onStage),
     open: request => ask({...request, editor: 'open'}),
     /** {file, fileName}: the machine file of a placed design, made by Ink/Stitch. */
     save: (project, format, name) => ask({editor: 'save', project, format: format.toUpperCase(), name}),
@@ -70,9 +73,38 @@ export function letteringRequest(spec, widthMm) {
   };
 }
 
-/** A placed design's stitches as the stitch textures take them. */
+/** Steps of sewing a design, in order: what to say, and how far the bar is when the step begins. */
+export const SEW_STEPS = {
+  sending: {text: 'Sending your design to Ink/Stitch', from: 0},
+  shapes: {text: 'Ink/Stitch is reading the shapes', from: 0.1},
+  sewing: {text: 'Ink/Stitch is making the stitches', from: 0.45},
+  checking: {text: 'Putting the stitches on the cap', from: 0.92},
+};
+
+/**
+ * How full the bar is (0 to 1) after `seconds` in a step. A step's own end is only known when the
+ * next one begins, so the bar slows down inside a step and never reaches the next by itself.
+ */
+export function sewProgress(step, seconds) {
+  const at = Object.values(SEW_STEPS), i = at.indexOf(SEW_STEPS[step]);
+  const from = at[i].from, to = at[i + 1]?.from ?? 1;
+  return from + (to - from) * 0.95 * (1 - Math.exp(-seconds / 8));
+}
+
+/**
+ * Which shapes of a logo's SVG belong to the logo. The files made from pictures still hold the card
+ * the logo was printed on and its small trademark sign, which the cap hides.
+ * shapes: [{full, drawn, hidden}]: does it fill the whole picture, how many points does it cover, and how
+ * many of those does the cap hide.
+ */
+export const logoShapes = (shapes, cornersHidden) =>
+  shapes.map(s => s.drawn > 0 && s.hidden / s.drawn <= 0.5 && !(s.full && cornersHidden));
+
+/** A placed design's stitches as the stitch textures take them, in mm from the picture's top left. */
 export function stitchPlanOf(placed) {
   return {
+    widthMm: placed.widthMm,
+    heightMm: placed.heightMm,
     blocks: placed.stitches.map(b => ({color: b.color, sheen: b.finish, runs: b.runs, stitchCount: b.runs.reduce((n, r) => n + r.length - 1, 0)})),
     totalStitches: placed.stitchCount,
   };

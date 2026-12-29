@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {draftToProject, editorFont, nestRings} from '../src/vector/draft.mjs';
-import {createPatchEditor, letteringRequest, recolorProject, sewsPuff, stitchPlanOf} from '../src/vector/patch-editor.mjs';
+import {createPatchEditor, letteringRequest, logoShapes, recolorProject, SEW_STEPS, sewProgress, sewsPuff, stitchPlanOf} from '../src/vector/patch-editor.mjs';
 import {bakeStitchPBRForPatch} from '../src/vector/stitch-pbr.mjs';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -83,6 +83,70 @@ test('a placed design gives the cap its real stitches', () => {
   const bake = bakeStitchPBRForPatch({rgba, w, h, stitchPlan: plan, maxRes: 256});
   assert.ok(bake.mask.some(v => v > 0), 'thread is drawn');
   assert.ok(sewsPuff({objects: [{params: {puff: true}}]}) && !sewsPuff({objects: [{params: {}}]}));
+});
+
+test('sewn stitches land on the picture where they were sewn, cropped or not', () => {
+  // A 20 x 10 mm picture of 200 x 100 px, with one satin bar at 12 to 16 mm across, 2 to 8 mm down.
+  const w = 200, h = 100, rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  const bar = Array.from({length: 31}, (_, i) => [i % 2 ? 16 : 12, 2 + i * 0.2]);
+  const stitchPlan = stitchPlanOf({widthMm: 20, heightMm: 10, stitches: [{color: '#C81D25', runs: [bar]}], stitchCount: 30});
+  for (const cropBox of [null, {x0: 100, y0: 0, x1: 200, y1: 100}]) {
+    const {maskAlpha: mask, width, height} = bakeStitchPBRForPatch({rgba, w, h, cropBox, stitchPlan, maxRes: 400});
+    let x0 = width, x1 = -1, y0 = height, y1 = -1;
+    for (let i = 0; i < mask.length; i++) if (mask[i] > 0) {
+      const x = i % width, y = (i / width) | 0;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const box = cropBox || {x0: 0, x1: w}, mm = (box.x1 - box.x0) / 10 / width, left = box.x0 / 10;
+    const got = [left + x0 * mm, left + x1 * mm, y0 * 10 / height, y1 * 10 / height];
+    [12, 16, 2, 8].forEach((v, i) => assert.ok(Math.abs(got[i] - v) < 0.6, `${got} with ${JSON.stringify(cropBox)}`));
+  }
+});
+
+test('later stitches of a colour lie over earlier ones, however many there are', () => {
+  // One column sewn up and over itself: 1,500 stitches across, then one lengthwise, which must stay on top.
+  const w = 200, h = 200, rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  const across = Array.from({length: 1501}, (_, i) => [i % 2 ? 15 : 5, 5 + i / 150]);
+  const bake = runs => bakeStitchPBRForPatch({rgba, w, h, maxRes: 256, stitchPlan: stitchPlanOf({widthMm: 20, heightMm: 20, stitches: [{color: '#C81D25', runs}], stitchCount: 1501})});
+  const lengthwise = [[10, 4], [10, 16]];
+  const at = b => { const i = (Math.round(b.height * 0.5) * b.width + Math.round(b.width * 0.5)) * 4; return [...b.normalFlat.slice(i, i + 3)]; };
+  const only = at(bake([lengthwise])), over = at(bake([across, lengthwise])), under = at(bake([lengthwise, across]));
+  const off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  assert.ok(off(only, over) < off(only, under), `${only} / ${over} / ${under}`);
+});
+
+test('the bar only moves forward, and says every step', () => {
+  let last = -1;
+  for (const step of Object.keys(SEW_STEPS)) for (const s of [0, 1, 10, 200]) {
+    const now = sewProgress(step, s);
+    assert.ok(now > last && now < 1, `${step} ${s}: ${now}`);
+    last = now;
+  }
+});
+
+test('a logo opens without the card and trademark sign the cap hides', () => {
+  const card = {full: true, drawn: 1000, hidden: 300}, art = {full: false, drawn: 500, hidden: 0}, tm = {full: false, drawn: 20, hidden: 20};
+  assert.deepEqual(logoShapes([card, art, tm], true), [false, true, false]);
+  assert.deepEqual(logoShapes([card], false), [true], 'a full square logo stays');
+});
+
+test('sewing tells the page each step, then the stitches or why not', async () => {
+  const heard = [], sent = [], steps = [];
+  const frame = {contentWindow: {postMessage: m => sent.push(m)}, remove() {}};
+  const win = {location: {origin: 'https://voidhats.com'}, document: {createElement: () => frame}, addEventListener: (_, f) => heard.push(f), setTimeout: () => 0};
+  const say = data => heard.forEach(f => f({data, origin: win.location.origin, source: frame.contentWindow}));
+  const ed = createPatchEditor({append() {}}, {onPlace() {}, win});
+  const tick = () => new Promise(r => setImmediate(r));
+  let job = ed.sew({objects: []}, s => steps.push(s));
+  say({editor: 'ready'}); await tick();
+  say({editor: 'sewing', ref: sent[0].ref, stage: 'shapes'});
+  say({editor: 'sewing', ref: sent[0].ref, stage: 'sewing'});
+  say({editor: 'sewn', ref: sent[0].ref, stitchCount: 9});
+  assert.equal((await job).stitchCount, 9);
+  assert.deepEqual(steps, ['shapes', 'sewing']);
+  job = ed.sew({objects: []}); await tick();
+  say({editor: 'sew-failed', ref: sent[1].ref, message: 'too detailed'});
+  await assert.rejects(job, /too detailed/);
 });
 
 test('the page and the editor talk only to each other', async () => {
