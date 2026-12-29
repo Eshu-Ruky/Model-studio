@@ -9,7 +9,7 @@ FROM python:3.12-slim-bookworm
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG INKSTITCH_VERSION=3.3.0
-ARG CLI_REF=7785da8cb4d88eefe5df1125fb5dc8319d037eba
+ARG CLI_REF=dfb9e706ac6591a20eaf35ceb7a1399194345fae
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
