@@ -1,6 +1,7 @@
 """Cap Studio Hosted Ink/Stitch CLI FastAPI Service."""
 from __future__ import annotations
 
+import json
 import os
 from typing import Literal
 
@@ -8,12 +9,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
-from starlette.responses import Response
+from starlette.responses import Response, StreamingResponse
 
 from .engine import EngineError, RenderRequestSpec, doctor_status, render_patch
 from .fonts import FONTS
 from .redraw import RedrawError, redraw, service_url
-from .studio import MAX_PARTS, Part, StudioError, check_project, save, slug
+from .studio import MAX_PARTS, Part, StudioError, check_project, save, sew_steps, slug
 from .vectorizer import VectorizerError, vectorize_data_url, vtracer_available
 
 app = FastAPI(title="Cap Studio Ink/Stitch CLI API", version="1.1.0")
@@ -173,3 +174,15 @@ async def api_studio_export(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(data, media_type="application/octet-stream",
                     headers={"Content-Disposition": f'attachment; filename="{file_name}"', "X-Sewn-By": by})
+
+
+@app.post("/api/studio/sew")
+async def api_studio_sew(project: UploadFile = File(...)):
+    """A design from the embroidery editor sewn by Ink/Stitch, to show on the cap: one JSON object
+    per line as it goes on (app/studio.py sew_steps), so the page can show how far it is."""
+    try:
+        design = check_project(await _bytes(project))
+    except StudioError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return StreamingResponse((json.dumps(step) + "\n" for step in sew_steps(design)), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

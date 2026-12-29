@@ -819,6 +819,18 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
 #vectorOverlay iframe{flex:1;width:100%;min-height:0;border:0;background:var(--surface)}
 .vec-busy{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:rgba(244,246,249,.86);font:600 14px/1 var(--font-ui);color:var(--ink)}
 .vec-busy[hidden]{display:none}
+/* Ink/Stitch at work: over the cap, and in the patch's card */
+.sew-bar{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:6;width:min(380px,calc(100% - 32px));box-sizing:border-box;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-top:2.5px solid var(--acc);border-radius:var(--r-sm);box-shadow:0 6px 20px rgba(17,19,21,.14);font:600 13px/1.35 var(--font-ui);color:var(--ink)}
+.sew-bar[hidden]{display:none}
+.slot>p.sub,.slot>.send-emb-btn{grid-column:1/-1}
+.sew-bar p{display:flex;justify-content:space-between;gap:12px;margin:0}
+.sew-bar p span+span{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sew-bar p+progress{margin-top:9px}
+.sew-bar progress{display:block;width:100%;height:8px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.sew-bar progress::-webkit-progress-bar{background:var(--surface-2)}
+.sew-bar progress::-webkit-progress-value{background:var(--acc)}
+.sew-bar progress::-moz-progress-bar{background:var(--acc)}
+.sew-bar button{margin-top:9px;min-height:32px}
 .vec-slots{display:flex;position:relative;z-index:2;align-items:center;gap:6px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);font:600 12px/1 var(--font-ui);color:var(--mute)}
 .vec-slots[hidden]{display:none}
 .vec-slots button{min-height:32px;padding:0 12px;font-size:12px}
@@ -839,7 +851,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
 }
 .name-preview-box span{line-height:1.05;white-space:nowrap;text-align:center;user-select:none}
 .name-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.name-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.name-actions{display:grid;gap:6px;margin-top:2px}
 .name-actions button{min-height:32px;height:32px;font-size:11px;padding:0 8px}
 .name-font-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 10px/1.2 var(--font-mono);color:var(--mute)}
 .name-pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:3px;font:700 9.5px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
@@ -1003,6 +1015,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
       <span id="dialDeg">360° ROTATION · 000°</span>
     </div>
 
+    <div class="sew-bar" id="sewBar" hidden></div>
     <div class="stage-pill" id="pillPreview">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>
       <span>3D Preview</span>
@@ -1368,7 +1381,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M7 5h10"/><path d="M7 19h10"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>
                 <span>Quick Thread Spools</span>
               </span>
-              <span class="tb-spec" id="tbStitchSpec">3D Satin · ~14,200 stitches</span>
+              <span class="tb-spec" id="tbStitchSpec"></span>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <div class="rc-swatches" id="tbRegions" style="margin:0"></div>
@@ -1508,7 +1521,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
       <div class="insp-pane" data-insp="logos">
         <section id="logoSec">
           <h2>Active Patches &amp; Quick Recolour</h2>
-          <p class="sub" id="logoHint">Pick a patch on the left, quick-recolour threads &amp; choose Flat or 3D Puff here, then send to Embroidery Studio.</p>
+          <p class="sub" id="logoHint">Pick a patch on the left. It opens in the Embroidery Studio; when you put it on the cap, Ink/Stitch sews it.</p>
           <button class="vh" id="openPatchStudioBtn" type="button">Open Patch Studio</button>
           <div class="cap-cta" id="capCta" hidden>
             <button class="pri" id="tryFittedBtn">Load 59FIFTY</button>
@@ -1540,8 +1553,8 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                   <option value="back">Back Panel</option>
                 </select>
                 <select id="nameStyle" aria-label="Name stitch relief">
-                  <option value="puff" selected>3D Puff Foam</option>
-                  <option value="flat">Flat Satin</option>
+                  <option value="flat" selected>Flat Satin</option>
+                  <option value="puff">3D Puff Foam</option>
                 </select>
               </div>
               <select id="nameFont" aria-label="Embroidery font family"></select>
@@ -1555,8 +1568,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <span class="ol-pick" id="nameOutlinePick" hidden><input type="text" id="nameOutlineHex" maxlength="7" value="#FF5500" aria-label="Border thread hex"><input type="color" id="nameOutlineColor" value="#ff5500" aria-label="Border thread colour"></span>
               </div>
               <div class="name-actions">
-                <button type="button" class="pri" id="btnApplyName">Apply to Cap</button>
-                <button type="button" id="btnEditNameEmb">Edit in Studio →</button>
+                <button type="button" class="pri" id="btnApplyName">Embroider this name →</button>
               </div>
             </div>
           </div>
@@ -2559,7 +2571,7 @@ function restoreState(s){
       picks[k] = s.picks[k]; scale[k] = s.scale[k]; pos[k] = {...s.pos[k]};
       recolor[k] = {mode:s.recolor[k].mode, color:s.recolor[k].color, swaps:{...s.recolor[k].swaps}};
     }
-    renderSlots(); drawDecals(); renderPicked();
+    renderSlots(); drawDecals(); renderPicked(); showSewing();
   }
   refreshUI(); requestRender();
 }
@@ -2700,7 +2712,7 @@ function syncInspectorHeader(){
   if (activeTab === 'logos'){
     const cur = picks[lb.slot] || picks.front || picks.side || picks.back;
     tEl.textContent = cur ? `${SLOT_TEXT[lb.slot]?.name || 'Patch'} · Quick Recolour` : 'Active Patches';
-    sEl.textContent = cur ? (cur.embroideryStyle === 'flat' ? 'Flat' : '3D Puff') : 'Select a patch';
+    sEl.textContent = cur ? lookName(cur) : 'Select a patch';
   } else if (activeTab === 'export'){
     tEl.textContent = 'Export Ready';
     sEl.textContent = 'Lossless';
@@ -2736,23 +2748,70 @@ async function getPatchEditor(){
   patchEditor ||= patchEditorMod.createPatchEditor($('vectorOverlay'), {onPlace: placeFromEditor});
   return patchEditor;
 }
+// What the person picked, for a design made from it: the cap shows it until the stitches are ready.
+const artOfDesign = new Map(); // the design's id in the editor -> {src, label}
+const isStitched = pick => !!pick?.stitchPlan;
+const lookName = pick => !isStitched(pick) ? 'Artwork' : pick.embroideryStyle === 'flat' ? 'Flat' : '3D Puff';
 function placeFromEditor(m){
   if (!cap){ toast('Load a cap first to apply the patch'); return; }
   const s = SLOTS.includes(m.place) ? m.place : 'front';
+  const art = artOfDesign.get(m.project.id);
   setPick(s, {
     id: -1,
-    src: m.picture,
-    label: m.name || 'Embroidered Patch',
-    embroideryStyle: m.look === 'flat' ? 'flat' : 'puff',
-    stitchPlan: patchEditorMod.stitchPlanOf(m),
+    src: art?.src || m.picture,
+    art: !!art,
+    label: art?.label || m.name || 'Embroidered Patch',
+    embroideryStyle: m.look,
     design: {project: m.project, widthMm: m.widthMm, heightMm: m.heightMm, stitches: m.stitchCount, puff: patchEditorMod.sewsPuff(m.project)},
   });
   lb.slot = s;
   closeVector();
   setTab('logos');
   if (s === 'back') faceBack(); else faceSlot(s);
-  toast(`Applied ${m.look === 'flat' ? 'Flat' : '3D Puff'} patch to ${s} slot`);
+  sewSlot(s);
 }
+// ---- Ink/Stitch sews a placed design; its stitches are what the cap then shows ----
+const sewJobs = new Map(); // design -> {step, since, begun, failed}
+async function sewSlot(slot){
+  const design = picks[slot]?.design;
+  if (!design || (sewJobs.has(design) && !sewJobs.get(design).failed)) return;
+  const now = performance.now(), job = {step:'sending', since:now, begun:now, failed:''};
+  sewJobs.set(design, job);
+  renderSlots(); showSewing();
+  try {
+    const sewn = await (await getPatchEditor()).sew(design.project, step => { job.step = step; job.since = performance.now(); });
+    const at = SLOTS.find(s => picks[s]?.design === design); // it may have been taken off meanwhile
+    if (at){
+      const own = {...design, widthMm:sewn.widthMm, heightMm:sewn.heightMm, stitches:sewn.stitchCount};
+      // Not a step of its own to undo: it finishes the one that put the design here.
+      picks[at] = {...picks[at], src:sewn.picture, art:false, design:own, stitchPlan:patchEditorMod.stitchPlanOf(sewn)};
+      recolor[at] = defaultRecolor();
+      await drawSlot(at);
+      renderPicked();
+      toast(`Stitched by Ink/Stitch: ${Number(sewn.stitchCount).toLocaleString()} stitches`);
+    }
+    sewJobs.delete(design);
+  } catch (e){ job.failed = e.message || String(e); }
+  renderSlots(); showSewing();
+}
+let sewTimer = 0;
+function showSewing(){
+  clearTimeout(sewTimer);
+  const slot = SLOTS.find(s => sewJobs.has(picks[s]?.design)), job = slot && sewJobs.get(picks[slot].design), bar = $('sewBar');
+  bar.hidden = !job;
+  if (!job){ bar.innerHTML = ''; return; }
+  if (job.failed){
+    bar.innerHTML = `<p role="alert"><span>${esc(job.failed)} The cap shows your artwork.</span></p><button type="button" data-sew="${slot}">Try again</button>`;
+    return;
+  }
+  if (!bar.querySelector('progress')) bar.innerHTML = '<p><span role="status"></span><span></span></p><progress max="1" aria-label="Stitching your design"></progress>';
+  const {SEW_STEPS, sewProgress} = patchEditorMod, now = performance.now(), [what, time] = bar.querySelectorAll('span');
+  if (what.textContent !== SEW_STEPS[job.step].text) what.textContent = SEW_STEPS[job.step].text;
+  time.textContent = `${Math.round((now - job.begun) / 1000)} s`;
+  bar.querySelector('progress').value = sewProgress(job.step, (now - job.since) / 1000);
+  sewTimer = setTimeout(showSewing, 250);
+}
+$('sewBar').addEventListener('click', e => { const b = e.target.closest('[data-sew]'); if (b) sewSlot(b.dataset.sew); });
 function closeVector(){
   const el = $('vectorOverlay');
   if (!el || el.hidden) return;
@@ -2772,7 +2831,8 @@ async function placedProject(slot){
 async function editorRequest(slot, textSpec){
   const pick = picks[slot], widthMm = defaultPatchMm(slot);
   const text = textSpec || (isRecolored(recolor[slot]) ? null : pick?.textSpec);
-  const look = (textSpec || pick)?.embroideryStyle === 'flat' ? 'flat' : 'puff';
+  // Puff only where the person chose it: a picture starts flat.
+  const look = (textSpec || pick?.textSpec || pick?.design) && (textSpec || pick).embroideryStyle === 'puff' ? 'puff' : 'flat';
   const req = {place: slot, look, widthMm};
   if (text) return {...req, id: editorIdFor(slot + JSON.stringify(text)), name: text.text, text: patchEditorMod.letteringRequest(text, widthMm)};
   if (!pick) return null;
@@ -2786,11 +2846,42 @@ async function editorRequest(slot, textSpec){
   req.id = editorIdFor(slot + url);
   if (pick.svg && !changed){
     const res = await fetch(pick.svg).catch(() => null);
-    if (res?.ok) return {...req, svg: await res.text()};
+    if (res?.ok) return {...req, svg: logoOnly(await res.text(), await loadLogoTex(pick.src))};
   }
   const res = await fetch(url);
   if (!res.ok) throw new Error('the logo picture did not load');
   return {...req, picture: await asDataUrl(await res.blob())};
+}
+// A logo's SVG without what the cap hides of its picture: the card behind it and the small trademark sign.
+function logoOnly(text, entry){
+  if (!entry.alpha) return text;
+  const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+  const [vx, vy, vw, vh] = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  const paths = [...svg.querySelectorAll('path')];
+  if (!(vw > 0 && vh > 0) || !paths.length || svg.querySelector('[transform]')) return text;
+  const k = 400 / Math.max(vw, vh), w = Math.ceil(vw * k), h = Math.ceil(vh * k);
+  const hidden = i => {
+    const x = Math.min(entry.w - 1, Math.floor((i % w + 0.5) / w * entry.w)), y = Math.min(entry.h - 1, Math.floor((Math.floor(i / w) + 0.5) / h * entry.h));
+    return entry.alpha[y * entry.w + x] < 64;
+  };
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', {willReadFrequently:true});
+  const seen = paths.map(p => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.setTransform(k, 0, 0, k, -vx * k, -vy * k);
+    g.fill(new Path2D(p.getAttribute('d')), p.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero');
+    const px = g.getImageData(0, 0, w, h).data;
+    let drawn = 0, gone = 0, x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let i = 0; i < w * h; i++) if (px[i * 4 + 3] > 127){
+      drawn++; if (hidden(i)) gone++;
+      const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return {drawn, hidden:gone, full:x1 - x0 > w * 0.92 && y1 - y0 > h * 0.92};
+  });
+  const keep = patchEditorMod.logoShapes(seen, [0, w - 1, (h - 1) * w, h * w - 1].every(hidden));
+  if (!keep.some(Boolean)) return text;
+  paths.forEach((p, i) => { if (!keep[i]) p.remove(); });
+  return new XMLSerializer().serializeToString(svg);
 }
 // The one drawing the first Embroidery Studio kept: into the shared editor, once. The old copy stays.
 const OLD_DRAFT = 'capStudio.vector.autosave.v1', OLD_DRAFT_MOVED = 'capStudio.vector.moved.v1';
@@ -2838,7 +2929,10 @@ async function openVector(slot = null, textSpec = null){
   if (moved) toast('Your earlier patch is in the Embroidery Studio as "My earlier patch"');
   try {
     const req = await editorRequest(target, textSpec);
-    if (req && ask === vectorAsk) await ed.open(req);
+    if (req && ask === vectorAsk){
+      const pick = picks[target], {id} = await ed.open(req);
+      if (pick && !textSpec && (!pick.design || pick.art)) artOfDesign.set(id, {src: req.project ? pick.src : getRecoloredLogoUrl(target), label: describe(pick)});
+    }
   } catch (e){ toast('Could not open this patch: ' + e.message); }
   if (ask === vectorAsk) $('vecBusy').hidden = true;
 }
@@ -3732,6 +3826,39 @@ function buildEmbroideryNormal(rgba, alpha, w, h){
   const stitches = Math.round((7800 + cov * 16500) / 50) * 50;
   return {normal: normalPuff, normalFlat, normalPuff, puffShadow, puffDome, puffBevel: puffDome, threadRough, threadAO, threadAniso, stitches};
 }
+// Embroidery lies over the cap's seams and their thread, which stand up under it. Light on the patch goes by the
+// cap's round shape around each point, not by every ridge below, or the ridges show as grey stripes in the thread.
+function smoothDecalNormals(geos, r){
+  const cells = new Map(), at = v => Math.floor(v / r), key = (x, y, z) => ((x & 1023) << 20) | ((y & 1023) << 10) | (z & 1023);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const g of geos){
+    const P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i + 2 < P.count; i += 3){ // decal geometry has no index: three points a triangle
+      a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2);
+      const area = n.crossVectors(b.clone().sub(a), c.clone().sub(a)).length();
+      const k = key(at((a.x + b.x + c.x) / 3), at((a.y + b.y + c.y) / 3), at((a.z + b.z + c.z) / 3));
+      const cell = cells.get(k) || cells.set(k, [0, 0, 0]).get(k);
+      for (let j = i; j < i + 3; j++){ cell[0] += N.getX(j) * area; cell[1] += N.getY(j) * area; cell[2] += N.getZ(j) * area; }
+    }
+  }
+  return geos.map(g => {
+    const P = g.attributes.position, out = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++){
+      const x = P.getX(i) / r, y = P.getY(i) / r, z = P.getZ(i) / r, cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z);
+      let nx = 0, ny = 0, nz = 0;
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++){
+        const cell = cells.get(key(cx + dx, cy + dy, cz + dz)); if (!cell) continue;
+        const d2 = (cx + dx + 0.5 - x) ** 2 + (cy + dy + 0.5 - y) ** 2 + (cz + dz + 0.5 - z) ** 2;
+        const w = Math.max(0, 1 - d2 / 4) ** 2;
+        nx += cell[0] * w; ny += cell[1] * w; nz += cell[2] * w;
+      }
+      const l = Math.hypot(nx, ny, nz);
+      if (l > 0){ out[i * 3] = nx / l; out[i * 3 + 1] = ny / l; out[i * 3 + 2] = nz / l; }
+      else { out[i * 3] = g.attributes.normal.getX(i); out[i * 3 + 1] = g.attributes.normal.getY(i); out[i * 3 + 2] = g.attributes.normal.getZ(i); }
+    }
+    return new THREE.BufferAttribute(out, 3);
+  });
+}
 function liftDecalGeo(baseGeo, lift, shiftY = 0){
   // Never call baseGeo.clone() on a DecalGeometry: BufferGeometry.clone() invokes new DecalGeometry() with undefined args.
   const g = new THREE.BufferGeometry().copy(baseGeo);
@@ -3744,15 +3871,17 @@ function liftDecalGeo(baseGeo, lift, shiftY = 0){
       P.setXYZ(i, P.getX(i) + nx * inv * lift, P.getY(i) + ny * inv * lift + shiftY, P.getZ(i) + nz * inv * lift);
     }
     P.needsUpdate = true;
+    if (baseGeo.userData.smooth) g.setAttribute('normal', baseGeo.userData.smooth);
     g.computeBoundingBox();
     g.computeBoundingSphere();
   }
   return g;
 }
-function loadLogoTex(src){
+// `sewn`: the picture is a design's own thread, so nothing in it is a card or a trademark sign to hide.
+function loadLogoTex(src, sewn = false){
   if (!logoTex.has(src)) logoTex.set(src, new Promise((ok, no) => new THREE.TextureLoader().load(src, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const cut = cutoutTex(t.image), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
+    const cut = cutoutTex(t.image, sewn), w = t.image.naturalWidth || t.image.width, h = t.image.naturalHeight || t.image.height, b = cut.box || {x0:0, y0:0, x1:w, y1:h};
     const emb = buildEmbroideryNormal(cut.rgba, cut.alpha, w, h);
     for (const x of [t, cut.mask, emb.normalFlat, emb.normalPuff, emb.puffShadow, emb.puffDome, emb.threadRough, emb.threadAO, emb.threadAniso]) if (x){ x.repeat.set((b.x1 - b.x0) / w, (b.y1 - b.y0) / h); x.offset.set(b.x0 / w, (h - b.y1) / h); } // show only the logo, not its empty margin
     const palette = cut.rgba ? extractPalette(cut.rgba, cut.alpha) : [];
@@ -3762,13 +3891,13 @@ function loadLogoTex(src){
   return logoTex.get(src);
 }
 // the card behind a logo as an alpha map at the image's own size (the logo's pixels are only read, never re-encoded)
-function cutoutTex(im){
+function cutoutTex(im, sewn){
   const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0);
   let d, a; try { d = g.getImageData(0, 0, w, h).data; } catch { return {mask:null, box:null, alpha:null, rgba:null}; }
   const rgba = new Uint8ClampedArray(d);
-  a = backgroundMask(d, w, h) || strayMask(d, w, h);
-  a = trademarkMask(d, w, h, a) || a;
+  a = sewn ? null : backgroundMask(d, w, h) || strayMask(d, w, h);
+  if (!sewn) a = trademarkMask(d, w, h, a) || a;
   if (!a) return {mask:null, box:contentBox(d, w, h, 4, 3), alpha:null, rgba};
   const px = new Uint8Array(w * h * 4); // alphaMap reads green; rows bottom-up to match the image texture's flipY
   for (let y = 0; y < h; y++){ const s = (h - 1 - y) * w; for (let x = 0; x < w; x++) px.fill(a[y * w + x], (s + x) * 4, (s + x) * 4 + 4); }
@@ -3831,7 +3960,8 @@ async function ensureStitchPBR(entry, pick, quality){
       h: entry.h,
       cropBox: entry.box,
       svgText,
-      stitchPlan: pick?.stitchPlan || null,
+      // Designs kept before their plan held its size have it in the design.
+      stitchPlan: pick?.stitchPlan ? {widthMm: pick.design?.widthMm, heightMm: pick.design?.heightMm, ...pick.stitchPlan} : null,
       maxRes: quality,
       embroideryStyle: pick?.embroideryStyle === 'flat' ? 'flat' : 'puff',
     });
@@ -3923,6 +4053,23 @@ function placeSlotDecal(slot, t){
     if (g) baseGeos.push(g);
   }
   if (!baseGeos.length) return;
+  smoothDecalNormals(baseGeos, capDim * 0.03).forEach((n, i) => { baseGeos[i].userData.smooth = n; });
+
+  if (!isStitched(picks[slot])){
+    // Not embroidery yet: the artwork itself, without thread.
+    const mat = new THREE.MeshStandardMaterial({
+      map, alphaMap:t.mask, alphaTest:0.5, roughness:0.9, metalness:0,
+      polygonOffset:true, polygonOffsetFactor:basePolyOff - 1,
+    });
+    for (const g of baseGeos){
+      const dm = new THREE.Mesh(liftDecalGeo(g, capDim * 0.0016), mat);
+      dm.name = slot + ' logo'; dm.userData.slot = slot; dm.userData.exportBase = true;
+      dm.receiveShadow = true; dm.renderOrder = baseOrder + 1; decals.add(dm);
+      g.dispose();
+    }
+    requestRender();
+    return;
+  }
 
   if (!isPuff){
     // Authentic flat stitch embroidery: tight fabric-tuck shadow + crisp directional satin/tatami thread surface
@@ -4056,7 +4203,7 @@ async function drawSlot(slot){
   if (!l){ clearSlotDecals(slot); return; }
   let t = loadedLogoTex.get(l.src);
   if (!t){
-    t = await loadLogoTex(l.src).catch(() => { toast('Logo image not available'); return null; });
+    t = await loadLogoTex(l.src, !!l.design && !l.art).catch(() => { toast('Logo image not available'); return null; });
     if (run !== decalRun[slot]) return;
   }
   if (!t) return;
@@ -4064,7 +4211,7 @@ async function drawSlot(slot){
   if (recolor[slot].mode === 'swap') renderSlots();
   if (!$('lb').hidden && lb.slot === slot) renderThreadBench();
   // Progressive Tier 2 upgrade: bake real individual-thread PBR maps without blocking first paint
-  if (stitchQuality > 0 && !getActiveStitchPbr(t, l)){
+  if (stitchQuality > 0 && isStitched(l) && !getActiveStitchPbr(t, l)){
     ensureStitchPBR(t, l, stitchQuality).then(pbr => {
       if (pbr && run === decalRun[slot] && picks[slot] === l){
         placeSlotDecal(slot, t);
@@ -4149,8 +4296,8 @@ function renderSlots(){
       <label class="f ctl"><span>Size</span><input type="range" min="0.5" max="1.5" step="0.05" value="${scale[slot]}" data-size><output>${fmtPct(scale[slot])}</output></label>
       <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
-      <div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle === 'flat'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle !== 'flat'}">3D Puff</button></div></div>
-      ${l.design ? `<div class="ink-slot-badge"><span>${esc(designSize(l.design))} · ${Number(l.design.stitches).toLocaleString()} stitches</span>${l.embroideryStyle !== 'flat' && !l.design.puff ? '<span>Files sew flat: for foam, turn on 3D puff for a satin shape in the Embroidery Studio.</span>' : ''}<div class="ink-slot-dl">${['dst','pes','jef','exp'].map(f => `<button type="button" class="ghost" data-ink-dl="${f}">↓ .${f.toUpperCase()}</button>`).join('')}</div></div>` : ''}
+      ${isStitched(l) ? `<div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle === 'flat'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle !== 'flat'}">3D Puff</button></div></div>` : `<p class="sub">${sewJobs.has(l.design) && !sewJobs.get(l.design).failed ? 'Ink/Stitch is sewing this design. The cap shows the artwork until it is done.' : 'Artwork only, not stitched yet.'}</p>${l.design && !(sewJobs.has(l.design) && !sewJobs.get(l.design).failed) ? '<button type="button" class="send-emb-btn" data-sew-now>Sew with Ink/Stitch</button>' : ''}`}
+      ${isStitched(l) && l.design ? `<div class="ink-slot-badge"><span>${esc(designSize(l.design))} · ${Number(l.design.stitches).toLocaleString()} stitches</span>${l.embroideryStyle !== 'flat' && !l.design.puff ? '<span>Files sew flat: for foam, turn on 3D puff for a satin shape in the Embroidery Studio.</span>' : ''}<div class="ink-slot-dl">${['dst','pes','jef','exp'].map(f => `<button type="button" class="ghost" data-ink-dl="${f}">↓ .${f.toUpperCase()}</button>`).join('')}</div></div>` : ''}
       ${renderRecolorHTML(slot, l)}
       <button type="button" class="send-emb-btn" data-send-embroid>Edit in Embroidery Studio →</button>
       <div class="slot-foot"><span class="sub">Drag on the cap to move</span><button class="ghost" data-reset${atDefault(slot) ? ' hidden' : ''}>Reset</button></div>` : ''}`;
@@ -4169,10 +4316,10 @@ function syncSlotControls(slot){
 function setPick(slot, l){
   recordHistory();
   const changed = picks[slot]?.src !== l?.src;
-  picks[slot] = l ? {...l, embroideryStyle: l.embroideryStyle === 'flat' ? 'flat' : 'puff'} : null;
+  picks[slot] = l ? {...l, embroideryStyle: l.embroideryStyle === 'puff' ? 'puff' : 'flat'} : null;
   if (!l){ scale[slot] = 1; pos[slot] = {x:0, y:0}; recolor[slot] = defaultRecolor(); }
   else if (changed) recolor[slot] = defaultRecolor();
-  renderSlots(); drawDecals(slot); renderPicked();
+  renderSlots(); drawDecals(slot); renderPicked(); showSewing();
 }
 $('logoBody').addEventListener('click', e => {
   const slot = e.target.closest('.slot')?.dataset.slot; if (!slot) return;
@@ -4199,6 +4346,7 @@ $('logoBody').addEventListener('click', e => {
       scheduleSlot(slot);
       toast(`${SLOT_TEXT[slot].name}: ${style === 'puff' ? '3D Puff' : 'Flat'} embroidery`);
     }
+  } else if (e.target.closest('[data-sew-now]')){ sewSlot(slot);
   } else if (e.target.closest('[data-send-embroid]')){
     if (!picks[slot]) return;
     lb.slot = slot;
@@ -4422,13 +4570,7 @@ function initNameBuilder(){
     });
     lb.slot = slot;
     if (slot === 'back') faceBack(); else faceSlot(slot);
-    toast(`Applied "${spec.text}" (${spec.embroideryStyle === 'puff' ? '3D Puff' : 'Flat'}${spec.outlineColor ? ' + Border' : ''}) to ${slot} slot`);
-  });
-  $('btnEditNameEmb')?.addEventListener('click', () => {
-    const spec = currentTextSpec();
-    const slot = $('nameSlot').value || 'front';
-    lb.slot = slot;
-    openVector(slot, spec);
+    openVector(slot);
   });
   syncFontUI();
 }
@@ -4721,7 +4863,7 @@ function renderDirectPatches(matchingFranchises, q){
   }
   const shownList = pool.slice(0, 84);
   $('lbCount').textContent = pool.length
-    ? `${pool.length} ${lb.commem || wantSlot === 'side' ? 'commemorative & side patches' : '3D embroidered patches & logos'}${pool.length > shownList.length ? ` (showing top ${shownList.length})` : ''}`
+    ? `${pool.length} ${lb.commem || wantSlot === 'side' ? 'commemorative & side patches' : 'patches & logos'}${pool.length > shownList.length ? ` (showing top ${shownList.length})` : ''}`
     : '';
   $('psDirectGrid').innerHTML = shownList.map(l => {
     const active = picks[lb.slot]?.src === l.src;
@@ -4814,7 +4956,7 @@ function renderThreadBench(){
   bench.hidden = false;
   const entry = loadedLogoTex.get(l.src);
   const stitches = entry?.stitches || 13800;
-  $('tbStitchSpec').textContent = `3D Satin · ~${stitches.toLocaleString()} stitches · 0.4mm relief`;
+  $('tbStitchSpec').textContent = isStitched(l) ? `${lookName(l)} · ${Number(l.design?.stitches || stitches).toLocaleString()} stitches` : 'Artwork, not stitched yet';
   const pal = entry?.palette || [];
   if (!pal.length){
     $('tbRegions').innerHTML = '<span class="sub" style="margin:0">Detecting stitch colour regions…</span>';
@@ -4854,7 +4996,7 @@ $('patchPreviewBar').addEventListener('click', e => {
 $('psApply').onclick = () => {
   closeBrowser(false);
   setTab('design');
-  toast(picks[lb.slot] ? '3D embroidered patch applied to cap' : 'Returned to Custom Studio');
+  toast(picks[lb.slot] ? 'Patch on the cap' : 'Returned to Custom Studio');
 };
 $('psVectorBtn').onclick = () => openVector();
 $('psThreadsBtn').onclick = () => {
@@ -4905,7 +5047,7 @@ $('psUploadPatch').onchange = e => {
       customPatches.unshift(item);
       setPick(lb.slot, item);
       if (!lb.fr) renderTeams();
-      toast(`Applied custom patch "${cleanLabel}" in 3D relief`);
+      openVector(lb.slot);
     };
     img.src = url;
   };
@@ -4974,6 +5116,7 @@ $('psDirectGrid').onclick = e => {
   const off = picks[lb.slot]?.src === l.src;
   lb.activeRegion = null;
   setPick(lb.slot, off ? null : l);
+  if (!off) openVector(lb.slot);
   for (const t of $('psDirectGrid').querySelectorAll('[data-id]')) t.setAttribute('aria-pressed', String(!off && +t.dataset.id === l.id));
 };
 $('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; resetLogoFilters(); renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
@@ -4992,6 +5135,7 @@ $('lbLogos').onclick = e => {
   const l = catalog.logos.find(x => x.id === +b.dataset.id), off = picks[lb.slot]?.id === l.id; // tapping the picked logo again takes it off
   lb.activeRegion = null;
   setPick(lb.slot, off ? null : l);
+  if (!off) openVector(lb.slot);
   for (const t of $('lbLogos').querySelectorAll('[data-id]')) t.setAttribute('aria-pressed', !off && +t.dataset.id === l.id);
 };
 $('lbState').onclick = e => { if (e.target.id === 'lbRetry') openBrowser(lb.slot, lb.opener); };
@@ -5135,7 +5279,7 @@ function renderExportPatchBox(){
   const prev = sel.value;
   sel.innerHTML = active.map(s => {
     const p = picks[s];
-    const tag = p.embroideryStyle === 'flat' ? 'Flat' : '3D Puff';
+    const tag = lookName(p);
     const name = (describe(p) || SLOT_TEXT[s].name).slice(0, 34);
     return `<option value="${s}">${SLOT_TEXT[s].name.split(' ')[0]}: ${esc(name)} (${tag})</option>`;
   }).join('');
@@ -5225,9 +5369,9 @@ async function exportProductionTechPack(){
   const patchCards = [];
   for (const s of active){
     const p = picks[s];
-    const entry = loadedLogoTex.get(p.src) || await loadLogoTex(p.src).catch(() => null);
+    const entry = loadedLogoTex.get(p.src) || await loadLogoTex(p.src, !!p.design && !p.art).catch(() => null);
     const preview = getRecoloredLogoUrl(s) || p.src;
-    const isPuff = p.embroideryStyle !== 'flat';
+    const isPuff = isStitched(p) && p.embroideryStyle === 'puff';
     const wMm = p.design ? Math.round(p.design.widthMm) : s === $('exPatchSlot')?.value ? Math.max(35, Math.min(120, +$('exPatchMm')?.value || defaultPatchMm(s))) : defaultPatchMm(s);
     const rc = recolor[s];
     const pal = (entry?.palette || []).map(c => {
@@ -5236,7 +5380,7 @@ async function exportProductionTechPack(){
       return `<li><span class="sw" style="background:${esc(hex)}"></span><b>${esc(ti.brand)} ${esc(ti.code)}</b> ${esc(ti.name)} <code>${esc(hex.toUpperCase())}</code></li>`;
     }).join('') || '<li>Original artwork thread palette</li>';
     const stitches = p.design?.stitches || entry?.stitches || 12400;
-    patchCards.push(`<div class="pcard"><div class="pthumb"><img src="${esc(preview)}" alt="${esc(SLOT_TEXT[s].name)}"></div><div class="pinfo"><div class="ptop"><b>${esc(SLOT_TEXT[s].name)}</b><span class="tag">${isPuff ? '3D PUFF FOAM (3MM)' : 'FLAT SATIN'}</span></div><p class="pname">${esc(describe(p) || p.label || 'Custom Patch')}</p><p class="pspec">Width: <b>${wMm} mm</b> · Scale: <b>${fmtPct(scale[s])}</b> · Offset: <b>X ${fmtOff(pos[s].x)} / Y ${fmtOff(pos[s].y)}</b> · Est. Stitches: <b>~${Number(stitches).toLocaleString()}</b></p><ul class="tlist">${pal}</ul></div></div>`);
+    patchCards.push(`<div class="pcard"><div class="pthumb"><img src="${esc(preview)}" alt="${esc(SLOT_TEXT[s].name)}"></div><div class="pinfo"><div class="ptop"><b>${esc(SLOT_TEXT[s].name)}</b><span class="tag">${isPuff ? '3D PUFF FOAM (3MM)' : isStitched(p) ? 'FLAT EMBROIDERY' : 'ARTWORK, NOT STITCHED YET'}</span></div><p class="pname">${esc(describe(p) || p.label || 'Custom Patch')}</p><p class="pspec">Width: <b>${wMm} mm</b> · Scale: <b>${fmtPct(scale[s])}</b> · Offset: <b>X ${fmtOff(pos[s].x)} / Y ${fmtOff(pos[s].y)}</b> · Est. Stitches: <b>~${Number(stitches).toLocaleString()}</b></p><ul class="tlist">${pal}</ul></div></div>`);
   }
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(capTitle)} — Cap Studio Production Tech-Pack</title><style>body{font:14px/1.45 "Inter",system-ui,sans-serif;color:#111315;background:#F4F6F9;margin:0;padding:28px}.sheet{max-width:860px;margin:0 auto;background:#fff;border:2px solid #111315;padding:28px}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FF5500;padding-bottom:14px;margin-bottom:20px}h1{margin:0;font-size:24px;letter-spacing:-.02em}header small{font:700 11px/1 ui-monospace,monospace;color:#64748B;text-transform:uppercase}.grid{display:grid;grid-template-columns:280px 1fr;gap:20px;margin-bottom:22px}.hero{border:1px solid #CBD5E1;background:#F4F6F9;border-radius:6px;overflow:hidden;display:grid;place-items:center;padding:8px}.hero img{max-width:100%;height:auto;display:block}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #E2E8F0}th{font:700 11px/1 ui-monospace,monospace;text-transform:uppercase;color:#475569}.sw{display:inline-block;width:13px;height:13px;border-radius:2px;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;margin-right:6px}h2{font:800 13px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 10px;color:#111315}.pcard{display:grid;grid-template-columns:120px 1fr;gap:14px;border:1.5px solid #111315;padding:12px;margin-bottom:12px;background:#F8FAFC}.pthumb{background:#E2E8F0;display:grid;place-items:center;padding:8px}.pthumb img{max-width:100%;max-height:104px;object-fit:contain}.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tag{font:700 10px/1 ui-monospace,monospace;padding:3px 6px;background:#FF5500;color:#fff}.tag.ink{background:#0E7490}.pname{margin:6px 0 4px;font-weight:600}.pspec{margin:0 0 8px;font-size:12px;color:#475569}.tlist{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}code{font-family:ui-monospace,monospace;font-size:11.5px;color:#334155}footer{margin-top:18px;padding-top:10px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;font:600 11px/1 ui-monospace,monospace;color:#64748B}@media print{body{background:#fff;padding:0}.sheet{border:0;padding:0}}</style></head><body><div class="sheet"><header><div><small>CAP STUDIO // PRODUCTION TECH-PACK</small><h1>${esc(capTitle)}</h1></div><small>${esc(sil)} · ${new Date().toISOString().slice(0, 10)}</small></header><div class="grid"><div class="hero">${snap ? `<img src="${snap}" alt="3D Cap Preview">` : '<span>3D Preview</span>'}</div><div><h2>Cap Fabric &amp; Colourway BOM</h2><table><thead><tr><th>Component</th><th>Fabric / Colour</th><th>Hex</th></tr></thead><tbody>${partRows}</tbody></table></div></div><h2>Embroidery Placement &amp; Thread Spec (${active.length} Slot${active.length > 1 ? 's' : ''})</h2>${patchCards.join('')}<footer><span>Generated by Cap Studio</span><span>Print or Save PDF for Embroidery Shop</span></footer></div></body></html>`;
@@ -5377,7 +5521,7 @@ const ProjectStore = {
 
 let savedProjects = [], activeProjectId = null;
 // A patch as My Projects keeps it: with its design and stitches, so it can be edited and exported again.
-const savedPick = p => ({id:p.id, src:p.src, label:describe(p), embroideryStyle:p.embroideryStyle, textSpec:p.textSpec || null, design:p.design || null, stitchPlan:p.stitchPlan || null});
+const savedPick = p => ({id:p.id, src:p.src, label:describe(p), embroideryStyle:p.embroideryStyle, textSpec:p.textSpec || null, design:p.design || null, art:!!p.art, stitchPlan:p.stitchPlan || null});
 function captureProjectSnapshot(){
   return {
     mats: parts.map(p => ({name:p.mat.name, ...look(p.mat)})),

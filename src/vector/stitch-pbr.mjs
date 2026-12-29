@@ -769,6 +769,8 @@ export function bakeStitchPBRFromPlan(rawPlan, {
     const grooveRough = sheen === 'metallic' ? 0.52 : sheen === 'matte' ? 0.88 : 0.78;
     const roughSpan = grooveRough - crestRough;
     const blockBaseZ = (bi + 1) * 0.35; // later color layers physically stack over earlier ones
+    const blockStart = segGlobalIdx;
+    const perStitchZ = 0.18 / Math.max(1, (block.runs || []).reduce((n, r) => n + (r?.length || 0), 0)); // and later stitches over earlier
 
     for (const run of block.runs || []) {
       if (!run || run.length < 2) continue;
@@ -788,7 +790,7 @@ export function bakeStitchPBRFromPlan(rawPlan, {
 
         // Subtle deterministic per-stitch sheen/dye variance so individual threads separate visually
         const stitchVar = 1.0 + (((segIdx * 1664525 + 1013904223) >>> 24) / 255 - 0.5) * 0.055;
-        const orderZ = blockBaseZ + (segIdx & 1023) * 0.00018;
+        const orderZ = blockBaseZ + (segIdx - blockStart) * perStitchZ;
         const orderZShadowMax = orderZ + 0.15;
 
         // Tight oriented bounding box + scanline clipping
@@ -1227,6 +1229,21 @@ export function computeStitchTexDims(srcW, srcH, cropBox = null, maxRes = 512) {
   return {width, height};
 }
 
+/** Half the width of the drawn thread in mm: rows 0.4 mm apart just close, as they do on fabric. */
+const THREAD_RADIUS_MM = 0.24;
+
+/** A plan in mm from its picture's top left, moved to where the cropped picture shows it. */
+function planOnPicture(plan, w, h, cropBox, outW, outH) {
+  const box = cropBox || {x0: 0, y0: 0, x1: w, y1: h};
+  const kx = w / plan.widthMm, ky = h / plan.heightMm; // picture pixels per mm
+  const sx = outW / (box.x1 - box.x0), sy = outH / (box.y1 - box.y0);
+  return {
+    ...plan,
+    threadRadiusPx: Math.max(1.45, THREAD_RADIUS_MM * kx * sx),
+    blocks: plan.blocks.map(b => ({...b, runs: b.runs.map(r => r.map(([x, y]) => [(x * kx - box.x0) * sx, (y * ky - box.y0) * sy]))})),
+  };
+}
+
 /**
  * High-level unified entry point for any cap logo/patch:
  * Accepts either:
@@ -1254,6 +1271,13 @@ export function bakeStitchPBRForPatch({
   const {width: outW, height: outH} = (w > 0 && h > 0)
     ? computeStitchTexDims(w, h, cropBox, maxRes)
     : {width: maxRes, height: maxRes};
+
+  if (stitchPlan?.blocks?.length && stitchPlan.widthMm > 0 && stitchPlan.heightMm > 0 && w > 0 && h > 0) {
+    // Real stitches, and nothing else: the picture is only their size and place.
+    const result = bakeStitchPBRFromPlan(planOnPicture(stitchPlan, w, h, cropBox, outW, outH), {width: outW, height: outH, embroideryStyle});
+    result.sourceKind = 'plan';
+    return result;
+  }
 
   if (stitchPlan && Array.isArray(stitchPlan.blocks) && stitchPlan.blocks.length) {
     return bakeStitchPBRFromPlan(stitchPlan, {
