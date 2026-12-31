@@ -219,7 +219,7 @@ export function editorFont(idOrFamily, weight = 400) {
 }
 
 /** The cap frame the drawing fits in, or a flat hoop when it is taller than one (the editor's own list). */
-function hoopFor(objects) {
+export function hoopFor(objects) {
   let w = 0, h = 0;
   const see = ([x, y]) => { w = Math.max(w, 2 * Math.abs(x)); h = Math.max(h, 2 * Math.abs(y)); };
   for (const {geometry: g} of objects) {

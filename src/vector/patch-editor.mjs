@@ -2,7 +2,9 @@
 // It is installed next to the page at ./embroidery/ by tools/shared-editor/install.sh, and
 // updated with the CLI. The messages are described in the editor's src/host.ts.
 
-import {arcOf, editorFont} from './draft.mjs';
+import {arcOf, editorFont, hoopFor, nestRings} from './draft.mjs';
+import {parseSvgForStitchPBR} from './stitch-pbr.mjs';
+import {traceImageData} from './tracer.mjs';
 
 const READY_MS = 30000;
 
@@ -137,3 +139,127 @@ export function recolorProject(project, rc, palette = []) {
 
 /** Is anything in the design digitized for foam? "3D puff" on the cap alone is only a look. */
 export const sewsPuff = project => project.objects.some(o => o.visible !== false && o.params?.puff);
+
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+const ringArea = r => Math.abs(r.reduce((a, p, i) => {
+  const q = r[(i + 1) % r.length];
+  return a + p[0] * q[1] - q[0] * p[1];
+}, 0) / 2);
+const cleanRing = r => r.filter((p, i) => {
+  const prev = r[(i + r.length - 1) % r.length];
+  return p[0] !== prev[0] || p[1] !== prev[1];
+});
+
+/**
+ * Build a `tatami-project` design in the background for a logo (SVG or raster), custom upload,
+ * or Custom Name placed directly on the cap without opening the Embroidery Studio.
+ */
+export function directProject({id, name = 'Cap Patch', widthMm = 70, svgText = null, rgba = null, alpha = null, w = 0, h = 0, cropBox = null, textSpec = null} = {}) {
+  const mm = Math.max(20, Math.min(140, Number(widthMm) || 70));
+  const threads = [], objects = [];
+  const threadFor = (hex, mergeNear = false) => {
+    const H = (isHex(hex) ? hex : '#FFFFFF').toUpperCase();
+    let t = threads.find(x => x.hex === H || (mergeNear && far(x.hex, H) < 1296));
+    if (!t) threads.push(t = {id: `t${threads.length + 1}`, name: H, hex: H, chartCode: null});
+    return t.id;
+  };
+
+  if (textSpec && String(textSpec.text || '').trim()) {
+    const content = String(textSpec.text).trim();
+    const font = editorFont(textSpec.fontId || textSpec.fontFamily, textSpec.fontWeight);
+    const height = Math.max(55, Math.min(240, Math.round((mm * 10 * 0.85) / Math.max(2.2, content.length * 0.68))));
+    const baseThick = Math.round((Number(textSpec.thicknessBoostMm) || 0) * 10);
+    const arc = Math.round(arcOf(Number(textSpec.curve) || 0) * (mm * 10) / 512);
+    const makeText = (color, thickness, puff) => ({
+      id: `o${objects.length + 1}`,
+      name: content,
+      type: 'satin',
+      thread: threadFor(color),
+      visible: true,
+      locked: false,
+      params: {density: 4, ...(puff ? {puff: true} : {})},
+      advanced: {tieIn: true, tieOff: true, trimAfter: true},
+      text: {content, ...font, height, spacing: 0, thickness, arc, x: 0, y: Math.round(height / 2)},
+    });
+    if (isHex(textSpec.outlineColor)) {
+      objects.push(makeText(textSpec.outlineColor, baseThick + Math.max(12, Math.round(height * 0.14)), false));
+    }
+    objects.push(makeText(textSpec.color, baseThick, textSpec.embroideryStyle === 'puff'));
+    return {
+      format: 'tatami-project', version: 1, ...(id ? {id} : {}), name, units: 'mm',
+      machine: {brand: 'commercial', defaultFormat: 'DST'},
+      hoop: hoopFor(objects),
+      fabricPreset: 'cap-structured', threadChart: 'madeira', threads, objects,
+    };
+  }
+
+  let layers = null, fromSvg = false;
+  if (svgText) {
+    const parsed = parseSvgForStitchPBR(svgText, {outW: 1000, outH: 1000});
+    const [, , vw, vh] = parsed.viewBox;
+    const kx = vw > 0 ? vw / 1000 : 1, ky = vh > 0 ? vh / 1000 : 1;
+    const scaled = parsed.layers.map(l => ({...l, loops: l.loops.map(r => r.map(([x, y]) => [x * kx, y * ky]))}));
+    if (scaled.length) { layers = scaled; fromSvg = true; }
+  }
+  if (!layers && rgba && w > 0 && h > 0) {
+    const bx0 = cropBox ? cropBox.x0 : 0, by0 = cropBox ? cropBox.y0 : 0;
+    const bw = cropBox ? Math.max(1, cropBox.x1 - cropBox.x0) : w;
+    const bh = cropBox ? Math.max(1, cropBox.y1 - cropBox.y0) : h;
+    const sc = Math.min(1, 220 / Math.max(bw, bh));
+    const tw = Math.max(16, Math.round(bw * sc)), th = Math.max(16, Math.round(bh * sc));
+    const buf = new Uint8ClampedArray(tw * th * 4);
+    for (let y = 0; y < th; y++) {
+      const sy = Math.min(h - 1, Math.max(0, Math.floor(by0 + ((y + 0.5) / th) * bh)));
+      for (let x = 0; x < tw; x++) {
+        const sx = Math.min(w - 1, Math.max(0, Math.floor(bx0 + ((x + 0.5) / tw) * bw)));
+        const si = sy * w + sx, sp = si * 4, dp = (y * tw + x) * 4;
+        buf[dp] = rgba[sp]; buf[dp + 1] = rgba[sp + 1]; buf[dp + 2] = rgba[sp + 2];
+        buf[dp + 3] = alpha ? Math.min(alpha[si], rgba[sp + 3]) : rgba[sp + 3];
+      }
+    }
+    const traced = traceImageData({data: buf, width: tw, height: th}, {
+      colorCount: 6, removeBg: false, minArea: 10, simplify: 1.25, smoothing: 0.4, targetWidth: bw, targetHeight: bh,
+    });
+    if (traced.layers?.length) layers = traced.layers;
+  }
+  if (!layers?.length) return null;
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const l of layers) for (const r of l.loops) for (const [x, y] of r) {
+    if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y;
+  }
+  if (!(maxX > minX && maxY > minY)) return null;
+  const s = Math.min((mm * 10) / (maxX - minX), (Math.min(mm, 90) * 10) / (maxY - minY));
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const pt = ([x, y]) => [Math.round((x - cx) * s), Math.round((y - cy) * s)];
+
+  for (const l of layers) {
+    if (!isHex(l.fill)) continue;
+    const rings = l.loops.map(r => cleanRing(r.map(pt))).filter(r => r.length >= 3 && ringArea(r) >= 40);
+    if (!rings.length) continue;
+    const parts = nestRings(rings).filter(p => ringArea(p.points) >= 70);
+    if (!parts.length) continue;
+    const tid = threadFor(l.fill, fromSvg);
+    const prev = objects[objects.length - 1];
+    if (prev && prev.thread === tid && prev.geometry.kind === 'compound') {
+      prev.geometry.parts.push(...parts);
+    } else {
+      objects.push({
+        id: `o${objects.length + 1}`, name: `Shape ${objects.length + 1}`, type: 'tatami',
+        thread: tid, visible: true, locked: false,
+        geometry: {kind: 'compound', parts},
+        params: {angleDeg: 45, rowSpacing: 4, stitchLength: 40},
+        advanced: {},
+      });
+    }
+  }
+  if (!objects.length) return null;
+  return {
+    format: 'tatami-project', version: 1, ...(id ? {id} : {}), name, units: 'mm',
+    machine: {brand: 'commercial', defaultFormat: 'DST'},
+    hoop: hoopFor(objects),
+    fabricPreset: 'cap-structured', threadChart: 'madeira',
+    ...(fromSvg ? {removeHidden: true} : {}),
+    threads, objects,
+  };
+}

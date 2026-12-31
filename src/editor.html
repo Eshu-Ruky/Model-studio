@@ -1521,7 +1521,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
       <div class="insp-pane" data-insp="logos">
         <section id="logoSec">
           <h2>Active Patches &amp; Quick Recolour</h2>
-          <p class="sub" id="logoHint">Pick a patch on the left. It opens in the Embroidery Studio; when you put it on the cap, Ink/Stitch sews it.</p>
+          <p class="sub" id="logoHint">Pick a patch on the left. It goes straight on the cap while Ink/Stitch sews it; open the Embroidery Studio any time to edit stitches.</p>
           <button class="vh" id="openPatchStudioBtn" type="button">Open Patch Studio</button>
           <div class="cap-cta" id="capCta" hidden>
             <button class="pri" id="tryFittedBtn">Load 59FIFTY</button>
@@ -1568,7 +1568,7 @@ pre{background:var(--ink);border:1px solid var(--ink);border-radius:var(--r-sm);
                 <span class="ol-pick" id="nameOutlinePick" hidden><input type="text" id="nameOutlineHex" maxlength="7" value="#FF5500" aria-label="Border thread hex"><input type="color" id="nameOutlineColor" value="#ff5500" aria-label="Border thread colour"></span>
               </div>
               <div class="name-actions">
-                <button type="button" class="pri" id="btnApplyName">Embroider this name →</button>
+                <button type="button" class="pri" id="btnApplyName">Apply to Cap</button>
               </div>
             </div>
           </div>
@@ -2752,6 +2752,7 @@ async function getPatchEditor(){
 const artOfDesign = new Map(); // the design's id in the editor -> {src, label}
 const isStitched = pick => !!pick?.stitchPlan;
 const lookName = pick => !isStitched(pick) ? 'Artwork' : pick.embroideryStyle === 'flat' ? 'Flat' : '3D Puff';
+const sewKey = pick => pick?.design || pick;
 function placeFromEditor(m){
   if (!cap){ toast('Load a cap first to apply the patch'); return; }
   const s = SLOTS.includes(m.place) ? m.place : 'front';
@@ -2764,40 +2765,80 @@ function placeFromEditor(m){
     embroideryStyle: m.look,
     design: {project: m.project, widthMm: m.widthMm, heightMm: m.heightMm, stitches: m.stitchCount, puff: patchEditorMod.sewsPuff(m.project)},
   });
+  recolor[s] = defaultRecolor();
   lb.slot = s;
   closeVector();
   setTab('logos');
   if (s === 'back') faceBack(); else faceSlot(s);
   sewSlot(s);
 }
-// ---- Ink/Stitch sews a placed design; its stitches are what the cap then shows ----
-const sewJobs = new Map(); // design -> {step, since, begun, failed}
+// ---- Ink/Stitch sews a placed patch or design in the background; its stitches are what the cap then shows ----
+const sewJobs = new Map(); // sewKey(pick) -> {step, since, begun, failed}
+async function buildDirectProject(slot, pick){
+  patchEditorMod ||= await import('./vector/patch-editor.mjs');
+  const widthMm = defaultPatchMm(slot), name = describe(pick) || pick.label || SLOT_TEXT[slot].name;
+  if (pick.textSpec){
+    return patchEditorMod.directProject({id: editorIdFor(slot + JSON.stringify(pick.textSpec)), name: pick.textSpec.text, widthMm, textSpec: pick.textSpec});
+  }
+  const entry = loadedLogoTex.get(pick.src) || await loadLogoTex(pick.src);
+  let svgText = null;
+  if (pick.svg){
+    const res = await fetch(pick.svg).catch(() => null);
+    if (res?.ok) svgText = logoOnly(await res.text(), entry);
+  }
+  const project = patchEditorMod.directProject({
+    id: editorIdFor(slot + pick.src),
+    name,
+    widthMm,
+    svgText,
+    rgba: entry.rgba,
+    alpha: entry.alpha,
+    w: entry.w,
+    h: entry.h,
+    cropBox: entry.box,
+  });
+  if (!project) throw new Error('There is nothing to sew in this artwork.');
+  return project;
+}
 async function sewSlot(slot){
-  const design = picks[slot]?.design;
-  if (!design || (sewJobs.has(design) && !sewJobs.get(design).failed)) return;
+  const pick = picks[slot], key = sewKey(pick);
+  if (!pick || (sewJobs.has(key) && !sewJobs.get(key).failed)) return;
   const now = performance.now(), job = {step:'sending', since:now, begun:now, failed:''};
-  sewJobs.set(design, job);
+  sewJobs.set(key, job);
   renderSlots(); showSewing();
   try {
-    const sewn = await (await getPatchEditor()).sew(design.project, step => { job.step = step; job.since = performance.now(); });
-    const at = SLOTS.find(s => picks[s]?.design === design); // it may have been taken off meanwhile
+    patchEditorMod ||= await import('./vector/patch-editor.mjs');
+    const project = pick.design?.project || await buildDirectProject(slot, pick);
+    const sewn = await (await getPatchEditor()).sew(project, step => { job.step = step; job.since = performance.now(); });
+    const at = SLOTS.find(s => sewKey(picks[s]) === key); // it may have been taken off meanwhile
+    sewJobs.delete(key);
     if (at){
-      const own = {...design, widthMm:sewn.widthMm, heightMm:sewn.heightMm, stitches:sewn.stitchCount};
+      const baseDesign = picks[at].design || {project, puff: patchEditorMod.sewsPuff(project)};
+      const own = {...baseDesign, project, widthMm:sewn.widthMm, heightMm:sewn.heightMm, stitches:sewn.stitchCount};
+      const newEntry = await loadLogoTex(sewn.picture, true).catch(() => null);
+      if (recolor[at].mode === 'swap' && isRecolored(recolor[at]) && newEntry?.palette?.length){
+        const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+        const dist = (a, b) => rgb(a).reduce((n, v, i) => n + (v - rgb(b)[i]) ** 2, 0);
+        const mapped = {};
+        for (const [orig, next] of Object.entries(recolor[at].swaps)){
+          const near = newEntry.palette.reduce((best, p) => dist(p.hex, orig) < dist(best.hex, orig) ? p : best).hex;
+          if (near !== next) mapped[near] = next;
+        }
+        recolor[at].swaps = mapped;
+      }
       // Not a step of its own to undo: it finishes the one that put the design here.
       picks[at] = {...picks[at], src:sewn.picture, art:false, design:own, stitchPlan:patchEditorMod.stitchPlanOf(sewn)};
-      recolor[at] = defaultRecolor();
       await drawSlot(at);
       renderPicked();
       toast(`Stitched by Ink/Stitch: ${Number(sewn.stitchCount).toLocaleString()} stitches`);
     }
-    sewJobs.delete(design);
   } catch (e){ job.failed = e.message || String(e); }
   renderSlots(); showSewing();
 }
 let sewTimer = 0;
 function showSewing(){
   clearTimeout(sewTimer);
-  const slot = SLOTS.find(s => sewJobs.has(picks[s]?.design)), job = slot && sewJobs.get(picks[slot].design), bar = $('sewBar');
+  const slot = SLOTS.find(s => sewJobs.has(sewKey(picks[s]))), job = slot && sewJobs.get(sewKey(picks[slot])), bar = $('sewBar');
   bar.hidden = !job;
   if (!job){ bar.innerHTML = ''; return; }
   if (job.failed){
@@ -2805,10 +2846,11 @@ function showSewing(){
     return;
   }
   if (!bar.querySelector('progress')) bar.innerHTML = '<p><span role="status"></span><span></span></p><progress max="1" aria-label="Stitching your design"></progress>';
-  const {SEW_STEPS, sewProgress} = patchEditorMod, now = performance.now(), [what, time] = bar.querySelectorAll('span');
-  if (what.textContent !== SEW_STEPS[job.step].text) what.textContent = SEW_STEPS[job.step].text;
+  const now = performance.now(), [what, time] = bar.querySelectorAll('span');
+  const stepText = patchEditorMod?.SEW_STEPS?.[job.step]?.text || 'Sending your design to Ink/Stitch';
+  if (what.textContent !== stepText) what.textContent = stepText;
   time.textContent = `${Math.round((now - job.begun) / 1000)} s`;
-  bar.querySelector('progress').value = sewProgress(job.step, (now - job.since) / 1000);
+  bar.querySelector('progress').value = patchEditorMod ? patchEditorMod.sewProgress(job.step, (now - job.since) / 1000) : 0.02;
   sewTimer = setTimeout(showSewing, 250);
 }
 $('sewBar').addEventListener('click', e => { const b = e.target.closest('[data-sew]'); if (b) sewSlot(b.dataset.sew); });
@@ -4296,7 +4338,7 @@ function renderSlots(){
       <label class="f ctl"><span>Size</span><input type="range" min="0.5" max="1.5" step="0.05" value="${scale[slot]}" data-size><output>${fmtPct(scale[slot])}</output></label>
       <label class="f ctl"><span>${T.x}</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].x}" data-x><output>${fmtOff(pos[slot].x)}</output></label>
       <label class="f ctl"><span>Height</span><input type="range" min="-1" max="1" step="0.05" value="${pos[slot].y}" data-y><output>${fmtOff(pos[slot].y)}</output></label>
-      ${isStitched(l) ? `<div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle === 'flat'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle !== 'flat'}">3D Puff</button></div></div>` : `<p class="sub">${sewJobs.has(l.design) && !sewJobs.get(l.design).failed ? 'Ink/Stitch is sewing this design. The cap shows the artwork until it is done.' : 'Artwork only, not stitched yet.'}</p>${l.design && !(sewJobs.has(l.design) && !sewJobs.get(l.design).failed) ? '<button type="button" class="send-emb-btn" data-sew-now>Sew with Ink/Stitch</button>' : ''}`}
+      ${isStitched(l) ? `<div class="rc-row"><span>Stitch</span><div class="rc-modes" role="group" aria-label="Embroidery style" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-emb-relief="flat" aria-pressed="${l.embroideryStyle === 'flat'}">Flat</button><button type="button" data-emb-relief="puff" aria-pressed="${l.embroideryStyle !== 'flat'}">3D Puff</button></div></div>` : `<p class="sub">${sewJobs.has(sewKey(l)) && !sewJobs.get(sewKey(l)).failed ? 'Ink/Stitch is sewing this design. The cap shows the artwork until it is done.' : 'Artwork only, not stitched yet.'}</p>${!(sewJobs.has(sewKey(l)) && !sewJobs.get(sewKey(l)).failed) ? '<button type="button" class="send-emb-btn" data-sew-now>Sew with Ink/Stitch</button>' : ''}`}
       ${isStitched(l) && l.design ? `<div class="ink-slot-badge"><span>${esc(designSize(l.design))} · ${Number(l.design.stitches).toLocaleString()} stitches</span>${l.embroideryStyle !== 'flat' && !l.design.puff ? '<span>Files sew flat: for foam, turn on 3D puff for a satin shape in the Embroidery Studio.</span>' : ''}<div class="ink-slot-dl">${['dst','pes','jef','exp'].map(f => `<button type="button" class="ghost" data-ink-dl="${f}">↓ .${f.toUpperCase()}</button>`).join('')}</div></div>` : ''}
       ${renderRecolorHTML(slot, l)}
       <button type="button" class="send-emb-btn" data-send-embroid>Edit in Embroidery Studio →</button>
@@ -4570,7 +4612,7 @@ function initNameBuilder(){
     });
     lb.slot = slot;
     if (slot === 'back') faceBack(); else faceSlot(slot);
-    openVector(slot);
+    sewSlot(slot);
   });
   syncFontUI();
 }
@@ -5047,7 +5089,7 @@ $('psUploadPatch').onchange = e => {
       customPatches.unshift(item);
       setPick(lb.slot, item);
       if (!lb.fr) renderTeams();
-      openVector(lb.slot);
+      sewSlot(lb.slot);
     };
     img.src = url;
   };
@@ -5116,7 +5158,7 @@ $('psDirectGrid').onclick = e => {
   const off = picks[lb.slot]?.src === l.src;
   lb.activeRegion = null;
   setPick(lb.slot, off ? null : l);
-  if (!off) openVector(lb.slot);
+  if (!off) sewSlot(lb.slot);
   for (const t of $('psDirectGrid').querySelectorAll('[data-id]')) t.setAttribute('aria-pressed', String(!off && +t.dataset.id === l.id));
 };
 $('lbTeamGrid').onclick = e => { const b = e.target.closest('[data-fr]'); if (b){ lb.fr = +b.dataset.fr; resetLogoFilters(); renderBrowser(true); $('lbLogoScroll').scrollTop = 0; } };
@@ -5135,7 +5177,7 @@ $('lbLogos').onclick = e => {
   const l = catalog.logos.find(x => x.id === +b.dataset.id), off = picks[lb.slot]?.id === l.id; // tapping the picked logo again takes it off
   lb.activeRegion = null;
   setPick(lb.slot, off ? null : l);
-  if (!off) openVector(lb.slot);
+  if (!off) sewSlot(lb.slot);
   for (const t of $('lbLogos').querySelectorAll('[data-id]')) t.setAttribute('aria-pressed', !off && +t.dataset.id === l.id);
 };
 $('lbState').onclick = e => { if (e.target.id === 'lbRetry') openBrowser(lb.slot, lb.opener); };

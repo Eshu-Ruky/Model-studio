@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {draftToProject, editorFont, nestRings} from '../src/vector/draft.mjs';
-import {createPatchEditor, letteringRequest, logoShapes, recolorProject, SEW_STEPS, sewProgress, sewsPuff, stitchPlanOf} from '../src/vector/patch-editor.mjs';
+import {createPatchEditor, directProject, letteringRequest, logoShapes, recolorProject, SEW_STEPS, sewProgress, sewsPuff, stitchPlanOf} from '../src/vector/patch-editor.mjs';
 import {bakeStitchPBRForPatch} from '../src/vector/stitch-pbr.mjs';
 
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -187,4 +187,71 @@ test('the site publishes the editor of the CLI commit its API runs', () => {
   assert.ok(read('.github/workflows/pages.yml').includes('tools/shared-editor/install.sh'));
   assert.ok(read('.github/workflows/cli-update.yml').includes('deploy-workflow: pages.yml'), 'an update also publishes the site');
   assert.ok(read('services/inkstitch-api/smoke/run.sh').includes('tools/shared-editor/check.sh'), 'an update first tries the editor');
+});
+
+test('directProject builds sewable tatami-project designs for SVG logos, raster patches, and Custom Names', () => {
+  // 1. Wide 2:1 SVG with a hole keeps its aspect ratio and fits 70 mm width
+  const svg = '<svg viewBox="0 0 200 100"><path fill="#c81d25" d="M10,10H190V90H10ZM50,30V70H150V30Z"/></svg>';
+  const fromSvg = directProject({id: 'svg-1', name: 'Crest', widthMm: 70, svgText: svg});
+  assert.equal(fromSvg.format, 'tatami-project');
+  assert.equal(fromSvg.removeHidden, true);
+  assert.equal(fromSvg.objects.length, 1);
+  assert.equal(fromSvg.objects[0].geometry.parts[0].holes.length, 1);
+  const xs = fromSvg.objects[0].geometry.parts[0].points.map(p => p[0]);
+  const ys = fromSvg.objects[0].geometry.parts[0].points.map(p => p[1]);
+  assert.equal(Math.max(...xs) - Math.min(...xs), 700, 'fits 70 mm (700 units)');
+  assert.ok(Math.abs((Math.max(...ys) - Math.min(...ys)) - 311) <= 4, 'preserves 180:80 SVG aspect ratio');
+
+  // 2. Raster logo (like WWE Hardy Boyz) traces masked foreground pixels without opening the editor
+  const w = 80, h = 80, rgba = new Uint8ClampedArray(w * h * 4), alpha = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = i * 4;
+      // Card background everywhere, masked out by alpha except a crimson + silver emblem in the middle
+      const inOuter = x >= 14 && x < 66 && y >= 16 && y < 64;
+      const inInner = x >= 26 && x < 54 && y >= 28 && y < 52;
+      rgba[p] = inInner ? 215 : inOuter ? 168 : 255;
+      rgba[p + 1] = inInner ? 220 : inOuter ? 24 : 255;
+      rgba[p + 2] = inInner ? 226 : inOuter ? 38 : 255;
+      rgba[p + 3] = 255;
+      alpha[i] = inOuter ? 255 : 0;
+    }
+  }
+  const fromRaster = directProject({id: 'wwe-1', name: 'Hardy Boyz', widthMm: 70, rgba, alpha, w, h, cropBox: {x0: 10, y0: 12, x1: 70, y1: 68}});
+  assert.equal(fromRaster.format, 'tatami-project');
+  assert.ok(fromRaster.objects.length >= 2 && fromRaster.threads.length >= 2, 'traces distinct foreground threads while excluding masked card');
+
+  // 3. Custom Name with 2-colour border thread + 3D Puff
+  const fromName = directProject({
+    id: 'name-1',
+    name: 'RUKY',
+    widthMm: 70,
+    textSpec: {text: 'RUKY', fontId: 'oswald', fontWeight: 700, thicknessBoostMm: 0.3, curve: 25, color: '#ffffff', outlineColor: '#ff5500', embroideryStyle: 'puff'},
+  });
+  assert.equal(fromName.objects.length, 2);
+  assert.equal(fromName.objects[0].text.spacing, 0);
+  assert.ok(fromName.objects[0].text.thickness > fromName.objects[1].text.thickness, 'border thread sits behind with wider satin stroke');
+  assert.equal(sewsPuff(fromName), true);
+});
+
+test('picking logos, uploads, or Custom Names stays in the 3D hat designer and sews in the background', () => {
+  const editor = read('src/editor.html');
+  for (const [handler, close] of [
+    ["$('psDirectGrid').onclick", '\n};'],
+    ["$('lbLogos').onclick", '\n};'],
+    ["$('psUploadPatch').onchange", '\n};'],
+    ["$('btnApplyName')?.addEventListener('click'", '\n  });'],
+  ]) {
+    const at = editor.indexOf(handler);
+    assert.ok(at > 0, `found ${handler}`);
+    const end = editor.indexOf(close, at);
+    assert.ok(end > at, `found closing ${close.trim()} for ${handler}`);
+    const block = editor.slice(at, end + close.length);
+    assert.ok(!block.includes('openVector('), `${handler} must not jump into Embroidery Studio`);
+    assert.ok(block.includes('sewSlot('), `${handler} sews automatically in the background`);
+  }
+  const sewFn = editor.slice(editor.indexOf('async function sewSlot('), editor.indexOf('let sewTimer = 0;'));
+  assert.ok(sewFn.indexOf('showSewing();') < sewFn.indexOf('await import('), 'sewBar appears synchronously before awaiting dynamic module import');
+  assert.ok(sewFn.indexOf('try {') < sewFn.indexOf('await import('), 'dynamic module import sits inside try/catch so errors show Retry');
+  assert.ok(editor.includes('data-send-embroid') && editor.includes('openVector(slot)'), 'Edit in Embroidery Studio button still opens Embroidery Studio on demand');
 });
