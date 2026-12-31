@@ -128,16 +128,30 @@ test('WWE league and patches are exposed in the catalog while NFL remains exclud
   assert.ok(real.leagues.some(l => l.abbr === 'WWE'), 'WWE league present');
   assert.ok(!real.leagues.some(l => l.abbr === 'NFL'), 'NFL remains excluded');
   const wweTeams = real.teams.filter(t => t.league === 'WWE');
-  assert.deepEqual(wweTeams.map(t => t.slug).sort(), ['hardy-boyz', 'wwe-summerslam']);
+  assert.deepEqual(wweTeams.map(t => t.slug).sort(), ['hardy-boyz', 'penta', 'rob-van-dam', 'wwe-summerslam']);
   const wweTeamIds = new Set(wweTeams.map(t => t.id));
   const wweLogos = real.logos.filter(l => wweTeamIds.has(l.team));
-  assert.equal(wweLogos.length, 3);
+  assert.equal(wweLogos.length, 5);
   assert.deepEqual(
     wweLogos.map(l => l.src).sort(),
     [
       'assets/logos/wwe/hardy-boyz/alternate-1998-present.jpg',
       'assets/logos/wwe/hardy-boyz/primary-1998-present.png',
+      'assets/logos/wwe/penta/primary-2025-present.png',
+      'assets/logos/wwe/rob-van-dam/primary-1996-present.png',
       'assets/logos/wwe/wwe-summerslam/event-2000-2000.jpg',
     ],
   );
+
+  const svgSet = new Set([
+    'assets/logos-svg/wwe/rob-van-dam/primary-1996-present.svg',
+    'assets/logos-svg/wwe/penta/primary-2025-present.svg',
+  ]);
+  for (const rel of svgSet) assert.ok(existsSync(new URL(rel, root)), rel);
+  const withSvg = buildCatalog({leagues: seed('leagues'), teams: seed('teams'), logos: seed('logos'), svgSet});
+  const wweSvgs = withSvg.logos.filter(l => wweTeamIds.has(l.team) && l.svg).map(l => l.svg).sort();
+  assert.deepEqual(wweSvgs, [
+    'assets/logos-svg/wwe/penta/primary-2025-present.svg',
+    'assets/logos-svg/wwe/rob-van-dam/primary-1996-present.svg',
+  ]);
 });

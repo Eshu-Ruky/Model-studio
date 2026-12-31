@@ -168,3 +168,5 @@ id,league_id,name,city,active_from,active_to,current_team_id,slug,created_at
 169,1,Jets,Winnipeg,1981,1998,146,winnipeg-jets-1990,2026-12-11 06:09:41
 170,5,Hardy Boyz,,1998,,,hardy-boyz,2026-12-28 22:05:00
 171,5,SummerSlam,WWE,1988,,,wwe-summerslam,2026-12-28 22:05:00
+172,5,Rob Van Dam,,1996,,,rob-van-dam,2026-12-31 15:58:00
+173,5,Penta,,2025,,,penta,2026-12-31 15:58:00

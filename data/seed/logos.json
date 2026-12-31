@@ -72333,5 +72333,39 @@
     "image_hash": "da10354aa7dc98d8bbe6ff5f8cd7552dbf403e30389438defe5d72d9983cb305",
     "created_at": "2026-12-28 22:05:00",
     "placement": null
+  },
+  {
+    "id": 4409,
+    "team_id": 172,
+    "type": "primary",
+    "season_start": 1996,
+    "season_end": null,
+    "image_path": "assets/logos/wwe/rob-van-dam/primary-1996-present.png",
+    "width": 2000,
+    "height": 1333,
+    "file_format": "png",
+    "source_url": null,
+    "attribution": "WWE Custom Patch Collection",
+    "license_notes": "Personal, non-commercial use only; trademark of WWE.",
+    "image_hash": "59c43b48ba0627c7a3e858f78be9a384c9d2a0a6ef789f161405bcfe7bafdf2f",
+    "created_at": "2026-12-31 15:58:00",
+    "placement": null
+  },
+  {
+    "id": 4410,
+    "team_id": 173,
+    "type": "primary",
+    "season_start": 2025,
+    "season_end": null,
+    "image_path": "assets/logos/wwe/penta/primary-2025-present.png",
+    "width": 2000,
+    "height": 1333,
+    "file_format": "png",
+    "source_url": null,
+    "attribution": "WWE Custom Patch Collection",
+    "license_notes": "Personal, non-commercial use only; trademark of WWE.",
+    "image_hash": "be9f67e26dd2c3bafb02d475affc96f95ddbed22f94a83de503a3e644591bdd9",
+    "created_at": "2026-12-31 15:58:00",
+    "placement": null
   }
 ]

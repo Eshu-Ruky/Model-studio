@@ -1367,7 +1367,7 @@
     "id": 127,
     "league_id": 1,
     "name": "Canadiens",
-    "city": "Montr\u00e9al",
+    "city": "Montréal",
     "active_from": 1917,
     "active_to": null,
     "current_team_id": null,
@@ -1378,7 +1378,7 @@
     "id": 128,
     "league_id": 1,
     "name": "Canadiens(NHA)",
-    "city": "Montr\u00e9al",
+    "city": "Montréal",
     "active_from": 1910,
     "active_to": 1917,
     "current_team_id": 127,
@@ -1642,7 +1642,7 @@
     "id": 152,
     "league_id": 1,
     "name": "Nordiques(WHA/NHL)",
-    "city": "Qu\u00e9bec",
+    "city": "Québec",
     "active_from": 1973,
     "active_to": 1985,
     "current_team_id": 118,
@@ -1653,7 +1653,7 @@
     "id": 153,
     "league_id": 1,
     "name": "Nordiques",
-    "city": "Qu\u00e9bec",
+    "city": "Québec",
     "active_from": 1975,
     "active_to": 1995,
     "current_team_id": 118,
@@ -1857,5 +1857,27 @@
     "current_team_id": null,
     "slug": "wwe-summerslam",
     "created_at": "2026-12-28 22:05:00"
+  },
+  {
+    "id": 172,
+    "league_id": 5,
+    "name": "Rob Van Dam",
+    "city": null,
+    "active_from": 1996,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "rob-van-dam",
+    "created_at": "2026-12-31 15:58:00"
+  },
+  {
+    "id": 173,
+    "league_id": 5,
+    "name": "Penta",
+    "city": null,
+    "active_from": 2025,
+    "active_to": null,
+    "current_team_id": null,
+    "slug": "penta",
+    "created_at": "2026-12-31 15:58:00"
   }
 ]
