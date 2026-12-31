@@ -144,6 +144,7 @@ test('WWE league and patches are exposed in the catalog while NFL remains exclud
   );
 
   const svgSet = new Set([
+    'assets/logos-svg/wwe/hardy-boyz/primary-1998-present.svg',
     'assets/logos-svg/wwe/rob-van-dam/primary-1996-present.svg',
     'assets/logos-svg/wwe/penta/primary-2025-present.svg',
     'assets/logos-svg/wwe/wwe-summerslam/event-2000-2000.svg',
@@ -152,6 +153,7 @@ test('WWE league and patches are exposed in the catalog while NFL remains exclud
   const withSvg = buildCatalog({leagues: seed('leagues'), teams: seed('teams'), logos: seed('logos'), svgSet});
   const wweSvgs = withSvg.logos.filter(l => wweTeamIds.has(l.team) && l.svg).map(l => l.svg).sort();
   assert.deepEqual(wweSvgs, [
+    'assets/logos-svg/wwe/hardy-boyz/primary-1998-present.svg',
     'assets/logos-svg/wwe/penta/primary-2025-present.svg',
     'assets/logos-svg/wwe/rob-van-dam/primary-1996-present.svg',
     'assets/logos-svg/wwe/wwe-summerslam/event-2000-2000.svg',
