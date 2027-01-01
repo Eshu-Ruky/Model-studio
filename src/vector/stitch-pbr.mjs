@@ -7,6 +7,7 @@ import {
   buildStitchPlan,
   generateTatamiStitches,
   generateSatinBorderStitches,
+  offsetRing,
   parseDST,
 } from './stitch.mjs';
 import {traceImageData, polygonArea} from './tracer.mjs';
@@ -488,10 +489,13 @@ export function buildPBRStitchPlan(layers, outW, outH, {embroideryStyle = 'puff'
     let runs = [];
     let mode = 'tatami';
 
-    if (g.strokeW < thinBorderThreshold && g.totalPerim > R * 6) {
-      // Very thin outline / trim stroke -> crisp satin column along contour
+    const isFilled = Boolean(layer.fill && layer.fill !== 'none');
+    const hairlineThreshold = isFilled ? R * 2.8 : thinBorderThreshold;
+
+    if (g.strokeW < hairlineThreshold && g.totalPerim > R * 6) {
+      // Hairline / unfilled outline stroke -> crisp satin column along contour
       mode = 'satin';
-      const w = clamp(g.strokeW * 1.1, R * 2.2, R * 6.2);
+      const w = clamp(g.strokeW * (isFilled ? 0.9 : 1.1), R * 1.8, isFilled ? R * 3.4 : R * 6.2);
       runs = generateSatinBorderStitches(layer.loops, {
         width: w,
         spacing: Math.max(1.2, rowSpacing * 0.92),
@@ -505,16 +509,18 @@ export function buildPBRStitchPlan(layers, outW, outH, {embroideryStyle = 'puff'
       const longSpan = Math.max(g.strokeW * 2.4, tatamiLen * 3.5);
       runs = generateTatamiStitches(layer.loops, {
         angle: perpAngle,
-        spacing: rowSpacing * 0.96,
+        spacing: rowSpacing * 0.92,
         stitchLen: longSpan,
         stagger: 0.0,
       });
-      // Add crisp perimeter satin trim on bolder puff shapes for clean rounded edge (skip tiny inner holes)
-      if (g.strokeW > R * 10) {
-        const borderLoops = layer.loops.filter(r => ringPerimeter(r) >= R * 28);
-        if (borderLoops.length) {
-          const edgeW = clamp(g.strokeW * 0.24, R * 1.8, R * 4.4);
-          const borderRuns = generateSatinBorderStitches(borderLoops, {
+      // Add flush-inset perimeter satin trim on bolder puff shapes (inset outer loop by -edgeW*0.42, outset holes by +edgeW*0.42)
+      if (g.strokeW > R * 12) {
+        const edgeW = clamp(g.strokeW * 0.22, R * 1.8, R * 3.8);
+        const insetLoops = layer.loops
+          .map((r, idx) => (ringPerimeter(r) >= R * 28 ? offsetRing(r, idx === 0 ? -edgeW * 0.42 : edgeW * 0.42) : null))
+          .filter(Boolean);
+        if (insetLoops.length) {
+          const borderRuns = generateSatinBorderStitches(insetLoops, {
             width: edgeW,
             spacing: Math.max(1.3, rowSpacing * 1.05),
             closed: true,
@@ -523,7 +529,7 @@ export function buildPBRStitchPlan(layers, outW, outH, {embroideryStyle = 'puff'
         }
       }
     } else {
-      // Broad filled shape -> dense brick-staggered Tatami fill + crisp satin edge finish on outer/major contours
+      // Broad filled shape -> dense brick-staggered Tatami fill + flush-inset satin edge finish on major contours
       mode = 'tatami_satin';
       const fillAngle = FILL_ANGLES[li % FILL_ANGLES.length];
       const fillRuns = generateTatamiStitches(layer.loops, {
@@ -532,9 +538,12 @@ export function buildPBRStitchPlan(layers, outW, outH, {embroideryStyle = 'puff'
         stitchLen: tatamiLen,
         stagger: 0.33,
       });
-      const borderLoops = layer.loops.filter(r => ringPerimeter(r) >= R * 28);
-      const borderRuns = borderLoops.length ? generateSatinBorderStitches(borderLoops, {
-        width: clamp(R * 3.8, 4.5, 11.5),
+      const edgeW = clamp(R * 3.4, 4.0, 9.5);
+      const insetLoops = layer.loops
+        .map((r, idx) => (ringPerimeter(r) >= R * 28 ? offsetRing(r, idx === 0 ? -edgeW * 0.42 : edgeW * 0.42) : null))
+        .filter(Boolean);
+      const borderRuns = insetLoops.length ? generateSatinBorderStitches(insetLoops, {
+        width: edgeW,
         spacing: Math.max(1.3, rowSpacing * 1.02),
         closed: true,
       }) : [];
