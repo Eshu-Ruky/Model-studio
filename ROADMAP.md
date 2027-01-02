@@ -4,12 +4,13 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
-- [ ] **Simplify Hardy Boyz logo (remove shadows & make 6 versions to pick from)**: Strip heavy shadows, inner bevel shading, and excess fine details from the Hardy Boyz logo (`assets/logos/wwe/hardy-boyz/`) and generate 6 clean, flat, embroidery-friendly variations for owner selection before vectorizing the chosen version into the WWE catalog.
 - [ ] **Web Worker off-thread Ultra (768px) stitch PBR baking**: Move `stitch-pbr.mjs` texture rasterization into a Web Worker so Ultra macro baking never blocks 60fps camera orbit/zoom.
 - [ ] **Metallic / Neon / Matte thread finish presets in Patch Studio**: Wire thread material finishes (metallic gold/silver specular sheen, neon, matte cotton) directly into `stitch-pbr.mjs` PBR roughness/metalness maps.
 - [ ] **Direct `.DST` / `.PES` drag-and-drop onto 3D cap**: Allow dropping a machine embroidery file straight onto the 3D crown to preview and position real stitches immediately.
 
 ## Completed
+
+- [x] **Simplify Hardy Boyz logo (remove shadows & vectorize chosen Version 1) + Penta Skull Side Patch**: Generated 6 shadow-free flat embroidery variations of the Hardy Boyz logo, vectorized the chosen Version 1 (Classic Crimson, Pure White, and Jet Black) into `assets/logos/wwe/hardy-boyz/primary-1998-present.png` (`2000×1333` transparent PNG) and `assets/logos-svg/wwe/hardy-boyz/primary-1998-present.svg` (30-path 3-spot-color SVG), and added the Penta Skull Mask (`id: 4411`, `placement: "side"`) under WWE Side Patches (`assets/logos/wwe/penta/alternate-2025-present.png` + `assets/logos-svg/wwe/penta/alternate-2025-present.svg`).
 
 - [x] **Stay in the 3D hat designer on logo, upload & name placement, sewing in the background**: Clicking any catalog logo (SVG or raster, including WWE Hardy Boyz), uploading a custom patch, or applying a Custom Name places the artwork straight onto the 3D cap and automatically sews it with Ink/Stitch in the background (progress bar over the cap), keeping the Embroidery Studio closed until **Edit in Embroidery Studio →** is clicked (`src/editor.html`, `src/vector/patch-editor.mjs`).
 - [x] **Real stitches on the cap, with a progress bar**: **Put on cap** sends the design to Ink/Stitch (`POST /api/studio/sew`, one line per step), the cap shows the plain artwork with a progress bar meanwhile, and then the thread Ink/Stitch sewed. No automatic 3D puff version any more, and if Ink/Stitch fails the cap keeps the artwork and offers **Try again**. Also fixed: placed designs looked torn, because their stitches were drawn over a picture cropped differently and in the wrong order (`src/vector/stitch-pbr.mjs`); the cap's seams pressed through as grey stripes; a logo's hidden card and trademark sign came into the design. Needs the CLI commit with the editor's `sew` message (ROADMAP ED-1g there) in `CLI_REF`.

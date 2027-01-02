@@ -72296,7 +72296,7 @@
     "source_url": null,
     "attribution": "WWE Custom Patch Collection",
     "license_notes": "Personal, non-commercial use only; trademark of WWE.",
-    "image_hash": "22d54f516dfad5c2f5f9b3c8815246b11411e8b86a547a4dbdd0b47a0d320116",
+    "image_hash": "d2571d9a335e87553e1e70b63d7088f3e22480ec97480b3cbf14761a3be1bab4",
     "created_at": "2026-12-28 22:05:00",
     "placement": null
   },
@@ -72367,5 +72367,22 @@
     "image_hash": "9bb4f7cf4b1f4d2edec004fcb121edef2189898ee6e1a52ff32aefcd1b126659",
     "created_at": "2026-12-31 15:58:00",
     "placement": null
+  },
+  {
+    "id": 4411,
+    "team_id": 173,
+    "type": "alternate",
+    "season_start": 2025,
+    "season_end": null,
+    "image_path": "assets/logos/wwe/penta/alternate-2025-present.png",
+    "width": 2000,
+    "height": 1333,
+    "file_format": "png",
+    "source_url": null,
+    "attribution": "WWE Custom Patch Collection",
+    "license_notes": "Personal, non-commercial use only; trademark of WWE.",
+    "image_hash": "6119f15428f750d82c7ad28b2f03f760377ce61cd6d8eff7e94e0def0e5681a7",
+    "created_at": "2027-01-02 04:05:00",
+    "placement": "side"
   }
 ]
