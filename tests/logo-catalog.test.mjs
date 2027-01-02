@@ -131,11 +131,10 @@ test('WWE league and patches are exposed in the catalog while NFL remains exclud
   assert.deepEqual(wweTeams.map(t => t.slug).sort(), ['hardy-boyz', 'penta', 'rob-van-dam', 'wwe-summerslam']);
   const wweTeamIds = new Set(wweTeams.map(t => t.id));
   const wweLogos = real.logos.filter(l => wweTeamIds.has(l.team));
-  assert.equal(wweLogos.length, 6);
+  assert.equal(wweLogos.length, 5);
   assert.deepEqual(
     wweLogos.map(l => l.src).sort(),
     [
-      'assets/logos/wwe/hardy-boyz/alternate-1998-present.jpg',
       'assets/logos/wwe/hardy-boyz/primary-1998-present.png',
       'assets/logos/wwe/penta/alternate-2025-present.png',
       'assets/logos/wwe/penta/primary-2025-present.png',
@@ -143,6 +142,9 @@ test('WWE league and patches are exposed in the catalog while NFL remains exclud
       'assets/logos/wwe/wwe-summerslam/event-2000-2000.png',
     ],
   );
+  const hardyFront = wweLogos.find(l => l.src === 'assets/logos/wwe/hardy-boyz/primary-1998-present.png');
+  assert.ok(hardyFront, 'Hardy Boyz V1 primary front logo present');
+  assert.equal(hardyFront.slot, 'front', 'Hardy Boyz V1 logo defaults to front slot');
   const pentaSide = wweLogos.find(l => l.src === 'assets/logos/wwe/penta/alternate-2025-present.png');
   assert.ok(pentaSide, 'Penta skull side patch present');
   assert.equal(pentaSide.slot, 'side', 'Penta skull patch defaults to side slot');

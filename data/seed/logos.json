@@ -72298,24 +72298,7 @@
     "license_notes": "Personal, non-commercial use only; trademark of WWE.",
     "image_hash": "d2571d9a335e87553e1e70b63d7088f3e22480ec97480b3cbf14761a3be1bab4",
     "created_at": "2026-12-28 22:05:00",
-    "placement": null
-  },
-  {
-    "id": 4407,
-    "team_id": 170,
-    "type": "alternate",
-    "season_start": 1998,
-    "season_end": null,
-    "image_path": "assets/logos/wwe/hardy-boyz/alternate-1998-present.jpg",
-    "width": 1024,
-    "height": 1024,
-    "file_format": "jpg",
-    "source_url": null,
-    "attribution": "WWE Custom Patch Collection",
-    "license_notes": "Personal, non-commercial use only; trademark of WWE.",
-    "image_hash": "7f659e3b57afc2302dc7e03567692717beee4f74ecfe13aa30ea8c26d2094b7e",
-    "created_at": "2026-12-28 22:05:00",
-    "placement": null
+    "placement": "front"
   },
   {
     "id": 4408,
