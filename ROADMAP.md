@@ -4,6 +4,7 @@ Tracked fixes and upcoming improvements for Cap Studio.
 
 ## Upcoming
 
+- [ ] **Simplify Hardy Boyz logo (remove shadows & make 6 versions to pick from)**: Strip heavy shadows, inner bevel shading, and excess fine details from the Hardy Boyz logo (`assets/logos/wwe/hardy-boyz/`) and generate 6 clean, flat, embroidery-friendly variations for owner selection before vectorizing the chosen version into the WWE catalog.
 - [ ] **Web Worker off-thread Ultra (768px) stitch PBR baking**: Move `stitch-pbr.mjs` texture rasterization into a Web Worker so Ultra macro baking never blocks 60fps camera orbit/zoom.
 - [ ] **Metallic / Neon / Matte thread finish presets in Patch Studio**: Wire thread material finishes (metallic gold/silver specular sheen, neon, matte cotton) directly into `stitch-pbr.mjs` PBR roughness/metalness maps.
 - [ ] **Direct `.DST` / `.PES` drag-and-drop onto 3D cap**: Allow dropping a machine embroidery file straight onto the 3D crown to preview and position real stitches immediately.
